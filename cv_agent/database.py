@@ -641,8 +641,8 @@ def register_public_user(data: Dict[str, Any]) -> Dict[str, Any]:
 
     if not full_name or not email or "@" not in email:
         raise ValueError("يرجى إدخال الاسم الكامل وبريد إلكتروني صحيح.")
-    if len(password) < 6:
-        raise ValueError("كلمة المرور يجب أن تكون 6 أحرف على الأقل.")
+    if len(password) < 8:
+        raise ValueError("كلمة المرور يجب أن تكون 8 أحرف على الأقل.")
     if not username:
         raise ValueError("يرجى إدخال اسم مستخدم صحيح.")
 

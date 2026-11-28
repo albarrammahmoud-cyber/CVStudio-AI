@@ -2970,7 +2970,7 @@
         const roleLabel = currentUiLang === 'ar'
           ? (user.role_name_ar || user.badge || 'مستخدم مسجل')
           : (user.role_name_en || user.badge_en || 'Registered User');
-        badgeEl.innerHTML = `<span>${roleLabel}</span>`;
+        badgeEl.textContent = roleLabel;
       }
       applyUserPermissions(user);
     }
@@ -4063,7 +4063,7 @@
       try {
         const res = await fetch('/api/survey-submit', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
           body: JSON.stringify({
             survey_data: surveyData,
             languages: languages,
@@ -4161,6 +4161,7 @@
         try {
           const res = await fetch('/api/extract-and-detect-gaps', {
             method: 'POST',
+            headers: getAuthHeaders(),
             body: formData
           });
 
@@ -4196,6 +4197,7 @@
         try {
           const res = await fetch('/api/process', {
             method: 'POST',
+            headers: getAuthHeaders(),
             body: formData
           });
 
@@ -4302,7 +4304,7 @@
       try {
         const res = await fetch('/api/fill-gaps-and-generate', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
           body: JSON.stringify({
             job_id: currentJobId,
             gap_answers: gapAnswers,
@@ -4338,7 +4340,7 @@
       try {
         const res = await fetch('/api/fill-gaps-and-generate', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
           body: JSON.stringify({
             job_id: currentJobId,
             gap_answers: {},
@@ -4521,7 +4523,7 @@
       lockAllActionBtns(true);
       startPipelineAnimation();
       try {
-        const res = await fetch('/api/demo', { method: 'POST' });
+        const res = await fetch('/api/demo', { method: 'POST', headers: getAuthHeaders() });
         const data = await res.json();
         finishPipelineAnimation(data.results);
       } catch (e) {
@@ -4686,7 +4688,7 @@
 
           response = await fetch('/api/ats-score-text', {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
             body: JSON.stringify(payload)
           });
 
@@ -4707,7 +4709,7 @@
           if (jobId) fd.append('job_id', jobId);
           if (cvDirectText) fd.append('cv_text', cvDirectText);
 
-          response = await fetch('/api/ats-score-file', { method: 'POST', body: fd });
+          response = await fetch('/api/ats-score-file', { method: 'POST', headers: getAuthHeaders(), body: fd });
 
         } else if (currentJDMode === 'image') {
           if (!selectedJDImage) {
@@ -4726,7 +4728,7 @@
           if (jobId) fd.append('job_id', jobId);
           if (cvDirectText) fd.append('cv_text', cvDirectText);
 
-          response = await fetch('/api/ats-score-image', { method: 'POST', body: fd });
+          response = await fetch('/api/ats-score-image', { method: 'POST', headers: getAuthHeaders(), body: fd });
         }
 
         if (!response.ok) {
@@ -4978,7 +4980,7 @@
         };
         const res = await fetch('/api/ats-export-report', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
           body: JSON.stringify(payload)
         });
         if (!res.ok) {
@@ -5023,6 +5025,15 @@
     // ============================================================
     // TOAST NOTIFICATION HELPER
     // ============================================================
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
     function showToast(message, type = 'info') {
       const existing = document.getElementById('app-floating-toast');
       if (existing) existing.remove();
@@ -5036,7 +5047,9 @@
         warning: 'bg-amber-600 text-white shadow-amber-600/30'
       };
       toast.className = `fixed bottom-6 start-1/2 -translate-x-1/2 z-50 flex items-center gap-2.5 px-5 py-3 rounded-2xl shadow-xl text-xs font-bold border border-white/20 backdrop-blur-md transition-all duration-300 transform translate-y-0 opacity-100 ${bgColors[type] || bgColors.info}`;
-      toast.innerHTML = `<span>${message}</span>`;
+      const span = document.createElement('span');
+      span.textContent = message;
+      toast.appendChild(span);
       document.body.appendChild(toast);
       setTimeout(() => {
         toast.classList.add('opacity-0', 'translate-y-2');
@@ -5260,7 +5273,7 @@
 
         const res = await fetch('/api/generate-cover-letter', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
           body: JSON.stringify(payload)
         });
 
@@ -5435,17 +5448,15 @@
     async function processCheckout() {
       if (!currentSelectedPricingItem) return;
       const method = document.querySelector('input[name="pay_method"]:checked')?.value || 'card';
-      const token = localStorage.getItem('cvstudio_auth_token') || sessionStorage.getItem('cvstudio_auth_token') || '';
       const restoreBtn = setBtn('btn-submit-checkout', currentUiLang === 'ar' ? 'جاري إنشاء جلسة الدفع...' : 'Creating checkout session...');
 
       try {
         const res1 = await fetch('/api/payments/create-checkout', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
           body: JSON.stringify({
             item_code: currentSelectedPricingItem.id,
             payment_method: method,
-            token: token,
             origin_url: window.location.origin
           })
         });
@@ -5453,14 +5464,14 @@
         if (!res1.ok) throw new Error(session.detail || 'Checkout failed');
 
         if (session.provider === 'paymob' && session.checkout_url) {
-          openPaymobIframe(session.checkout_url, session.order_ref, session.item_code, method, session.provider, token);
+          openPaymobIframe(session.checkout_url, session.order_ref, session.item_code, method, session.provider);
         } else if (session.provider === 'stripe' && session.checkout_url) {
           localStorage.setItem('pending_item_code', session.item_code);
           localStorage.setItem('pending_pay_method', method);
           window.open(session.checkout_url, '_blank');
           showToast(currentUiLang === 'ar' ? '↗ تم فتح بوابة Stripe لإتمام الدفع...' : '↗ Opening Stripe checkout...', 'info');
         } else {
-          await confirmPaymentAndActivate(session.order_ref, session.item_code, method, session.provider, token);
+          await confirmPaymentAndActivate(session.order_ref, session.item_code, method, session.provider);
         }
       } catch (err) {
         showToast(err.message || (currentUiLang === 'ar' ? 'تعذر إتمام الدفع' : 'Payment failed'), 'error');
@@ -5469,16 +5480,15 @@
       }
     }
 
-    async function confirmPaymentAndActivate(orderRef, itemCode, method, provider, token) {
+    async function confirmPaymentAndActivate(orderRef, itemCode, method, provider) {
       const res2 = await fetch('/api/payments/confirm', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
         body: JSON.stringify({
           order_ref: orderRef,
           item_code: itemCode,
           payment_method: method,
-          provider: provider,
-          token: token
+          provider: provider
         })
       });
       const confirmed = await res2.json();

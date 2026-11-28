@@ -48,6 +48,9 @@ async def add_security_headers(request: Request, call_next):
     response.headers["X-Frame-Options"] = "SAMEORIGIN"
     response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
     response.headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()"
+    response.headers["X-Permitted-Cross-Domain-Policies"] = "none"
+    if request.url.scheme == "https" or request.headers.get("x-forwarded-proto") == "https":
+        response.headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
     return response
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -91,7 +94,7 @@ MAX_UPLOAD_BYTES = 15 * 1024 * 1024  # 15 MB
 
 
 def _check_rate_limit(request: Request, bucket: str, max_req: int = 15, window_sec: int = 60):
-    ip = request.client.host if request.client else "unknown"
+    ip = (request.headers.get("x-forwarded-for") or "").split(",")[0].strip() or (request.client.host if request.client else "unknown")
     key = f"{bucket}:{ip}"
     now = time.time()
     recent = [t for t in _RATE_BUCKETS[key] if now - t < window_sec]
@@ -99,6 +102,11 @@ def _check_rate_limit(request: Request, bucket: str, max_req: int = 15, window_s
         raise HTTPException(status_code=429, detail="Too many requests. Please wait a minute and try again.")
     recent.append(now)
     _RATE_BUCKETS[key] = recent
+    # Periodic cleanup of stale buckets to prevent unbounded memory growth
+    if len(_RATE_BUCKETS) > 2000:
+        stale = [k for k, v in _RATE_BUCKETS.items() if not v or now - v[-1] >= window_sec]
+        for k in stale:
+            _RATE_BUCKETS.pop(k, None)
 
 
 def _extract_token(request: Request) -> str:
@@ -343,21 +351,24 @@ def get_payments_config():
 
 
 @app.post("/api/payments/create-checkout")
-def create_payment_checkout(payload: Dict[str, Any] = Body(...)):
+def create_payment_checkout(
+    request: Request,
+    payload: Dict[str, Any] = Body(...),
+    current_user: Dict[str, Any] = Depends(_require_user),
+):
     """Creates a prepaid checkout session (Paymob / Stripe / Built-in Sandbox)."""
+    _check_rate_limit(request, "pay", max_req=15, window_sec=60)
     item_code = (payload.get("item_code") or "").strip()
     payment_method = (payload.get("payment_method") or "card").strip()
-    token = (payload.get("token") or "").strip()
     origin_url = (payload.get("origin_url") or "http://127.0.0.1:8000").strip().rstrip("/")
     if not re.match(r"^https?://[A-Za-z0-9.:_-]+$", origin_url):
         origin_url = "http://127.0.0.1:8000"
-    user = db.verify_session_token(token) if token else None
 
     try:
         session_info = pay_gw.create_checkout_session(
             item_code=item_code,
             payment_method=payment_method,
-            user=user,
+            user=current_user,
             origin_url=origin_url,
         )
     except ValueError as ve:
@@ -365,28 +376,37 @@ def create_payment_checkout(payload: Dict[str, Any] = Body(...)):
     except Exception:
         raise HTTPException(status_code=502, detail="تعذر الاتصال ببوابة الدفع حالياً.")
 
+    now_ts = time.time()
+    # Prune expired pending orders (> 1 hour)
+    for k in [k for k, v in _PENDING_ORDERS.items() if now_ts - v.get("created_at", 0) > 3600]:
+        _PENDING_ORDERS.pop(k, None)
+
     _PENDING_ORDERS[session_info["order_ref"]] = {
         "item_code": item_code,
         "provider": session_info["provider"],
-        "user_id": user["id"] if user else None,
-        "created_at": time.time(),
+        "user_id": current_user["id"],
+        "created_at": now_ts,
     }
     return {"success": True, **session_info}
 
 
 @app.post("/api/payments/confirm")
-def confirm_payment_checkout(payload: Dict[str, Any] = Body(...)):
+def confirm_payment_checkout(
+    request: Request,
+    payload: Dict[str, Any] = Body(...),
+    current_user: Dict[str, Any] = Depends(_require_user),
+):
     """Confirms payment, records transaction in Supabase/SQLite, and activates plan/service."""
+    _check_rate_limit(request, "pay", max_req=15, window_sec=60)
     item_code = (payload.get("item_code") or "").strip()
     order_ref = (payload.get("order_ref") or "").strip()
     payment_method = (payload.get("payment_method") or "card").strip()
-    token = (payload.get("token") or "").strip()
 
     if item_code not in pay_gw.PRICING_CATALOG or not order_ref:
         raise HTTPException(status_code=400, detail="بيانات المعاملة غير مكتملة.")
 
     pending = _PENDING_ORDERS.get(order_ref)
-    if not pending or pending["item_code"] != item_code:
+    if not pending or pending["item_code"] != item_code or pending.get("user_id") != current_user["id"]:
         raise HTTPException(status_code=400, detail="مرجع الطلب غير صالح أو منتهي الصلاحية.")
 
     active_gw = pay_gw.get_gateway_status()
@@ -398,10 +418,9 @@ def confirm_payment_checkout(payload: Dict[str, Any] = Body(...)):
     amount_egp = float(item["amount_egp"])
     vat_egp = round(amount_egp * 0.14, 2)
     total_egp = round(amount_egp + vat_egp, 2)
-    user = db.verify_session_token(token) if token else None
 
     res = db.record_payment_and_activate(
-        user_id=user["id"] if user else pending.get("user_id"),
+        user_id=current_user["id"],
         order_ref=order_ref,
         item_code=item_code,
         item_title=item["title_ar"],
@@ -492,15 +511,18 @@ async def get_survey_schema():
 
 @app.post("/api/process")
 def process_file_direct(
+    request: Request,
     file: UploadFile = File(...),
     provider: str = Form("gemini"),
     api_key: Optional[str] = Form(None),
     model: Optional[str] = Form(None),
-    languages: str = Form("both")
+    languages: str = Form("both"),
+    _user: Dict[str, Any] = Depends(_require_user),
 ):
     """
     Direct document processing (.docx, .doc, .pdf) -> Generates resumes immediately.
     """
+    _check_rate_limit(request, "ai", max_req=25, window_sec=60)
     filename_lower = file.filename.lower()
     if not filename_lower.endswith((".docx", ".doc", ".pdf")):
         raise HTTPException(status_code=400, detail="Only .docx, .doc, and .pdf files are supported.")
@@ -535,15 +557,18 @@ def process_file_direct(
 
 @app.post("/api/extract-and-detect-gaps")
 async def extract_and_detect_gaps(
+    request: Request,
     file: UploadFile = File(...),
     provider: str = Form("gemini"),
     api_key: Optional[str] = Form(None),
-    model: Optional[str] = Form(None)
+    model: Optional[str] = Form(None),
+    _user: Dict[str, Any] = Depends(_require_user),
 ):
     """
     Stage 1 of the Intelligent Gap-Fill workflow:
     Extracts text from Word or PDF, runs AI parsing, and computes the ATS Gap Report.
     """
+    _check_rate_limit(request, "ai", max_req=25, window_sec=60)
     filename_lower = file.filename.lower()
     if not filename_lower.endswith((".docx", ".doc", ".pdf")):
         raise HTTPException(status_code=400, detail="Only .docx, .doc, and .pdf files are supported.")
@@ -563,7 +588,7 @@ async def extract_and_detect_gaps(
     try:
         audit_result = pipeline.extract_and_audit(saved_file_path)
 
-        # Cache job data for stage 2
+        # Cache job data for stage 2 (never persist API keys on disk)
         cache_path = os.path.join(CACHE_DIR, f"{job_id}.json")
         with open(cache_path, "w", encoding="utf-8") as f:
             json.dump({
@@ -571,8 +596,7 @@ async def extract_and_detect_gaps(
                 "file_path": saved_file_path,
                 "cv_data": audit_result["cv_data"],
                 "provider": provider,
-                "model": model,
-                "api_key": api_key
+                "model": model
             }, f, ensure_ascii=False, indent=2)
 
         return {
@@ -596,11 +620,16 @@ async def extract_and_detect_gaps(
 
 
 @app.post("/api/fill-gaps-and-generate")
-def fill_gaps_and_generate(payload: Dict[str, Any] = Body(...)):
+def fill_gaps_and_generate(
+    request: Request,
+    payload: Dict[str, Any] = Body(...),
+    _user: Dict[str, Any] = Depends(_require_user),
+):
     """
     Stage 2 of the Intelligent Gap-Fill workflow:
     Accepts user answers to the mini-survey, merges with extracted data, and builds final resumes.
     """
+    _check_rate_limit(request, "ai", max_req=25, window_sec=60)
     job_id = payload.get("job_id")
     gap_answers = payload.get("gap_answers", {})
     languages = payload.get("languages", "both")
@@ -623,7 +652,7 @@ def fill_gaps_and_generate(payload: Dict[str, Any] = Body(...)):
 
     pipeline = CVAgentPipeline(
         provider=job_data.get("provider", "gemini"),
-        api_key=resolve_api_key(job_data.get("api_key")),
+        api_key=resolve_api_key(payload.get("api_key") or job_data.get("api_key")),
         model=job_data.get("model")
     )
 
@@ -642,10 +671,15 @@ def fill_gaps_and_generate(payload: Dict[str, Any] = Body(...)):
 
 
 @app.post("/api/survey-submit")
-def submit_survey(payload: Dict[str, Any] = Body(...)):
+def submit_survey(
+    request: Request,
+    payload: Dict[str, Any] = Body(...),
+    _user: Dict[str, Any] = Depends(_require_user),
+):
     """
     Submits a full standardized ATS career survey and creates pixel-perfect resumes.
     """
+    _check_rate_limit(request, "ai", max_req=25, window_sec=60)
     survey_data = payload.get("survey_data", {})
     languages = payload.get("languages", "both")
     provider = payload.get("provider", "gemini")
@@ -681,10 +715,14 @@ def submit_survey(payload: Dict[str, Any] = Body(...)):
 
 
 @app.post("/api/demo")
-async def process_demo():
+async def process_demo(
+    request: Request,
+    _user: Dict[str, Any] = Depends(_require_user),
+):
     """
     Run instant verification demo with golden Mahmoud Albarram data.
     """
+    _check_rate_limit(request, "ai", max_req=25, window_sec=60)
     job_id = "demo_albarram"
     client_folder = os.path.join(OUTPUT_DIR, f"job_{job_id}")
     os.makedirs(client_folder, exist_ok=True)
@@ -784,15 +822,22 @@ def _format_response(job_id: str, raw_results: Dict[str, Any]) -> Dict[str, Any]
 # ============================================================
 
 @app.post("/api/ats-score-text")
-def ats_score_from_text(payload: Dict[str, Any] = Body(...)):
+def ats_score_from_text(
+    request: Request,
+    payload: Dict[str, Any] = Body(...),
+    _user: Dict[str, Any] = Depends(_require_user),
+):
     """
     ATS Scoring — JD provided as plain text.
     Payload: { jd_text, job_id (optional), cv_text (optional), provider, model, api_key }
     If job_id provided: loads CV from job cache.
     If cv_text provided: uses it directly.
     """
+    _check_rate_limit(request, "ai", max_req=25, window_sec=60)
     jd_text = payload.get("jd_text", "").strip()
     job_id = payload.get("job_id", "").strip()
+    if job_id:
+        job_id = _validate_job_id(job_id)
     cv_text = payload.get("cv_text", "").strip()
     provider = payload.get("provider", "gemini")
     model = payload.get("model") or "gemini-3.8-flash"
@@ -825,17 +870,22 @@ def ats_score_from_text(payload: Dict[str, Any] = Body(...)):
 
 @app.post("/api/ats-score-file")
 def ats_score_from_file(
+    request: Request,
     file: UploadFile = File(...),
     job_id: str = Form(""),
     cv_text: str = Form(""),
     provider: str = Form("gemini"),
     model: Optional[str] = Form(None),
-    api_key: Optional[str] = Form(None)
+    api_key: Optional[str] = Form(None),
+    _user: Dict[str, Any] = Depends(_require_user),
 ):
     """
     ATS Scoring — JD provided as Word/PDF file upload.
     Extracts text from the uploaded JD file, then scores against CV.
     """
+    _check_rate_limit(request, "ai", max_req=25, window_sec=60)
+    if job_id and job_id.strip():
+        job_id = _validate_job_id(job_id)
     filename_lower = file.filename.lower()
     if not filename_lower.endswith((".docx", ".doc", ".pdf")):
         raise HTTPException(status_code=400, detail="Only .docx, .doc, and .pdf files are supported for JD upload.")
@@ -880,17 +930,22 @@ def ats_score_from_file(
 
 @app.post("/api/ats-score-image")
 def ats_score_from_image(
+    request: Request,
     file: UploadFile = File(...),
     job_id: str = Form(""),
     cv_text: str = Form(""),
     provider: str = Form("gemini"),
     model: Optional[str] = Form(None),
-    api_key: Optional[str] = Form(None)
+    api_key: Optional[str] = Form(None),
+    _user: Dict[str, Any] = Depends(_require_user),
 ):
     """
     ATS Scoring — JD provided as an image (screenshot/photo).
     Uses Gemini Vision OCR to extract JD text, then scores against CV.
     """
+    _check_rate_limit(request, "ai", max_req=25, window_sec=60)
+    if job_id and job_id.strip():
+        job_id = _validate_job_id(job_id)
     filename_lower = file.filename.lower()
     allowed_ext = (".jpg", ".jpeg", ".png", ".webp", ".gif", ".bmp", ".tiff")
     if not filename_lower.endswith(allowed_ext):
@@ -935,11 +990,16 @@ def ats_score_from_image(
 
 
 @app.post("/api/ats-export-report")
-def export_ats_report(payload: Dict[str, Any] = Body(...)):
+def export_ats_report(
+    request: Request,
+    payload: Dict[str, Any] = Body(...),
+    _user: Dict[str, Any] = Depends(_require_user),
+):
     """
     Generates an Executive ATS Compatibility Diagnostic Report in PDF & HTML.
     Supports English ('en') and Arabic ('ar').
     """
+    _check_rate_limit(request, "ai", max_req=25, window_sec=60)
     from cv_agent.ats_report_builder import ATSReportBuilder
 
     ats_result = payload.get("ats_result")
@@ -950,6 +1010,8 @@ def export_ats_report(payload: Dict[str, Any] = Body(...)):
     candidate_name = payload.get("candidate_name")
     target_title = payload.get("target_title")
     job_id = payload.get("job_id")
+    if job_id:
+        job_id = _validate_job_id(str(job_id))
 
     # If candidate info not provided, try to resolve from job_id cache
     if job_id and (not candidate_name or not target_title):
@@ -991,14 +1053,21 @@ def export_ats_report(payload: Dict[str, Any] = Body(...)):
 
 
 @app.post("/api/generate-cover-letter")
-def api_generate_cover_letter(payload: Dict[str, Any] = Body(...)):
+def api_generate_cover_letter(
+    request: Request,
+    payload: Dict[str, Any] = Body(...),
+    _user: Dict[str, Any] = Depends(_require_user),
+):
     """
     Generates an executive tailored cover letter in Arabic or English
     combining candidate facts and target job description with instant PDF export.
     """
+    _check_rate_limit(request, "ai", max_req=25, window_sec=60)
     from cv_agent.cover_letter_builder import CoverLetterBuilder
 
     job_id = payload.get("job_id")
+    if job_id:
+        job_id = _validate_job_id(str(job_id))
     company_name = (payload.get("company_name") or "الشركة المستهدفة").strip()
     target_role = (payload.get("target_role") or "المسمى الوظيفي المستهدف").strip()
     jd_text = (payload.get("jd_text") or "").strip()
