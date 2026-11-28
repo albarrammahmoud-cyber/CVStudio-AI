@@ -772,6 +772,73 @@ def consume_cv_preview(user_id: int, max_previews: int = 3) -> Dict[str, Any]:
     }
 
 
+def grant_free_task(
+    user_id: int,
+    service_type: str,
+    count: int = 1,
+    admin_name: str = "admin",
+    notes: str = "",
+) -> Optional[Dict[str, Any]]:
+    """Admin-only: grant free task quota (cv, ats, cover_letter, or bundle) and ensure account is active."""
+    count = max(1, min(int(count or 1), 50))
+    labels = {
+        "cv": "سيرة ذاتية مجانية",
+        "ats": "فحص ATS مجاني",
+        "cover_letter": "خطاب تقديم مجاني",
+        "bundle": "حزمة كاملة مجانية (CV + ATS + خطاب)",
+    }
+    if service_type not in labels:
+        raise ValueError("Invalid service_type. Allowed: cv, ats, cover_letter, bundle.")
+
+    conn = get_conn()
+    cur = conn.cursor()
+    cur.execute(_q("SELECT id FROM users WHERE id = ?"), (user_id,))
+    if not cur.fetchone():
+        conn.close()
+        return None
+
+    if service_type == "cv":
+        cur.execute(
+            _q("UPDATE users SET cv_quota = COALESCE(cv_quota, 0) + ?, cv_preview_count = 0, subscription_status = 'active' WHERE id = ?"),
+            (count, user_id),
+        )
+    elif service_type == "ats":
+        cur.execute(
+            _q("UPDATE users SET ats_quota = COALESCE(ats_quota, 0) + ?, subscription_status = 'active' WHERE id = ?"),
+            (count, user_id),
+        )
+    elif service_type == "cover_letter":
+        cur.execute(
+            _q("UPDATE users SET cl_quota = COALESCE(cl_quota, 0) + ?, subscription_status = 'active' WHERE id = ?"),
+            (count, user_id),
+        )
+    else:  # bundle
+        cur.execute(
+            _q("""UPDATE users
+                  SET cv_quota = COALESCE(cv_quota, 0) + ?,
+                      ats_quota = COALESCE(ats_quota, 0) + ?,
+                      cl_quota = COALESCE(cl_quota, 0) + ?,
+                      cv_preview_count = 0,
+                      subscription_status = 'active'
+                  WHERE id = ?"""),
+            (count, count, count, user_id),
+        )
+
+    now_str = datetime.utcnow().strftime("%Y-%m-%d %H:%M")
+    detail_txt = f"تم المنح بواسطة {admin_name} (+{count})"
+    if notes and notes.strip():
+        detail_txt += f" — {notes.strip()}"
+    cur.execute(
+        _q("INSERT INTO activity_logs (user_id, action_type, title, details, created_at) VALUES (?, ?, ?, ?, ?)"),
+        (user_id, "admin_gift", f"🎁 منحة إدارية: {labels[service_type]}", detail_txt, now_str),
+    )
+
+    conn.commit()
+    detail = get_subscriber_detail(user_id)
+    conn.close()
+    return detail
+
+
 def renew_subscriber_plan(user_id: int, days: int = 30, amount_paid: float = 565.0, plan_name: Optional[str] = None) -> Optional[Dict[str, Any]]:
     conn = get_conn()
     cur = conn.cursor()

@@ -338,6 +338,31 @@ def renew_subscriber_subscription(user_id: int, payload: Dict[str, Any] = Body(.
     return {"status": "success", "subscriber": updated}
 
 
+@app.post("/api/subscribers/{user_id}/grant-task")
+def grant_free_task_to_subscriber(
+    user_id: int,
+    payload: Dict[str, Any] = Body(...),
+    _admin: Dict[str, Any] = Depends(_require_admin),
+):
+    """Admin only: grant a free task quota (cv, ats, cover_letter, or bundle) to any subscriber."""
+    service_type = str(payload.get("service_type", "")).strip()
+    count = int(payload.get("count", 1) or 1)
+    notes = str(payload.get("notes", "") or "")
+    try:
+        updated = db.grant_free_task(
+            user_id=user_id,
+            service_type=service_type,
+            count=count,
+            admin_name=_admin.get("full_name") or _admin.get("username") or "admin",
+            notes=notes,
+        )
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    if not updated:
+        raise HTTPException(status_code=404, detail="المشترك غير موجود.")
+    return {"status": "success", "subscriber": updated}
+
+
 @app.get("/api/roles-permissions")
 def get_roles_and_permissions(_admin: Dict[str, Any] = Depends(_require_admin)):
     """

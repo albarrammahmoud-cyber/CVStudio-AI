@@ -2235,6 +2235,7 @@
               <label class="block text-[11px] text-slate-400 mb-1" data-ar="الحالة:" data-en="Status:">الحالة:</label>
               <select id="det-edit-status" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-2.5 py-2 text-white">
                 <option value="active" data-ar="نشط (Active)" data-en="Active">نشط (Active)</option>
+                <option value="pending" data-ar="بانتظار التفعيل (Pending)" data-en="Pending Review">بانتظار التفعيل (Pending)</option>
                 <option value="trial" data-ar="تجريبي (Trial)" data-en="Trial">تجريبي (Trial)</option>
                 <option value="expired" data-ar="منتهي (Expired)" data-en="Expired">منتهي (Expired)</option>
                 <option value="suspended" data-ar="معلق (Suspended)" data-en="Suspended">معلق (Suspended)</option>
@@ -2255,6 +2256,36 @@
               </button>
             </div>
           </div>
+        </div>
+      </div>
+
+      <!-- Grant Free Task Section (Admin Gift / Support) -->
+      <div class="bg-amber-950/20 rounded-2xl p-4 border border-amber-500/30 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h4 class="text-xs font-bold text-amber-300 flex items-center gap-1.5">
+            <i data-lucide="gift" class="w-4 h-4"></i>
+            <span data-ar="منح مهمة مجانية للمستخدم (بدون دفع)" data-en="Grant Free Task Quota (No Payment)">منح مهمة مجانية للمستخدم (بدون دفع)</span>
+          </h4>
+          <div class="flex items-center gap-2 text-[11px] font-mono">
+            <span class="px-2 py-0.5 rounded-lg bg-slate-900 border border-slate-700 text-blue-300">CV: <strong id="det-quota-cv">0</strong></span>
+            <span class="px-2 py-0.5 rounded-lg bg-slate-900 border border-slate-700 text-purple-300">ATS: <strong id="det-quota-ats">0</strong></span>
+            <span class="px-2 py-0.5 rounded-lg bg-slate-900 border border-slate-700 text-emerald-300">CL: <strong id="det-quota-cl">0</strong></span>
+          </div>
+        </div>
+        <input type="text" id="det-grant-notes" placeholder="ملاحظة اختيارية (مثلاً: منحة مجانية / تجربة عميل)" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-1.5 text-xs text-white focus:outline-none focus:border-amber-500">
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[11px]">
+          <button type="button" onclick="grantFreeTaskToSubscriber('cv')" class="px-3 py-2 rounded-xl bg-blue-600/20 hover:bg-blue-600/35 border border-blue-500/40 text-blue-200 font-bold transition flex items-center justify-center gap-1.5">
+            <span>📄 +1 سيرة ذاتية مجانية</span>
+          </button>
+          <button type="button" onclick="grantFreeTaskToSubscriber('ats')" class="px-3 py-2 rounded-xl bg-purple-600/20 hover:bg-purple-600/35 border border-purple-500/40 text-purple-200 font-bold transition flex items-center justify-center gap-1.5">
+            <span>🎯 +1 فحص ATS مجاني</span>
+          </button>
+          <button type="button" onclick="grantFreeTaskToSubscriber('cover_letter')" class="px-3 py-2 rounded-xl bg-emerald-600/20 hover:bg-emerald-600/35 border border-emerald-500/40 text-emerald-200 font-bold transition flex items-center justify-center gap-1.5">
+            <span>✉️ +1 خطاب تقديم مجاني</span>
+          </button>
+          <button type="button" onclick="grantFreeTaskToSubscriber('bundle')" class="px-3 py-2 rounded-xl bg-amber-500/20 hover:bg-amber-500/35 border border-amber-500/40 text-amber-200 font-bold transition flex items-center justify-center gap-1.5">
+            <span>🎁 +1 حزمة كاملة مجانية</span>
+          </button>
         </div>
       </div>
 
@@ -6206,9 +6237,33 @@
         }
 
         document.getElementById('subscriber-detail-modal').classList.remove('hidden');
+        setTxt('det-quota-cv', String(s.cv_quota || 0));
+        setTxt('det-quota-ats', String(s.ats_quota || 0));
+        setTxt('det-quota-cl', String(s.cl_quota || 0));
         lucide.createIcons();
       } catch (err) {
         showErrorAlert(err);
+      }
+    }
+
+    async function grantFreeTaskToSubscriber(serviceType) {
+      if (!currentDossierSubscriberId) return;
+      const notesEl = document.getElementById('det-grant-notes');
+      const notes = notesEl ? notesEl.value.trim() : '';
+      try {
+        const res = await fetch(`/api/subscribers/${currentDossierSubscriberId}/grant-task`, {
+          method: 'POST',
+          headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
+          body: JSON.stringify({ service_type: serviceType, count: 1, notes })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || 'فشل منح المهمة المجانية');
+        if (notesEl) notesEl.value = '';
+        showToast('✅ تم منح المهمة المجانية وتفعيل حساب المستخدم بنجاح!', 'success');
+        await openSubscriberDetailModal(currentDossierSubscriberId);
+        await loadSubscribersDashboard();
+      } catch (err) {
+        showToast(err.message || 'تعذر منح المهمة المجانية', 'error');
       }
     }
 
