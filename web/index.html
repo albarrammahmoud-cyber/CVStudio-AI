@@ -151,23 +151,19 @@
 
         <!-- PANEL 1: SIGN IN -->
         <div id="auth-signin-panel" class="space-y-4">
-          <!-- ADMIN QUICK ACCESS CALLOUT -->
+          <!-- ADMIN SECURE BADGE (no credentials exposed) -->
           <div class="p-3.5 rounded-2xl bg-gradient-to-r from-purple-950/60 via-indigo-950/50 to-slate-900 border border-purple-500/30 space-y-2">
             <div class="flex items-center justify-between">
               <span class="text-xs font-bold text-purple-300 flex items-center gap-1.5">
-                <i data-lucide="crown" class="w-4 h-4 text-amber-400"></i>
-                <span id="t-login-admin-card-title">حساب الإدارة المعتمد (كامل الصلاحيات)</span>
+                <i data-lucide="shield-check" class="w-4 h-4 text-amber-400"></i>
+                <span id="t-login-admin-card-title">بوابة الدخول الآمن للمسؤولين</span>
               </span>
               <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-500/15 text-amber-300 border border-amber-500/30 font-en">Admin</span>
             </div>
-            <div class="text-xs text-slate-300 space-y-1 font-mono pt-1">
-              <div class="flex items-center justify-between"><span class="text-slate-400 font-sans" id="t-login-admin-email-lbl">البريد الإلكتروني:</span> <code class="text-purple-300 font-bold">admin@cvstudio.ai</code></div>
-              <div class="flex items-center justify-between"><span class="text-slate-400 font-sans" id="t-login-admin-pass-lbl">كلمة المرور:</span> <code class="text-purple-300 font-bold">admin123</code></div>
+            <div class="text-xs text-slate-400 pt-1 flex items-center gap-1.5">
+              <i data-lucide="lock" class="w-3 h-3 text-slate-500"></i>
+              <span id="t-login-admin-secure-msg">أدخل بيانات حساب المسؤول المخصصة لك</span>
             </div>
-            <button type="button" onclick="quickAdminLogin()" id="btn-quick-admin-login" class="w-full mt-2 py-2.5 px-3 rounded-xl bg-purple-600/30 hover:bg-purple-600/50 text-purple-200 border border-purple-500/40 text-xs font-bold flex items-center justify-center gap-1.5 transition">
-              <i data-lucide="zap" class="w-3.5 h-3.5 text-amber-400"></i>
-              <span id="t-btn-quick-admin">دخول فوري بحساب المسؤول (1-Click)</span>
-            </button>
           </div>
 
           <!-- LOGIN FORM -->
@@ -2448,10 +2444,11 @@
         loginBadge: 'بوابة المصادقة الآمنة للمؤسسات',
         loginTitle: 'تسجيل الدخول للمنظومة',
         loginSub: 'أدخل بيانات حساب الإدارة للوصول إلى استوديو صناعة السير الذاتية ومحلل التوافق المهني',
-        loginAdminCardTitle: 'حساب الإدارة المعتمد (كامل الصلاحيات)',
-        loginAdminEmailLbl: 'البريد الإلكتروني:',
-        loginAdminPassLbl: 'كلمة المرور:',
-        btnQuickAdmin: 'دخول فوري بحساب المسؤول (1-Click)',
+        loginAdminCardTitle: 'بوابة الدخول الآمن للمسؤولين',
+        loginAdminEmailLbl: '',
+        loginAdminPassLbl: '',
+        loginAdminSecureMsg: 'أدخل بيانات حساب المسؤول المخصصة لك',
+        btnQuickAdmin: '',
         lblLoginEmail: 'البريد الإلكتروني أو اسم المستخدم',
         lblLoginPassword: 'كلمة المرور',
         lblLoginRemember: 'تذكرني على هذا الجهاز',
@@ -2699,10 +2696,11 @@
         loginBadge: 'Enterprise Secure Authentication',
         loginTitle: 'Sign in to Platform',
         loginSub: 'Enter administrative credentials to access CV Studio & ATS Compatibility Engine',
-        loginAdminCardTitle: 'Certified Admin Account (Full Privileges)',
-        loginAdminEmailLbl: 'Email:',
-        loginAdminPassLbl: 'Password:',
-        btnQuickAdmin: 'Instant 1-Click Admin Access',
+        loginAdminCardTitle: 'Secure Admin Access Portal',
+        loginAdminEmailLbl: '',
+        loginAdminPassLbl: '',
+        loginAdminSecureMsg: 'Enter your designated admin credentials',
+        btnQuickAdmin: '',
         lblLoginEmail: 'Email or Username',
         lblLoginPassword: 'Password',
         lblLoginRemember: 'Remember me on this device',
@@ -2982,19 +2980,7 @@
       }
     }
 
-    async function quickAdminLogin() {
-      const usernameInput = document.getElementById('login-username');
-      const passwordInput = document.getElementById('login-password');
-      if (usernameInput) usernameInput.value = 'admin@cvstudio.ai';
-      if (passwordInput) passwordInput.value = 'admin123';
-      const btn = document.getElementById('btn-quick-admin-login');
-      if (btn) { btn.disabled = true; btn.classList.add('opacity-60', 'cursor-not-allowed'); }
-      try {
-        await handleLoginSubmit();
-      } finally {
-        if (btn) { btn.disabled = false; btn.classList.remove('opacity-60', 'cursor-not-allowed'); }
-      }
-    }
+    // quickAdminLogin() removed — credentials must never be hardcoded in frontend
 
     function switchAuthTab(mode) {
       const signinPanel = document.getElementById('auth-signin-panel');
@@ -3377,9 +3363,7 @@
         't-login-title': strings.loginTitle,
         't-login-sub': strings.loginSub,
         't-login-admin-card-title': strings.loginAdminCardTitle,
-        't-login-admin-email-lbl': strings.loginAdminEmailLbl,
-        't-login-admin-pass-lbl': strings.loginAdminPassLbl,
-        't-btn-quick-admin': strings.btnQuickAdmin,
+        't-login-admin-secure-msg': strings.loginAdminSecureMsg,
         'lbl-login-email': strings.lblLoginEmail,
         'lbl-login-password': strings.lblLoginPassword,
         'lbl-login-remember': strings.lblLoginRemember,
