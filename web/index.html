@@ -899,7 +899,7 @@
                 <span id="t-btn-save-gaps">استكمال البيانات وإنشاء النسخ الأربعة (وورد وبي دي إف)</span>
               </button>
               
-              <button type="button" onclick="skipGapsAndGenerate()" class="py-3.5 px-4 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition flex items-center justify-center gap-1.5">
+              <button type="button" id="btn-skip-gaps" onclick="skipGapsAndGenerate()" class="py-3.5 px-4 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition flex items-center justify-center gap-1.5">
                 <span id="t-btn-skip-gaps">متابعة الإنشاء بالبيانات الحالية فقط</span>
                 <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i>
               </button>
@@ -4179,6 +4179,7 @@
         } catch (err) {
           showErrorAlert(err);
           stopPipelineAnimation();
+        } finally {
           restoreUpload();
           lockAllActionBtns(false);
         }
@@ -4308,7 +4309,8 @@
           body: JSON.stringify({
             job_id: currentJobId,
             gap_answers: gapAnswers,
-            languages: languages
+            languages: languages,
+            api_key: localStorage.getItem('cvstudio_apikey') || ''
           })
         });
 
@@ -4344,7 +4346,8 @@
           body: JSON.stringify({
             job_id: currentJobId,
             gap_answers: {},
-            languages: languages
+            languages: languages,
+            api_key: localStorage.getItem('cvstudio_apikey') || ''
           })
         });
 
