@@ -283,7 +283,7 @@ def init_db():
         )
         conn.commit()
 
-    # Seed users if empty
+    # Seed ONLY the primary admin user if database is completely empty (no demo/fake clients)
     cur.execute("SELECT COUNT(*) FROM users")
     if _row_val(cur.fetchone(), 0) == 0:
         now = datetime.utcnow()
@@ -292,71 +292,11 @@ def init_db():
                 "admin", "admin@cvstudio.ai", hash_password("admin123"),
                 "المهندس المسؤول | Admin", "+20 100 000 0001", "CVStudio AI Enterprise",
                 "admin", "Enterprise", "active",
-                (now - timedelta(days=180)).strftime("%Y-%m-%d"),
-                (now + timedelta(days=185)).strftime("%Y-%m-%d"),
-                11700.0, 48, 62, 29, None,
-                (now - timedelta(days=180)).strftime("%Y-%m-%d %H:%M"),
+                now.strftime("%Y-%m-%d"),
+                (now + timedelta(days=365)).strftime("%Y-%m-%d"),
+                0.0, 0, 0, 0, None,
+                now.strftime("%Y-%m-%d %H:%M"),
                 now.strftime("%Y-%m-%d %H:%M")
-            ),
-            (
-                "user", "user@cvstudio.ai", hash_password("user123"),
-                "أحمد محمود السعيد", "+20 102 345 6789", "Cairo Tech Hub",
-                "pro", "PRO", "active",
-                (now - timedelta(days=25)).strftime("%Y-%m-%d"),
-                (now + timedelta(days=5)).strftime("%Y-%m-%d"),
-                565.0, 7, 11, 4, None,
-                (now - timedelta(days=25)).strftime("%Y-%m-%d %H:%M"),
-                (now - timedelta(hours=3)).strftime("%Y-%m-%d %H:%M")
-            ),
-            (
-                "sara.mansour", "sara@globaltech.com", hash_password("sara123"),
-                "سارة منصور العتيبي", "+966 55 891 2234", "GlobalTech KSA",
-                "enterprise", "Enterprise", "active",
-                (now - timedelta(days=60)).strftime("%Y-%m-%d"),
-                (now + timedelta(days=30)).strftime("%Y-%m-%d"),
-                1950.0, 18, 24, 12, None,
-                (now - timedelta(days=60)).strftime("%Y-%m-%d %H:%M"),
-                (now - timedelta(days=1)).strftime("%Y-%m-%d %H:%M")
-            ),
-            (
-                "nadia.hr", "nadia.hr@vodafone-talent.eg", hash_password("nadia123"),
-                "نادية حسن الشريف", "+20 109 876 5432", "Vodafone Intelligent Solutions",
-                "recruiter", "Enterprise", "active",
-                (now - timedelta(days=90)).strftime("%Y-%m-%d"),
-                (now + timedelta(days=275)).strftime("%Y-%m-%d"),
-                2925.0, 42, 67, 19, None,
-                (now - timedelta(days=90)).strftime("%Y-%m-%d %H:%M"),
-                (now - timedelta(hours=12)).strftime("%Y-%m-%d %H:%M")
-            ),
-            (
-                "omar.khalid", "omar.khalid@aramco-vendor.sa", hash_password("omar123"),
-                "عمر خالد الدوسري", "+966 50 412 8890", "Energy Systems Co.",
-                "pro", "PRO", "active",
-                (now - timedelta(days=14)).strftime("%Y-%m-%d"),
-                (now + timedelta(days=16)).strftime("%Y-%m-%d"),
-                565.0, 9, 14, 6, None,
-                (now - timedelta(days=14)).strftime("%Y-%m-%d %H:%M"),
-                (now - timedelta(days=2)).strftime("%Y-%m-%d %H:%M")
-            ),
-            (
-                "layla.farouk", "layla.f@fin-corp.ae", hash_password("layla123"),
-                "ليلى فاروق القاسمي", "+971 50 331 9045", "FinCorp Dubai",
-                "pro", "Starter", "trial",
-                (now - timedelta(days=5)).strftime("%Y-%m-%d"),
-                (now + timedelta(days=9)).strftime("%Y-%m-%d"),
-                360.0, 4, 5, 2, None,
-                (now - timedelta(days=5)).strftime("%Y-%m-%d %H:%M"),
-                (now - timedelta(days=1)).strftime("%Y-%m-%d %H:%M")
-            ),
-            (
-                "tarek.ali", "tarek.ali@outlook.com", hash_password("tarek123"),
-                "طارق علي إبراهيم", "+20 111 223 4455", "Freelance Consultant",
-                "basic", "Basic", "expired",
-                (now - timedelta(days=45)).strftime("%Y-%m-%d"),
-                (now - timedelta(days=15)).strftime("%Y-%m-%d"),
-                210.0, 3, 2, 1, None,
-                (now - timedelta(days=45)).strftime("%Y-%m-%d %H:%M"),
-                (now - timedelta(days=16)).strftime("%Y-%m-%d %H:%M")
             ),
         ]
         cur.executemany(
@@ -370,28 +310,49 @@ def init_db():
         )
         conn.commit()
 
-        # Fetch actual IDs in case Postgres sequence starts at 1
-        cur.execute("SELECT id, username FROM users")
-        id_map = {r["username"]: r["id"] for r in [dict(x) for x in cur.fetchall()]}
-
-        seed_logs = [
-            (id_map.get("admin", 1), "login", "تسجيل دخول مسؤول النظام", "تم الدخول من لوحة تحكم المؤسسات", now.strftime("%Y-%m-%d %H:%M")),
-            (id_map.get("user", 2), "cv_generated", "إنشاء سيرة ذاتية تنفيذية (عربي/إنجليزي)", "تصدير 4 نسخ Word & PDF كاملة", (now - timedelta(hours=3)).strftime("%Y-%m-%d %H:%M")),
-            (id_map.get("user", 2), "ats_audit", "فحص توافق وظيفي (ATS Audit)", "نسبة التوافق المحققة: 88% لوظيفة Senior Architect", (now - timedelta(days=1)).strftime("%Y-%m-%d %H:%M")),
-            (id_map.get("sara.mansour", 3), "cover_letter", "توليد خطاب تقديم تنفيذي", "شركة GlobalTech KSA — قطاع التحول الرقمي", (now - timedelta(days=1)).strftime("%Y-%m-%d %H:%M")),
-            (id_map.get("sara.mansour", 3), "subscription_renewed", "تجديد باقة المؤسسات Enterprise", "سداد 975 ج.م عبر التحويل البنكي", (now - timedelta(days=30)).strftime("%Y-%m-%d %H:%M")),
-            (id_map.get("nadia.hr", 4), "ats_audit", "تدقيق دفعة سير ذاتية للتوظيف", "تصدير 5 تقارير تدقيق ATS بصيغة PDF", (now - timedelta(hours=12)).strftime("%Y-%m-%d %H:%M")),
-            (id_map.get("omar.khalid", 5), "cv_generated", "إنشاء سيرة ذاتية صفحة واحدة + صفحتان", "تحديث المهارات القيادية وسد الفجوات", (now - timedelta(days=2)).strftime("%Y-%m-%d %H:%M")),
-            (id_map.get("layla.farouk", 6), "login", "بدء الفترة التجريبية (Starter)", "تفعيل الحساب وتجربة استوديو السير الذاتية", (now - timedelta(days=5)).strftime("%Y-%m-%d %H:%M")),
-            (id_map.get("tarek.ali", 7), "cv_generated", "إنشاء سيرة ذاتية أساسية", "تصدير نسخة Word إنجليزية", (now - timedelta(days=20)).strftime("%Y-%m-%d %H:%M")),
-        ]
-        cur.executemany(
-            _q("INSERT INTO activity_logs (user_id, action_type, title, details, created_at) VALUES (?, ?, ?, ?, ?)"),
-            seed_logs
-        )
-        conn.commit()
+    # Automatically purge legacy seeded demo accounts/logs so production starts clean for real clients
+    _purge_legacy_demo_data_on_conn(conn)
 
     conn.close()
+
+
+DEMO_USERNAMES = ("user", "sara.mansour", "nadia.hr", "omar.khalid", "layla.farouk", "tarek.ali")
+
+
+def _purge_legacy_demo_data_on_conn(conn: Any) -> int:
+    """Remove the 6 legacy seeded demo users, their logs/payments/drafts/outputs, and reset admin's seeded dummy counters."""
+    cur = conn.cursor()
+    placeholders = ", ".join(["?"] * len(DEMO_USERNAMES))
+    cur.execute(_q(f"SELECT id FROM users WHERE username IN ({placeholders})"), DEMO_USERNAMES)
+    demo_ids = [_row_val(r, 0) for r in cur.fetchall()]
+
+    deleted_count = 0
+    if demo_ids:
+        id_ph = ", ".join(["?"] * len(demo_ids))
+        for tbl in ("activity_logs", "payments", "user_drafts", "user_outputs"):
+            try:
+                cur.execute(_q(f"DELETE FROM {tbl} WHERE user_id IN ({id_ph})"), tuple(demo_ids))
+            except Exception:
+                pass
+        cur.execute(_q(f"DELETE FROM users WHERE id IN ({id_ph})"), tuple(demo_ids))
+        deleted_count = len(demo_ids)
+
+    # Reset admin's initial seeded dummy stats if they still match exact seed values
+    cur.execute(
+        _q("""UPDATE users
+              SET total_paid = 0.0, cvs_generated = 0, ats_audits = 0, cover_letters_generated = 0
+              WHERE username = 'admin'
+                AND total_paid = 11700.0
+                AND cvs_generated = 48
+                AND ats_audits = 62
+                AND cover_letters_generated = 29""")
+    )
+    # Also remove the legacy seeded admin login log if present
+    cur.execute(
+        _q("DELETE FROM activity_logs WHERE title = 'تسجيل دخول مسؤول النظام' AND details = 'تم الدخول من لوحة تحكم المؤسسات'")
+    )
+    conn.commit()
+    return deleted_count
 
 
 def _resolve_user_dict(row: Any, conn: Any) -> Dict[str, Any]:
