@@ -10,6 +10,8 @@ import os
 import json
 import sqlite3
 import hashlib
+import hmac
+import secrets
 import uuid
 from datetime import datetime, timedelta
 from typing import Optional, List, Dict, Any, Tuple
@@ -70,12 +72,26 @@ def get_conn():
 
 
 def hash_password(password: str) -> str:
-    salt = "cvstudio_ent_salt_v4"
-    return hashlib.sha256(f"{salt}:{password}".encode("utf-8")).hexdigest()
+    """Hash password using PBKDF2-HMAC-SHA256 with a unique 16-byte random salt."""
+    salt = secrets.token_hex(16)
+    dk = hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), salt.encode("utf-8"), 200_000)
+    return f"pbkdf2${salt}${dk.hex()}"
 
 
 def verify_password(password: str, stored_hash: str) -> bool:
-    return hash_password(password) == stored_hash
+    """Verify PBKDF2 or legacy SHA-256 password hash in constant time."""
+    if not stored_hash:
+        return False
+    if stored_hash.startswith("pbkdf2$"):
+        parts = stored_hash.split("$", 2)
+        if len(parts) != 3:
+            return False
+        _, salt, expected_hex = parts
+        dk = hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), salt.encode("utf-8"), 200_000)
+        return hmac.compare_digest(dk.hex(), expected_hex)
+    legacy_salt = "cvstudio_ent_salt_v4"
+    legacy_hex = hashlib.sha256(f"{legacy_salt}:{password}".encode("utf-8")).hexdigest()
+    return hmac.compare_digest(legacy_hex, stored_hash)
 
 
 def _row_val(row: Any, key_or_idx: Any):
@@ -369,10 +385,14 @@ def authenticate_user(identifier: str, password: str) -> Optional[Dict[str, Any]
         raise PermissionError("تم إيقاف هذا الحساب مؤقتاً من قبل الإدارة. يرجى التواصل مع الدعم الفني.")
 
     now_str = datetime.utcnow().strftime("%Y-%m-%d %H:%M")
-    cur.execute(_q("UPDATE users SET last_login = ? WHERE id = ?"), (now_str, row["id"]))
+    # Transparently upgrade legacy SHA-256 hashes to PBKDF2 on login
+    if not str(row["password_hash"] or "").startswith("pbkdf2$"):
+        cur.execute(_q("UPDATE users SET password_hash = ?, last_login = ? WHERE id = ?"), (hash_password(password), now_str, row["id"]))
+    else:
+        cur.execute(_q("UPDATE users SET last_login = ? WHERE id = ?"), (now_str, row["id"]))
 
     prefix = "tok_admin_" if row["role_id"] == "admin" else "tok_user_"
-    token = f"{prefix}{uuid.uuid4().hex}"
+    token = f"{prefix}{secrets.token_urlsafe(32)}"
     expires = (datetime.utcnow() + timedelta(days=7)).strftime("%Y-%m-%d %H:%M")
     cur.execute(
         _q("INSERT INTO sessions (token, user_id, created_at, expires_at) VALUES (?, ?, ?, ?)"),
@@ -396,14 +416,27 @@ def verify_session_token(token: str) -> Optional[Dict[str, Any]]:
         return None
     conn = get_conn()
     cur = conn.cursor()
-    cur.execute(_q("SELECT user_id FROM sessions WHERE token = ?"), (token,))
+    cur.execute(_q("SELECT user_id, expires_at FROM sessions WHERE token = ?"), (token,))
     sess = cur.fetchone()
     if not sess:
         conn.close()
         return None
+
+    expires_at = sess["expires_at"]
+    if expires_at:
+        try:
+            exp_dt = datetime.strptime(str(expires_at)[:16], "%Y-%m-%d %H:%M")
+            if datetime.utcnow() > exp_dt:
+                cur.execute(_q("DELETE FROM sessions WHERE token = ?"), (token,))
+                conn.commit()
+                conn.close()
+                return None
+        except Exception:
+            pass
+
     cur.execute(_q("SELECT * FROM users WHERE id = ?"), (sess["user_id"],))
     row = cur.fetchone()
-    if not row:
+    if not row or row["subscription_status"] == "suspended":
         conn.close()
         return None
     user_dict = _resolve_user_dict(row, conn)
@@ -621,7 +654,7 @@ def register_public_user(data: Dict[str, Any]) -> Dict[str, Any]:
     )
     new_id = _row_val(cur.fetchone(), 0) if is_postgres() else cur.lastrowid
 
-    token = str(uuid.uuid4())
+    token = f"tok_user_{secrets.token_urlsafe(32)}"
     cur.execute(
         _q("INSERT INTO sessions (token, user_id, created_at, expires_at) VALUES (?, ?, ?, ?)"),
         (token, new_id, now.strftime("%Y-%m-%d %H:%M"), (now + timedelta(days=7)).strftime("%Y-%m-%d %H:%M"))

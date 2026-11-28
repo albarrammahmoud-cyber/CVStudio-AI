@@ -9,11 +9,14 @@ Supports:
 """
 
 import os
+import re
+import time
 import json
 import shutil
 import uuid
+from collections import defaultdict
 from typing import Optional, List, Dict, Any
-from fastapi import FastAPI, UploadFile, File, Form, HTTPException, Body
+from fastapi import FastAPI, UploadFile, File, Form, HTTPException, Body, Request, Depends
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
@@ -26,14 +29,26 @@ from cv_agent.survey import SURVEY_SCHEMA, GOLDEN_SURVEY_DATA, detect_cv_gaps, m
 
 app = FastAPI(title="CVStudio AI Engine", version="3.0.0")
 
-# Enable CORS for local development
+# Strict CORS configuration
+_raw_origins = os.environ.get("ALLOWED_ORIGINS", "*").strip()
+_allowed_origins = [o.strip() for o in _raw_origins.split(",") if o.strip()] if _raw_origins != "*" else ["*"]
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_origins=_allowed_origins,
+    allow_credentials=(_allowed_origins != ["*"]),
+    allow_methods=["GET", "POST", "PUT", "DELETE", "OPTIONS"],
+    allow_headers=["Authorization", "Content-Type", "X-Auth-Token"],
 )
+
+
+@app.middleware("http")
+async def add_security_headers(request: Request, call_next):
+    response = await call_next(request)
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["X-Frame-Options"] = "SAMEORIGIN"
+    response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
+    response.headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()"
+    return response
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 OUTPUT_DIR = os.path.join(BASE_DIR, "output")
@@ -69,12 +84,76 @@ ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD", "admin123")
 ADMIN_NAME = os.environ.get("ADMIN_NAME", "المهندس المسؤول | Admin")
 
 
+# ==================== SECURITY & ACCESS CONTROL HELPERS ====================
+_RATE_BUCKETS: Dict[str, List[float]] = defaultdict(list)
+_PENDING_ORDERS: Dict[str, Dict[str, Any]] = {}
+MAX_UPLOAD_BYTES = 15 * 1024 * 1024  # 15 MB
+
+
+def _check_rate_limit(request: Request, bucket: str, max_req: int = 15, window_sec: int = 60):
+    ip = request.client.host if request.client else "unknown"
+    key = f"{bucket}:{ip}"
+    now = time.time()
+    recent = [t for t in _RATE_BUCKETS[key] if now - t < window_sec]
+    if len(recent) >= max_req:
+        raise HTTPException(status_code=429, detail="Too many requests. Please wait a minute and try again.")
+    recent.append(now)
+    _RATE_BUCKETS[key] = recent
+
+
+def _extract_token(request: Request) -> str:
+    auth = (request.headers.get("Authorization") or "").strip()
+    if auth.lower().startswith("bearer "):
+        return auth[7:].strip()
+    return (request.headers.get("X-Auth-Token") or "").strip()
+
+
+def _require_admin(request: Request) -> Dict[str, Any]:
+    token = _extract_token(request)
+    if not token:
+        raise HTTPException(status_code=401, detail="Authentication required.")
+    user = db.verify_session_token(token)
+    if not user:
+        raise HTTPException(status_code=401, detail="Invalid or expired session.")
+    if user.get("role_id") != "admin":
+        raise HTTPException(status_code=403, detail="Admin privileges required.")
+    return user
+
+
+def _safe_save_upload(upload: UploadFile, dest_dir: str, prefix: str = "", max_bytes: int = MAX_UPLOAD_BYTES) -> str:
+    raw_name = os.path.basename(upload.filename or "upload.bin")
+    safe_name = re.sub(r"[^A-Za-z0-9._-]", "_", raw_name) or "upload.bin"
+    dest_path = os.path.join(dest_dir, f"{prefix}{safe_name}")
+    total = 0
+    with open(dest_path, "wb") as buffer:
+        while True:
+            chunk = upload.file.read(1024 * 256)
+            if not chunk:
+                break
+            total += len(chunk)
+            if total > max_bytes:
+                buffer.close()
+                if os.path.exists(dest_path):
+                    os.remove(dest_path)
+                raise HTTPException(status_code=413, detail="Uploaded file exceeds the 15 MB limit.")
+            buffer.write(chunk)
+    return dest_path
+
+
+def _validate_job_id(job_id: str) -> str:
+    clean = (job_id or "").strip()
+    if not re.match(r"^[A-Za-z0-9_-]{1,32}$", clean):
+        raise HTTPException(status_code=400, detail="Invalid job_id format.")
+    return clean
+
+
 @app.post("/api/auth/login")
-def auth_login(payload: Dict[str, Any] = Body(...)):
+def auth_login(request: Request, payload: Dict[str, Any] = Body(...)):
     """
     Enterprise Database-Backed Authentication Endpoint.
-    Validates user credentials against SQLite DB and returns session token + resolved RBAC permissions.
+    Validates user credentials against DB and returns session token + resolved RBAC permissions.
     """
+    _check_rate_limit(request, "login", max_req=15, window_sec=60)
     user_input = (payload.get("username") or payload.get("email") or "").strip().lower()
     password = (payload.get("password") or "").strip()
 
@@ -97,17 +176,18 @@ def auth_login(payload: Dict[str, Any] = Body(...)):
 
 
 @app.post("/api/auth/register")
-def auth_register(payload: Dict[str, Any] = Body(...)):
+def auth_register(request: Request, payload: Dict[str, Any] = Body(...)):
     """
     Self-service public registration endpoint.
     Allows visitors to sign up as basic, pro, enterprise, or recruiter.
     """
+    _check_rate_limit(request, "register", max_req=10, window_sec=60)
     try:
         reg_res = db.register_public_user(payload)
     except ValueError as ve:
         raise HTTPException(status_code=400, detail=str(ve))
-    except Exception as exc:
-        raise HTTPException(status_code=500, detail=f"تعذر إنشاء الحساب: {exc}")
+    except Exception:
+        raise HTTPException(status_code=500, detail="تعذر إنشاء الحساب. يرجى المحاولة مرة أخرى.")
 
     return {
         "success": True,
@@ -141,17 +221,17 @@ def auth_logout(payload: Dict[str, Any] = Body(...)):
 # ==================== SUBSCRIBERS CRM & RBAC ENDPOINTS ====================
 
 @app.get("/api/subscribers")
-def list_subscribers(search: str = "", plan: str = "all", status: str = "all"):
+def list_subscribers(search: str = "", plan: str = "all", status: str = "all", _admin: Dict[str, Any] = Depends(_require_admin)):
     """
-    Returns overall KPIs and filtered subscribers list from SQLite DB.
+    Returns overall KPIs and filtered subscribers list (Admin only).
     """
     return db.get_subscribers_overview(search=search, plan_filter=plan, status_filter=status)
 
 
 @app.get("/api/subscribers/{user_id}")
-def get_subscriber_details(user_id: int):
+def get_subscriber_details(user_id: int, _admin: Dict[str, Any] = Depends(_require_admin)):
     """
-    Returns complete individual subscriber dossier: profile, subscription, permissions, usage, and activity logs.
+    Returns complete individual subscriber dossier (Admin only).
     """
     detail = db.get_subscriber_detail(user_id)
     if not detail:
@@ -160,23 +240,23 @@ def get_subscriber_details(user_id: int):
 
 
 @app.post("/api/subscribers")
-def create_new_subscriber(payload: Dict[str, Any] = Body(...)):
+def create_new_subscriber(payload: Dict[str, Any] = Body(...), _admin: Dict[str, Any] = Depends(_require_admin)):
     """
-    Creates a new subscriber/user in the database.
+    Creates a new subscriber/user in the database (Admin only).
     """
     if not payload.get("email") or not payload.get("full_name"):
         raise HTTPException(status_code=400, detail="الاسم الكامل والبريد الإلكتروني مطلوبان.")
     try:
         created = db.create_subscriber(payload)
         return {"status": "success", "subscriber": created}
-    except Exception as e:
-        raise HTTPException(status_code=400, detail=f"تعذر إنشاء المشترك (ربما البريد أو اسم المستخدم مستخدم مسبقاً): {str(e)}")
+    except Exception:
+        raise HTTPException(status_code=400, detail="تعذر إنشاء المشترك (ربما البريد أو اسم المستخدم مستخدم مسبقاً).")
 
 
 @app.put("/api/subscribers/{user_id}")
-def update_subscriber_info(user_id: int, payload: Dict[str, Any] = Body(...)):
+def update_subscriber_info(user_id: int, payload: Dict[str, Any] = Body(...), _admin: Dict[str, Any] = Depends(_require_admin)):
     """
-    Updates subscriber role, plan, subscription status, or custom permission overrides.
+    Updates subscriber role, plan, subscription status, or custom permission overrides (Admin only).
     """
     updated = db.update_subscriber(user_id, payload)
     if not updated:
@@ -185,9 +265,9 @@ def update_subscriber_info(user_id: int, payload: Dict[str, Any] = Body(...)):
 
 
 @app.post("/api/subscribers/{user_id}/renew")
-def renew_subscriber_subscription(user_id: int, payload: Dict[str, Any] = Body(...)):
+def renew_subscriber_subscription(user_id: int, payload: Dict[str, Any] = Body(...), _admin: Dict[str, Any] = Depends(_require_admin)):
     """
-    Renews or extends a subscriber's plan and logs the payment.
+    Renews or extends a subscriber's plan and logs the payment (Admin only).
     """
     days = int(payload.get("days", 30))
     amount = float(payload.get("amount_paid", 565.0))
@@ -199,9 +279,9 @@ def renew_subscriber_subscription(user_id: int, payload: Dict[str, Any] = Body(.
 
 
 @app.get("/api/roles-permissions")
-def get_roles_and_permissions():
+def get_roles_and_permissions(_admin: Dict[str, Any] = Depends(_require_admin)):
     """
-    Returns all system roles and canonical permission definitions.
+    Returns all system roles and canonical permission definitions (Admin only).
     """
     return {
         "permissions_catalog": db.ALL_PERMISSIONS,
@@ -210,9 +290,9 @@ def get_roles_and_permissions():
 
 
 @app.put("/api/roles/{role_id}/permissions")
-def save_role_permissions(role_id: str, payload: Dict[str, Any] = Body(...)):
+def save_role_permissions(role_id: str, payload: Dict[str, Any] = Body(...), _admin: Dict[str, Any] = Depends(_require_admin)):
     """
-    Updates permissions for a specific role in the database.
+    Updates permissions for a specific role in the database (Admin only).
     """
     perms = payload.get("permissions")
     if not isinstance(perms, list):
@@ -240,6 +320,8 @@ def create_payment_checkout(payload: Dict[str, Any] = Body(...)):
     payment_method = (payload.get("payment_method") or "card").strip()
     token = (payload.get("token") or "").strip()
     origin_url = (payload.get("origin_url") or "http://127.0.0.1:8000").strip().rstrip("/")
+    if not re.match(r"^https?://[A-Za-z0-9.:_-]+$", origin_url):
+        origin_url = "http://127.0.0.1:8000"
     user = db.verify_session_token(token) if token else None
 
     try:
@@ -251,9 +333,15 @@ def create_payment_checkout(payload: Dict[str, Any] = Body(...)):
         )
     except ValueError as ve:
         raise HTTPException(status_code=400, detail=str(ve))
-    except Exception as exc:
-        raise HTTPException(status_code=502, detail=f"تعذر الاتصال ببوابة الدفع: {exc}")
+    except Exception:
+        raise HTTPException(status_code=502, detail="تعذر الاتصال ببوابة الدفع حالياً.")
 
+    _PENDING_ORDERS[session_info["order_ref"]] = {
+        "item_code": item_code,
+        "provider": session_info["provider"],
+        "user_id": user["id"] if user else None,
+        "created_at": time.time(),
+    }
     return {"success": True, **session_info}
 
 
@@ -263,11 +351,19 @@ def confirm_payment_checkout(payload: Dict[str, Any] = Body(...)):
     item_code = (payload.get("item_code") or "").strip()
     order_ref = (payload.get("order_ref") or "").strip()
     payment_method = (payload.get("payment_method") or "card").strip()
-    provider = (payload.get("provider") or "sandbox").strip()
     token = (payload.get("token") or "").strip()
 
     if item_code not in pay_gw.PRICING_CATALOG or not order_ref:
         raise HTTPException(status_code=400, detail="بيانات المعاملة غير مكتملة.")
+
+    pending = _PENDING_ORDERS.get(order_ref)
+    if not pending or pending["item_code"] != item_code:
+        raise HTTPException(status_code=400, detail="مرجع الطلب غير صالح أو منتهي الصلاحية.")
+
+    active_gw = pay_gw.get_gateway_status()
+    provider = active_gw["provider"]
+    if active_gw["is_live"] and (payload.get("provider") or "").strip() == "sandbox":
+        raise HTTPException(status_code=403, detail="Sandbox confirmation is disabled when a live gateway is active.")
 
     item = pay_gw.PRICING_CATALOG[item_code]
     amount_egp = float(item["amount_egp"])
@@ -276,7 +372,7 @@ def confirm_payment_checkout(payload: Dict[str, Any] = Body(...)):
     user = db.verify_session_token(token) if token else None
 
     res = db.record_payment_and_activate(
-        user_id=user["id"] if user else None,
+        user_id=user["id"] if user else pending.get("user_id"),
         order_ref=order_ref,
         item_code=item_code,
         item_title=item["title_ar"],
@@ -286,13 +382,17 @@ def confirm_payment_checkout(payload: Dict[str, Any] = Body(...)):
         payment_method=payment_method,
         provider=provider,
     )
+    _PENDING_ORDERS.pop(order_ref, None)
     return {"success": True, **res}
 
 
 @app.get("/api/payments/history")
-def get_payments_history_api(token: str = ""):
-    user = db.verify_session_token(token.strip()) if token else None
-    uid = None if (user and user.get("role_id") == "admin") else (user["id"] if user else None)
+def get_payments_history_api(request: Request, token: str = ""):
+    tok = _extract_token(request) or token.strip()
+    user = db.verify_session_token(tok) if tok else None
+    if not user:
+        raise HTTPException(status_code=401, detail="Authentication required.")
+    uid = None if user.get("role_id") == "admin" else user["id"]
     return {"payments": db.get_payment_history(user_id=uid)}
 
 
@@ -380,10 +480,8 @@ def process_file_direct(
     client_folder = os.path.join(OUTPUT_DIR, f"job_{job_id}")
     os.makedirs(client_folder, exist_ok=True)
 
-    # Save uploaded file
-    saved_file_path = os.path.join(client_folder, file.filename)
-    with open(saved_file_path, "wb") as buffer:
-        shutil.copyfileobj(file.file, buffer)
+    # Save uploaded file safely
+    saved_file_path = _safe_save_upload(file, client_folder)
 
     lang_list = ["en", "ar"] if languages == "both" else [languages]
 
@@ -425,9 +523,7 @@ async def extract_and_detect_gaps(
     client_folder = os.path.join(OUTPUT_DIR, f"job_{job_id}")
     os.makedirs(client_folder, exist_ok=True)
 
-    saved_file_path = os.path.join(client_folder, file.filename)
-    with open(saved_file_path, "wb") as buffer:
-        shutil.copyfileobj(file.file, buffer)
+    saved_file_path = _safe_save_upload(file, client_folder)
 
     pipeline = CVAgentPipeline(
         provider=provider,
@@ -482,6 +578,7 @@ def fill_gaps_and_generate(payload: Dict[str, Any] = Body(...)):
 
     if not job_id:
         raise HTTPException(status_code=400, detail="job_id is required.")
+    job_id = _validate_job_id(job_id)
 
     cache_path = os.path.join(CACHE_DIR, f"{job_id}.json")
     if not os.path.exists(cache_path):
@@ -721,9 +818,7 @@ def ats_score_from_file(
     resolved_model = model or "gemini-3.5-flash"
 
     # Save uploaded JD file temporarily
-    temp_path = os.path.join(UPLOADS_DIR, f"jd_{uuid.uuid4().hex[:8]}_{file.filename}")
-    with open(temp_path, "wb") as buffer:
-        shutil.copyfileobj(file.file, buffer)
+    temp_path = _safe_save_upload(file, UPLOADS_DIR, prefix=f"jd_{uuid.uuid4().hex[:8]}_")
 
     from cv_agent.ats_scorer import ATSScorer
     scorer = ATSScorer(api_key=resolved_key, model=resolved_model)
@@ -779,9 +874,7 @@ def ats_score_from_image(
     resolved_model = model or "gemini-3.5-flash"
 
     # Save uploaded image temporarily
-    temp_path = os.path.join(UPLOADS_DIR, f"jd_img_{uuid.uuid4().hex[:8]}_{file.filename}")
-    with open(temp_path, "wb") as buffer:
-        shutil.copyfileobj(file.file, buffer)
+    temp_path = _safe_save_upload(file, UPLOADS_DIR, prefix=f"jd_img_{uuid.uuid4().hex[:8]}_")
 
     from cv_agent.ats_scorer import ATSScorer
     scorer = ATSScorer(api_key=resolved_key, model=resolved_model)

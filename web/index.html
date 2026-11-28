@@ -5540,6 +5540,13 @@
     // ============================================================
     // SUBSCRIBERS CRM DASHBOARD & INDIVIDUAL DOSSIER
     // ============================================================
+    function getAuthHeaders(extra = {}) {
+      const tok = localStorage.getItem('cvstudio_auth_token') || sessionStorage.getItem('cvstudio_auth_token') || '';
+      const h = { ...extra };
+      if (tok) h['Authorization'] = `Bearer ${tok}`;
+      return h;
+    }
+
     async function loadSubscribersDashboard() {
       const search = document.getElementById('sub-search-input')?.value || '';
       const plan = document.getElementById('sub-plan-filter')?.value || 'all';
@@ -5547,7 +5554,7 @@
 
       try {
         const params = new URLSearchParams({ search, plan, status });
-        const res = await fetch(`/api/subscribers?${params.toString()}`);
+        const res = await fetch(`/api/subscribers?${params.toString()}`, { headers: getAuthHeaders() });
         if (!res.ok) throw new Error('Failed to load subscribers');
         const data = await res.json();
 
@@ -5630,14 +5637,14 @@
       try {
         // Ensure permissions catalog loaded
         if (permissionsCatalogCache.length === 0) {
-          const rRes = await fetch('/api/roles-permissions');
+          const rRes = await fetch('/api/roles-permissions', { headers: getAuthHeaders() });
           if (rRes.ok) {
             const rData = await rRes.json();
             permissionsCatalogCache = rData.permissions_catalog || [];
           }
         }
 
-        const res = await fetch(`/api/subscribers/${userId}`);
+        const res = await fetch(`/api/subscribers/${userId}`, { headers: getAuthHeaders() });
         if (!res.ok) throw new Error('Subscriber not found');
         const data = await res.json();
         const s = data.subscriber;
@@ -5721,7 +5728,7 @@
 
         const res = await fetch(`/api/subscribers/${currentDossierSubscriberId}`, {
           method: 'PUT',
-          headers: { 'Content-Type': 'application/json' },
+          headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
           body: JSON.stringify(payload)
         });
         if (!res.ok) throw new Error('Update failed');
@@ -5741,7 +5748,7 @@
       try {
         const res = await fetch(`/api/subscribers/${currentDossierSubscriberId}`, {
           method: 'PUT',
-          headers: { 'Content-Type': 'application/json' },
+          headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
           body: JSON.stringify({ custom_permissions: null })
         });
         if (!res.ok) throw new Error('Failed to reset permissions');
@@ -5760,7 +5767,7 @@
         const priceMap = { Enterprise: 975, PRO: 565, Starter: 360, Basic: 210 };
         const res = await fetch(`/api/subscribers/${currentDossierSubscriberId}/renew`, {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
           body: JSON.stringify({ days: 30, amount_paid: priceMap[planName] || 565, plan_name: planName })
         });
         if (!res.ok) throw new Error('Renewal failed');
@@ -5806,7 +5813,7 @@
         };
         const res = await fetch('/api/subscribers', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
           body: JSON.stringify(payload)
         });
         const data = await res.json();
@@ -5830,7 +5837,7 @@
       if (!container) return;
 
       try {
-        const res = await fetch('/api/roles-permissions');
+        const res = await fetch('/api/roles-permissions', { headers: getAuthHeaders() });
         if (!res.ok) throw new Error('Failed to load roles');
         const data = await res.json();
         const catalog = data.permissions_catalog || [];
@@ -5884,7 +5891,7 @@
 
         const res = await fetch(`/api/roles/${roleId}/permissions`, {
           method: 'PUT',
-          headers: { 'Content-Type': 'application/json' },
+          headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
           body: JSON.stringify({ permissions: selected })
         });
         if (!res.ok) throw new Error('Failed to save role permissions');
