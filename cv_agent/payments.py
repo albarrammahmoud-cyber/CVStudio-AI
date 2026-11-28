@@ -36,7 +36,7 @@ PRICING_CATALOG: Dict[str, Dict[str, Any]] = {
     "linkedin": {
         "title_ar": "تحسين ملف LinkedIn الشامل (SEO + Headline + About + رسائل)",
         "title_en": "Full LinkedIn Profile Optimization & Audit",
-        "amount_egp": 65.0,
+        "amount_egp": 100.0,
         "type": "micro",
         "quotas": {"cv_quota": 0, "ats_quota": 0, "cl_quota": 0, "linkedin_quota": 1},
     },
