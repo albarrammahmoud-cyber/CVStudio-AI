@@ -1792,13 +1792,19 @@
   <!-- ============================================================ -->
   <!-- PRICING & MICRO-TRANSACTIONS MODAL                           -->
   <!-- ============================================================ -->
-  <div id="pricing-modal" class="fixed inset-0 bg-black/80 backdrop-blur-md z-50 hidden flex items-center justify-center p-3 sm:p-5 overflow-y-auto">
-    <div class="glass-card w-full max-w-4xl rounded-3xl p-6 sm:p-8 border border-amber-500/30 my-8 shadow-2xl relative space-y-6" style="background: radial-gradient(circle at top center, rgba(245,158,11,0.06), rgba(15,23,42,0.95));">
+  <div id="pricing-modal" onclick="if(event.target===this) closePricingModal()" class="fixed inset-0 bg-black/80 backdrop-blur-md z-50 hidden flex items-center justify-center p-2 sm:p-5 overflow-hidden">
+    <div class="glass-card w-full max-w-4xl max-h-[92vh] overflow-y-auto rounded-3xl p-5 sm:p-8 pt-3 sm:pt-4 border border-amber-500/30 shadow-2xl relative space-y-6" style="background: radial-gradient(circle at top center, rgba(245,158,11,0.06), rgba(15,23,42,0.97));">
       
-      <!-- Close Button -->
-      <button onclick="closePricingModal()" class="absolute top-5 end-5 p-2 rounded-xl bg-slate-800/80 hover:bg-slate-700 text-slate-400 hover:text-white transition">
-        <i data-lucide="x" class="w-5 h-5"></i>
-      </button>
+      <!-- Sticky Top Bar with Close / Return Button (Always visible when scrolling) -->
+      <div class="sticky top-0 z-20 -mx-5 sm:-mx-8 px-5 sm:px-8 py-3 bg-slate-950/90 backdrop-blur-md border-b border-slate-800/80 flex items-center justify-between rounded-t-3xl">
+        <button type="button" onclick="closePricingModal()" class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-slate-200 hover:text-white transition">
+          <i data-lucide="arrow-right" class="w-4 h-4 rtl:rotate-0 ltr:rotate-180 text-amber-400"></i>
+          <span data-ar="العودة للمنصة" data-en="Back to Platform">العودة للمنصة</span>
+        </button>
+        <button type="button" onclick="closePricingModal()" aria-label="Close" class="p-2 rounded-xl bg-slate-800/90 hover:bg-red-500/20 hover:text-red-300 border border-slate-700 text-slate-400 transition">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
 
       <!-- Modal Header -->
       <div class="text-center max-w-xl mx-auto space-y-2">
@@ -2598,9 +2604,9 @@
         sub2Title: 'المتقدمة (Starter)',
         sub3Title: 'الاحترافية (PRO)',
         sub4Title: 'المؤسسات (Enterprise)',
-        btnCompleteCheckout: 'تأكيد الدفع وإتمام العملية الفورية',
-        receiptTitle: 'تمت المعاملة بنجاح وتفعيل الخدمة فوراً!',
-        receiptDesc: 'تم تأكيد طلبك وإصدار الفاتورة الإلكترونية المعتمدة. يمكنك الآن استخدام الميزات المفعلة في حسابك مباشرة.',
+        btnCompleteCheckout: 'إرسال الإيصال وطلب تفعيل الخدمة',
+        receiptTitle: '✅ تم استلام إيصالك بنجاح!',
+        receiptDesc: 'سيتم مراجعة إيصال السداد من قِبَل الإدارة وتفعيل الخدمة خلال ساعات.',
         sbGrpStudio: 'الاستوديو المهني الذكي',
         sbCvStudio: 'استوديو السير الذاتية',
         sbAts: 'محلل التوافق وسحابة الكلمات',
@@ -2850,9 +2856,9 @@
         sub2Title: 'Starter Plan',
         sub3Title: 'PRO Plan (Most Popular)',
         sub4Title: 'Enterprise Tier',
-        btnCompleteCheckout: 'Confirm Payment & Activate Service',
-        receiptTitle: 'Transaction Successful & Service Activated!',
-        receiptDesc: 'Your order has been confirmed with an official electronic receipt. You can now use your activated features immediately.',
+        btnCompleteCheckout: 'Submit Receipt & Request Activation',
+        receiptTitle: '✅ Receipt Received Successfully!',
+        receiptDesc: 'Your payment receipt will be reviewed by our admin team and activated shortly.',
         sbGrpStudio: 'Core Career Studio',
         sbCvStudio: 'CV & Resume Studio',
         sbAts: 'ATS Analyzer & Keyword Cloud',
