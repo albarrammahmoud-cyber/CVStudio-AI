@@ -2034,7 +2034,7 @@
               <span id="t-chk-base-lbl">السعر الأساسي للخدمة:</span>
               <span id="checkout-base-price" class="font-mono text-white">0.00 ج.م</span>
             </div>
-            <div class="flex justify-between text-slate-400">
+            <div class="hidden flex justify-between text-slate-400" id="checkout-vat-row">
               <span id="t-chk-vat-lbl">ضريبة القيمة المضافة (14% VAT):</span>
               <span id="checkout-vat-amount" class="font-mono text-amber-400">0.00 ج.م</span>
             </div>
@@ -5440,8 +5440,8 @@
       const vatEl = document.getElementById('checkout-vat-amount');
       const totalEl = document.getElementById('checkout-total-price');
 
-      const vat = +(priceEgp * 0.14).toFixed(2);
-      const total = +(priceEgp + vat).toFixed(2);
+      const vat = 0;
+      const total = +priceEgp.toFixed(2);
 
       if (titleEl) titleEl.textContent = currentUiLang === 'ar' ? nameAr : nameEn;
       if (baseEl) baseEl.textContent = `${priceEgp.toFixed(2)} ${currentUiLang === 'ar' ? 'ج.م' : 'EGP'}`;
@@ -5711,7 +5711,7 @@
         const res = await fetch('/api/payments/pending', { headers: getAuthHeaders() });
         if (!res.ok) { listEl.innerHTML = '<p class="text-center py-4 text-red-400">تعذر تحميل البيانات</p>'; return; }
         const data = await res.json();
-        const payments = data.payments || [];
+        const payments = data.pending_payments || data.payments || [];
         if (payments.length === 0) {
           listEl.innerHTML = '<p class="text-center py-4 text-emerald-400">✅ لا توجد مدفوعات معلقة حالياً</p>';
           return;

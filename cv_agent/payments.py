@@ -106,8 +106,8 @@ def create_checkout_session(
 
     item = PRICING_CATALOG[item_code]
     amount_egp = float(item["amount_egp"])
-    vat_egp = round(amount_egp * 0.14, 2)
-    total_egp = round(amount_egp + vat_egp, 2)
+    vat_egp = 0.0
+    total_egp = round(amount_egp, 2)
     order_ref = f"ORD-{uuid.uuid4().hex[:8].upper()}"
 
     gw = get_gateway_status()

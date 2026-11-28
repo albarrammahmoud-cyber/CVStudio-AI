@@ -443,8 +443,8 @@ def confirm_payment_checkout(
 
     item = pay_gw.PRICING_CATALOG[item_code]
     amount_egp = float(item["amount_egp"])
-    vat_egp = round(amount_egp * 0.14, 2)
-    total_egp = round(amount_egp + vat_egp, 2)
+    vat_egp = 0.0
+    total_egp = round(amount_egp, 2)
 
     res = db.submit_payment_for_review(
         user_id=current_user["id"],
