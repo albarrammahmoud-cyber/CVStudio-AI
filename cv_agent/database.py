@@ -1,0 +1,805 @@
+"""
+Dual-Mode Database Layer for CVStudio AI™ Enterprise
+Supports:
+  1. External Cloud PostgreSQL (Supabase / Neon / Render) when DATABASE_URL is set in .env
+  2. Internal Local SQLite (cv_platform.db) automatically as zero-config fallback
+Manages Users, Subscribers, Role-Based Access Control (RBAC), Sessions, and Activity Logs.
+"""
+
+import os
+import json
+import sqlite3
+import hashlib
+import uuid
+from datetime import datetime, timedelta
+from typing import Optional, List, Dict, Any, Tuple
+
+BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+DB_PATH = os.path.join(BASE_DIR, "cv_platform.db")
+
+ALL_PERMISSIONS = [
+    {"key": "create_cv", "label_ar": "إنشاء وتوليد السير الذاتية", "label_en": "Create & Generate CVs"},
+    {"key": "ats_audit", "label_ar": "محلل التوافق وسحابة الكلمات", "label_en": "ATS Analyzer & Keyword Cloud"},
+    {"key": "cover_letter", "label_ar": "استوديو خطابات التقديم", "label_en": "Cover Letter Studio"},
+    {"key": "export_pdf", "label_ar": "تصدير Word و PDF (صفحة/صفحتان)", "label_en": "Export Word & PDF (1-Page & 2-Page)"},
+    {"key": "view_subscribers", "label_ar": "إدارة المشتركين والعملاء (CRM)", "label_en": "View & Manage Subscribers (CRM)"},
+    {"key": "manage_roles", "label_ar": "إدارة الصلاحيات والأدوار", "label_en": "Manage Roles & Permissions"},
+    {"key": "manage_settings", "label_ar": "إعدادات الذكاء الاصطناعي والنظام", "label_en": "AI Engine & System Settings"},
+]
+
+
+def get_database_url() -> str:
+    return (os.environ.get("DATABASE_URL") or "").strip()
+
+
+def is_postgres() -> bool:
+    url = get_database_url().lower()
+    return url.startswith("postgres://") or url.startswith("postgresql://")
+
+
+def get_db_info() -> Dict[str, Any]:
+    pg = is_postgres()
+    return {
+        "engine": "PostgreSQL (External)" if pg else "SQLite (Local)",
+        "short_name": "PostgreSQL" if pg else "SQLite",
+        "is_external": pg
+    }
+
+
+def _q(sql: str) -> str:
+    """Translate SQLite '?' placeholders to PostgreSQL '%s' when using Postgres."""
+    if is_postgres():
+        return sql.replace("?", "%s")
+    return sql
+
+
+def get_conn():
+    if is_postgres():
+        import psycopg2
+        from psycopg2.extras import RealDictCursor
+        url = get_database_url()
+        if url.startswith("postgres://"):
+            url = "postgresql://" + url[len("postgres://"):]
+        if "sslmode=" not in url:
+            sep = "&" if "?" in url else "?"
+            url = f"{url}{sep}sslmode=require"
+        return psycopg2.connect(url, cursor_factory=RealDictCursor)
+    conn = sqlite3.connect(DB_PATH, check_same_thread=False)
+    conn.row_factory = sqlite3.Row
+    return conn
+
+
+def hash_password(password: str) -> str:
+    salt = "cvstudio_ent_salt_v4"
+    return hashlib.sha256(f"{salt}:{password}".encode("utf-8")).hexdigest()
+
+
+def verify_password(password: str, stored_hash: str) -> bool:
+    return hash_password(password) == stored_hash
+
+
+def _row_val(row: Any, key_or_idx: Any):
+    if isinstance(row, dict):
+        if isinstance(key_or_idx, int):
+            return list(row.values())[key_or_idx]
+        return row[key_or_idx]
+    return row[key_or_idx]
+
+
+def init_db():
+    """Initialize schema and seed enterprise roles, subscribers, and activity logs if empty."""
+    pg = is_postgres()
+    conn = get_conn()
+    cur = conn.cursor()
+
+    id_col = "SERIAL PRIMARY KEY" if pg else "INTEGER PRIMARY KEY AUTOINCREMENT"
+    float_type = "DOUBLE PRECISION" if pg else "REAL"
+
+    cur.execute("""
+    CREATE TABLE IF NOT EXISTS roles (
+        role_id TEXT PRIMARY KEY,
+        name_ar TEXT NOT NULL,
+        name_en TEXT NOT NULL,
+        description_ar TEXT,
+        description_en TEXT,
+        permissions TEXT NOT NULL
+    )
+    """)
+
+    cur.execute(f"""
+    CREATE TABLE IF NOT EXISTS users (
+        id {id_col},
+        username TEXT UNIQUE NOT NULL,
+        email TEXT UNIQUE NOT NULL,
+        password_hash TEXT NOT NULL,
+        full_name TEXT NOT NULL,
+        phone TEXT DEFAULT '',
+        company TEXT DEFAULT '',
+        role_id TEXT NOT NULL REFERENCES roles(role_id),
+        plan_name TEXT DEFAULT 'Basic',
+        subscription_status TEXT DEFAULT 'active',
+        subscription_start TEXT,
+        subscription_expiry TEXT,
+        total_paid {float_type} DEFAULT 0.0,
+        cvs_generated INTEGER DEFAULT 0,
+        ats_audits INTEGER DEFAULT 0,
+        cover_letters_generated INTEGER DEFAULT 0,
+        custom_permissions TEXT DEFAULT NULL,
+        created_at TEXT NOT NULL,
+        last_login TEXT
+    )
+    """)
+
+    cur.execute(f"""
+    CREATE TABLE IF NOT EXISTS activity_logs (
+        id {id_col},
+        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        action_type TEXT NOT NULL,
+        title TEXT NOT NULL,
+        details TEXT DEFAULT '',
+        created_at TEXT NOT NULL
+    )
+    """)
+
+    cur.execute("""
+    CREATE TABLE IF NOT EXISTS sessions (
+        token TEXT PRIMARY KEY,
+        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        created_at TEXT NOT NULL,
+        expires_at TEXT NOT NULL
+    )
+    """)
+
+    cur.execute(f"""
+    CREATE TABLE IF NOT EXISTS payments (
+        id {id_col},
+        user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+        order_ref TEXT UNIQUE NOT NULL,
+        item_code TEXT NOT NULL,
+        item_title TEXT NOT NULL,
+        amount_egp {float_type} NOT NULL,
+        vat_egp {float_type} NOT NULL,
+        total_egp {float_type} NOT NULL,
+        payment_method TEXT NOT NULL,
+        provider TEXT NOT NULL,
+        status TEXT NOT NULL,
+        created_at TEXT NOT NULL
+    )
+    """)
+
+    conn.commit()
+
+    # Seed roles if empty
+    cur.execute("SELECT COUNT(*) FROM roles")
+    if _row_val(cur.fetchone(), 0) == 0:
+        seed_roles = [
+            (
+                "admin",
+                "مدير النظام (كامل الصلاحيات)",
+                "System Administrator",
+                "تحكم كامل في كافة وحدات المنصة والمشتركين والصلاحيات والإعدادات",
+                "Full control over platform modules, subscribers, roles, and settings",
+                json.dumps([p["key"] for p in ALL_PERMISSIONS])
+            ),
+            (
+                "recruiter",
+                "أخصائي توظيف / محرر تنفيذي",
+                "Executive Recruiter / Editor",
+                "إدارة السير الذاتية وفحص التوافق وخطابات التقديم وعرض بيانات المشتركين",
+                "Manage CVs, ATS audits, cover letters, and view subscriber profiles",
+                json.dumps(["create_cv", "ats_audit", "cover_letter", "export_pdf", "view_subscribers"])
+            ),
+            (
+                "enterprise",
+                "مشترك مؤسسات (Enterprise)",
+                "Enterprise Subscriber",
+                "صلاحيات كاملة لإنتاج السير الذاتية وفحص ATS وتقارير PDF وخطابات التقديم",
+                "Full suite access for CV creation, ATS audits, PDF exports, and cover letters",
+                json.dumps(["create_cv", "ats_audit", "cover_letter", "export_pdf", "manage_settings"])
+            ),
+            (
+                "pro",
+                "مشترك احترافي (PRO)",
+                "PRO Subscriber",
+                "توليد سير ذاتية متقدم وفحص ATS وخطابات تقديم وتصدير PDF",
+                "Advanced CV generation, ATS audits, cover letters, and PDF exports",
+                json.dumps(["create_cv", "ats_audit", "cover_letter", "export_pdf"])
+            ),
+            (
+                "basic",
+                "مشترك أساسي (Basic)",
+                "Basic Member",
+                "إنشاء السير الذاتية وتصدير الملفات الأساسية فقط",
+                "Basic CV creation and standard document export only",
+                json.dumps(["create_cv", "export_pdf"])
+            ),
+        ]
+        cur.executemany(
+            _q("INSERT INTO roles (role_id, name_ar, name_en, description_ar, description_en, permissions) VALUES (?, ?, ?, ?, ?, ?)"),
+            seed_roles
+        )
+        conn.commit()
+
+    # Seed users if empty
+    cur.execute("SELECT COUNT(*) FROM users")
+    if _row_val(cur.fetchone(), 0) == 0:
+        now = datetime.utcnow()
+        seed_users = [
+            (
+                "admin", "admin@cvstudio.ai", hash_password("admin123"),
+                "المهندس المسؤول | Admin", "+20 100 000 0001", "CVStudio AI Enterprise",
+                "admin", "Enterprise", "active",
+                (now - timedelta(days=180)).strftime("%Y-%m-%d"),
+                (now + timedelta(days=185)).strftime("%Y-%m-%d"),
+                11700.0, 48, 62, 29, None,
+                (now - timedelta(days=180)).strftime("%Y-%m-%d %H:%M"),
+                now.strftime("%Y-%m-%d %H:%M")
+            ),
+            (
+                "user", "user@cvstudio.ai", hash_password("user123"),
+                "أحمد محمود السعيد", "+20 102 345 6789", "Cairo Tech Hub",
+                "pro", "PRO", "active",
+                (now - timedelta(days=25)).strftime("%Y-%m-%d"),
+                (now + timedelta(days=5)).strftime("%Y-%m-%d"),
+                565.0, 7, 11, 4, None,
+                (now - timedelta(days=25)).strftime("%Y-%m-%d %H:%M"),
+                (now - timedelta(hours=3)).strftime("%Y-%m-%d %H:%M")
+            ),
+            (
+                "sara.mansour", "sara@globaltech.com", hash_password("sara123"),
+                "سارة منصور العتيبي", "+966 55 891 2234", "GlobalTech KSA",
+                "enterprise", "Enterprise", "active",
+                (now - timedelta(days=60)).strftime("%Y-%m-%d"),
+                (now + timedelta(days=30)).strftime("%Y-%m-%d"),
+                1950.0, 18, 24, 12, None,
+                (now - timedelta(days=60)).strftime("%Y-%m-%d %H:%M"),
+                (now - timedelta(days=1)).strftime("%Y-%m-%d %H:%M")
+            ),
+            (
+                "nadia.hr", "nadia.hr@vodafone-talent.eg", hash_password("nadia123"),
+                "نادية حسن الشريف", "+20 109 876 5432", "Vodafone Intelligent Solutions",
+                "recruiter", "Enterprise", "active",
+                (now - timedelta(days=90)).strftime("%Y-%m-%d"),
+                (now + timedelta(days=275)).strftime("%Y-%m-%d"),
+                2925.0, 42, 67, 19, None,
+                (now - timedelta(days=90)).strftime("%Y-%m-%d %H:%M"),
+                (now - timedelta(hours=12)).strftime("%Y-%m-%d %H:%M")
+            ),
+            (
+                "omar.khalid", "omar.khalid@aramco-vendor.sa", hash_password("omar123"),
+                "عمر خالد الدوسري", "+966 50 412 8890", "Energy Systems Co.",
+                "pro", "PRO", "active",
+                (now - timedelta(days=14)).strftime("%Y-%m-%d"),
+                (now + timedelta(days=16)).strftime("%Y-%m-%d"),
+                565.0, 9, 14, 6, None,
+                (now - timedelta(days=14)).strftime("%Y-%m-%d %H:%M"),
+                (now - timedelta(days=2)).strftime("%Y-%m-%d %H:%M")
+            ),
+            (
+                "layla.farouk", "layla.f@fin-corp.ae", hash_password("layla123"),
+                "ليلى فاروق القاسمي", "+971 50 331 9045", "FinCorp Dubai",
+                "pro", "Starter", "trial",
+                (now - timedelta(days=5)).strftime("%Y-%m-%d"),
+                (now + timedelta(days=9)).strftime("%Y-%m-%d"),
+                360.0, 4, 5, 2, None,
+                (now - timedelta(days=5)).strftime("%Y-%m-%d %H:%M"),
+                (now - timedelta(days=1)).strftime("%Y-%m-%d %H:%M")
+            ),
+            (
+                "tarek.ali", "tarek.ali@outlook.com", hash_password("tarek123"),
+                "طارق علي إبراهيم", "+20 111 223 4455", "Freelance Consultant",
+                "basic", "Basic", "expired",
+                (now - timedelta(days=45)).strftime("%Y-%m-%d"),
+                (now - timedelta(days=15)).strftime("%Y-%m-%d"),
+                210.0, 3, 2, 1, None,
+                (now - timedelta(days=45)).strftime("%Y-%m-%d %H:%M"),
+                (now - timedelta(days=16)).strftime("%Y-%m-%d %H:%M")
+            ),
+        ]
+        cur.executemany(
+            _q("""INSERT INTO users (
+                username, email, password_hash, full_name, phone, company,
+                role_id, plan_name, subscription_status, subscription_start, subscription_expiry,
+                total_paid, cvs_generated, ats_audits, cover_letters_generated, custom_permissions,
+                created_at, last_login
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"""),
+            seed_users
+        )
+        conn.commit()
+
+        # Fetch actual IDs in case Postgres sequence starts at 1
+        cur.execute("SELECT id, username FROM users")
+        id_map = {r["username"]: r["id"] for r in [dict(x) for x in cur.fetchall()]}
+
+        seed_logs = [
+            (id_map.get("admin", 1), "login", "تسجيل دخول مسؤول النظام", "تم الدخول من لوحة تحكم المؤسسات", now.strftime("%Y-%m-%d %H:%M")),
+            (id_map.get("user", 2), "cv_generated", "إنشاء سيرة ذاتية تنفيذية (عربي/إنجليزي)", "تصدير 4 نسخ Word & PDF كاملة", (now - timedelta(hours=3)).strftime("%Y-%m-%d %H:%M")),
+            (id_map.get("user", 2), "ats_audit", "فحص توافق وظيفي (ATS Audit)", "نسبة التوافق المحققة: 88% لوظيفة Senior Architect", (now - timedelta(days=1)).strftime("%Y-%m-%d %H:%M")),
+            (id_map.get("sara.mansour", 3), "cover_letter", "توليد خطاب تقديم تنفيذي", "شركة GlobalTech KSA — قطاع التحول الرقمي", (now - timedelta(days=1)).strftime("%Y-%m-%d %H:%M")),
+            (id_map.get("sara.mansour", 3), "subscription_renewed", "تجديد باقة المؤسسات Enterprise", "سداد 975 ج.م عبر التحويل البنكي", (now - timedelta(days=30)).strftime("%Y-%m-%d %H:%M")),
+            (id_map.get("nadia.hr", 4), "ats_audit", "تدقيق دفعة سير ذاتية للتوظيف", "تصدير 5 تقارير تدقيق ATS بصيغة PDF", (now - timedelta(hours=12)).strftime("%Y-%m-%d %H:%M")),
+            (id_map.get("omar.khalid", 5), "cv_generated", "إنشاء سيرة ذاتية صفحة واحدة + صفحتان", "تحديث المهارات القيادية وسد الفجوات", (now - timedelta(days=2)).strftime("%Y-%m-%d %H:%M")),
+            (id_map.get("layla.farouk", 6), "login", "بدء الفترة التجريبية (Starter)", "تفعيل الحساب وتجربة استوديو السير الذاتية", (now - timedelta(days=5)).strftime("%Y-%m-%d %H:%M")),
+            (id_map.get("tarek.ali", 7), "cv_generated", "إنشاء سيرة ذاتية أساسية", "تصدير نسخة Word إنجليزية", (now - timedelta(days=20)).strftime("%Y-%m-%d %H:%M")),
+        ]
+        cur.executemany(
+            _q("INSERT INTO activity_logs (user_id, action_type, title, details, created_at) VALUES (?, ?, ?, ?, ?)"),
+            seed_logs
+        )
+        conn.commit()
+
+    conn.close()
+
+
+def _resolve_user_dict(row: Any, conn: Any) -> Dict[str, Any]:
+    """Convert a user DB row + role row into a clean API user dict with effective permissions."""
+    user = dict(row)
+    user.pop("password_hash", None)
+
+    cur = conn.cursor()
+    cur.execute(_q("SELECT * FROM roles WHERE role_id = ?"), (user["role_id"],))
+    role_row = cur.fetchone()
+    role_perms = json.loads(role_row["permissions"]) if role_row else []
+    custom_perms = json.loads(user["custom_permissions"]) if user.get("custom_permissions") else None
+
+    effective_perms = custom_perms if custom_perms is not None else role_perms
+
+    user["role_name_ar"] = role_row["name_ar"] if role_row else user["role_id"]
+    user["role_name_en"] = role_row["name_en"] if role_row else user["role_id"]
+    user["badge"] = user["role_name_ar"]
+    user["badge_en"] = user["role_name_en"]
+    user["name"] = user["full_name"]
+    user["permissions"] = effective_perms
+    user["has_custom_permissions"] = custom_perms is not None
+    return user
+
+
+def authenticate_user(identifier: str, password: str) -> Optional[Dict[str, Any]]:
+    conn = get_conn()
+    cur = conn.cursor()
+    ident = identifier.strip().lower()
+    cur.execute(_q("SELECT * FROM users WHERE LOWER(username) = ? OR LOWER(email) = ?"), (ident, ident))
+    row = cur.fetchone()
+    if not row or not verify_password(password, row["password_hash"]):
+        conn.close()
+        return None
+
+    if row["subscription_status"] == "suspended":
+        conn.close()
+        raise PermissionError("تم إيقاف هذا الحساب مؤقتاً من قبل الإدارة. يرجى التواصل مع الدعم الفني.")
+
+    now_str = datetime.utcnow().strftime("%Y-%m-%d %H:%M")
+    cur.execute(_q("UPDATE users SET last_login = ? WHERE id = ?"), (now_str, row["id"]))
+
+    prefix = "tok_admin_" if row["role_id"] == "admin" else "tok_user_"
+    token = f"{prefix}{uuid.uuid4().hex}"
+    expires = (datetime.utcnow() + timedelta(days=7)).strftime("%Y-%m-%d %H:%M")
+    cur.execute(
+        _q("INSERT INTO sessions (token, user_id, created_at, expires_at) VALUES (?, ?, ?, ?)"),
+        (token, row["id"], now_str, expires)
+    )
+    cur.execute(
+        _q("INSERT INTO activity_logs (user_id, action_type, title, details, created_at) VALUES (?, ?, ?, ?, ?)"),
+        (row["id"], "login", "تسجيل دخول ناجح للمنصة", "تم توثيق الجلسة عبر بوابة الدخول الآمنة", now_str)
+    )
+    conn.commit()
+
+    cur.execute(_q("SELECT * FROM users WHERE id = ?"), (row["id"],))
+    updated_row = cur.fetchone()
+    user_dict = _resolve_user_dict(updated_row, conn)
+    conn.close()
+    return {"token": token, "user": user_dict}
+
+
+def verify_session_token(token: str) -> Optional[Dict[str, Any]]:
+    if not token:
+        return None
+    conn = get_conn()
+    cur = conn.cursor()
+    cur.execute(_q("SELECT user_id FROM sessions WHERE token = ?"), (token,))
+    sess = cur.fetchone()
+    if not sess:
+        conn.close()
+        return None
+    cur.execute(_q("SELECT * FROM users WHERE id = ?"), (sess["user_id"],))
+    row = cur.fetchone()
+    if not row:
+        conn.close()
+        return None
+    user_dict = _resolve_user_dict(row, conn)
+    conn.close()
+    return user_dict
+
+
+def revoke_session_token(token: str):
+    if not token:
+        return
+    conn = get_conn()
+    cur = conn.cursor()
+    cur.execute(_q("DELETE FROM sessions WHERE token = ?"), (token,))
+    conn.commit()
+    conn.close()
+
+
+def get_all_roles() -> List[Dict[str, Any]]:
+    conn = get_conn()
+    cur = conn.cursor()
+    cur.execute("SELECT * FROM roles")
+    rows = cur.fetchall()
+    roles = []
+    for r in rows:
+        d = dict(r)
+        d["permissions"] = json.loads(d["permissions"])
+        cur.execute(_q("SELECT COUNT(*) FROM users WHERE role_id = ?"), (d["role_id"],))
+        d["user_count"] = _row_val(cur.fetchone(), 0)
+        roles.append(d)
+    conn.close()
+    return roles
+
+
+def update_role_permissions(role_id: str, permissions: List[str]) -> Optional[Dict[str, Any]]:
+    conn = get_conn()
+    cur = conn.cursor()
+    cur.execute(_q("SELECT * FROM roles WHERE role_id = ?"), (role_id,))
+    if not cur.fetchone():
+        conn.close()
+        return None
+    cur.execute(_q("UPDATE roles SET permissions = ? WHERE role_id = ?"), (json.dumps(permissions), role_id))
+    conn.commit()
+    cur.execute(_q("SELECT * FROM roles WHERE role_id = ?"), (role_id,))
+    updated = dict(cur.fetchone())
+    updated["permissions"] = json.loads(updated["permissions"])
+    conn.close()
+    return updated
+
+
+def get_subscribers_overview(search: str = "", plan_filter: str = "all", status_filter: str = "all") -> Dict[str, Any]:
+    conn = get_conn()
+    cur = conn.cursor()
+
+    cur.execute("SELECT COUNT(*) FROM users")
+    total_users = _row_val(cur.fetchone(), 0)
+    cur.execute("SELECT COUNT(*) FROM users WHERE subscription_status = 'active'")
+    active_subs = _row_val(cur.fetchone(), 0)
+    cur.execute("SELECT COUNT(*) FROM users WHERE subscription_status IN ('expired', 'suspended')")
+    inactive_subs = _row_val(cur.fetchone(), 0)
+    cur.execute("SELECT COALESCE(SUM(total_paid), 0) AS total_rev, COALESCE(SUM(cvs_generated), 0) AS total_cvs, COALESCE(SUM(ats_audits), 0) AS total_ats, COALESCE(SUM(cover_letters_generated), 0) AS total_cl FROM users")
+    sums = cur.fetchone()
+
+    query = "SELECT * FROM users WHERE 1=1"
+    params: List[Any] = []
+    if search:
+        like = f"%{search.strip()}%"
+        query += " AND (LOWER(full_name) LIKE LOWER(?) OR LOWER(email) LIKE LOWER(?) OR LOWER(username) LIKE LOWER(?) OR LOWER(company) LIKE LOWER(?))"
+        params.extend([like, like, like, like])
+    if plan_filter and plan_filter != "all":
+        query += " AND LOWER(plan_name) = ?"
+        params.append(plan_filter.lower())
+    if status_filter and status_filter != "all":
+        query += " AND LOWER(subscription_status) = ?"
+        params.append(status_filter.lower())
+
+    query += " ORDER BY id ASC"
+    cur.execute(_q(query), tuple(params))
+    rows = cur.fetchall()
+    subscribers = [_resolve_user_dict(r, conn) for r in rows]
+    conn.close()
+
+    return {
+        "db_info": get_db_info(),
+        "kpis": {
+            "total_subscribers": int(total_users or 0),
+            "active_subscriptions": int(active_subs or 0),
+            "inactive_subscriptions": int(inactive_subs or 0),
+            "total_revenue_egp": float(_row_val(sums, "total_rev") or 0),
+            "total_cvs": int(_row_val(sums, "total_cvs") or 0),
+            "total_ats_audits": int(_row_val(sums, "total_ats") or 0),
+            "total_cover_letters": int(_row_val(sums, "total_cl") or 0),
+        },
+        "subscribers": subscribers
+    }
+
+
+def get_subscriber_detail(user_id: int) -> Optional[Dict[str, Any]]:
+    conn = get_conn()
+    cur = conn.cursor()
+    cur.execute(_q("SELECT * FROM users WHERE id = ?"), (user_id,))
+    row = cur.fetchone()
+    if not row:
+        conn.close()
+        return None
+    user_dict = _resolve_user_dict(row, conn)
+
+    cur.execute(_q("SELECT * FROM activity_logs WHERE user_id = ? ORDER BY id DESC LIMIT 25"), (user_id,))
+    logs = [dict(l) for l in cur.fetchall()]
+    user_dict["activity_logs"] = logs
+    conn.close()
+    return user_dict
+
+
+def create_subscriber(data: Dict[str, Any]) -> Dict[str, Any]:
+    conn = get_conn()
+    cur = conn.cursor()
+    now = datetime.utcnow()
+    username = (data.get("username") or data.get("email", "").split("@")[0]).strip().lower()
+    email = data["email"].strip().lower()
+    password = data.get("password") or "123456"
+    full_name = data["full_name"].strip()
+    phone = (data.get("phone") or "").strip()
+    company = (data.get("company") or "").strip()
+    role_id = data.get("role_id") or "pro"
+    plan_name = data.get("plan_name") or "PRO"
+    status = data.get("subscription_status") or "active"
+    total_paid = float(data.get("total_paid") or 0)
+
+    insert_sql = """INSERT INTO users (
+        username, email, password_hash, full_name, phone, company,
+        role_id, plan_name, subscription_status, subscription_start, subscription_expiry,
+        total_paid, created_at, last_login
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"""
+    if is_postgres():
+        insert_sql += " RETURNING id"
+
+    cur.execute(
+        _q(insert_sql),
+        (
+            username, email, hash_password(password), full_name, phone, company,
+            role_id, plan_name, status,
+            now.strftime("%Y-%m-%d"),
+            (now + timedelta(days=30)).strftime("%Y-%m-%d"),
+            total_paid, now.strftime("%Y-%m-%d %H:%M"), None
+        )
+    )
+    new_id = _row_val(cur.fetchone(), 0) if is_postgres() else cur.lastrowid
+
+    cur.execute(
+        _q("INSERT INTO activity_logs (user_id, action_type, title, details, created_at) VALUES (?, ?, ?, ?, ?)"),
+        (new_id, "subscription_renewed", f"إنشاء حساب جديد ({plan_name})", f"تم تسجيل المشترك وتعيين دور {role_id}", now.strftime("%Y-%m-%d %H:%M"))
+    )
+    conn.commit()
+    cur.execute(_q("SELECT * FROM users WHERE id = ?"), (new_id,))
+    user_dict = _resolve_user_dict(cur.fetchone(), conn)
+    conn.close()
+    return user_dict
+
+
+SELF_SIGNUP_ROLE_DEFAULTS = {
+    "basic": {"plan_name": "Basic", "status": "active", "days": 30},
+    "pro": {"plan_name": "PRO", "status": "trial", "days": 14},
+    "enterprise": {"plan_name": "Enterprise", "status": "trial", "days": 14},
+    "recruiter": {"plan_name": "Enterprise", "status": "trial", "days": 14},
+}
+
+
+def register_public_user(data: Dict[str, Any]) -> Dict[str, Any]:
+    """Self-service registration for visitors (Basic, PRO, Enterprise, Recruiter only)."""
+    role_id = (data.get("role_id") or "basic").strip().lower()
+    if role_id not in SELF_SIGNUP_ROLE_DEFAULTS:
+        raise ValueError("الدور المختار غير مسموح للتسجيل الذاتي. الأدوار المتاحة: Basic, PRO, Enterprise, Recruiter.")
+
+    full_name = (data.get("full_name") or "").strip()
+    email = (data.get("email") or "").strip().lower()
+    password = (data.get("password") or "").strip()
+    username = (data.get("username") or (email.split("@")[0] if "@" in email else "")).strip().lower()
+    phone = (data.get("phone") or "").strip()
+    company = (data.get("company") or "").strip()
+
+    if not full_name or not email or "@" not in email:
+        raise ValueError("يرجى إدخال الاسم الكامل وبريد إلكتروني صحيح.")
+    if len(password) < 6:
+        raise ValueError("كلمة المرور يجب أن تكون 6 أحرف على الأقل.")
+    if not username:
+        raise ValueError("يرجى إدخال اسم مستخدم صحيح.")
+
+    cfg = SELF_SIGNUP_ROLE_DEFAULTS[role_id]
+    conn = get_conn()
+    cur = conn.cursor()
+
+    cur.execute(_q("SELECT id FROM users WHERE LOWER(email) = ? OR LOWER(username) = ?"), (email, username))
+    if cur.fetchone():
+        conn.close()
+        raise ValueError("البريد الإلكتروني أو اسم المستخدم مسجل بالفعل. يمكنك تسجيل الدخول مباشرة.")
+
+    now = datetime.utcnow()
+    insert_sql = """INSERT INTO users (
+        username, email, password_hash, full_name, phone, company,
+        role_id, plan_name, subscription_status, subscription_start, subscription_expiry,
+        total_paid, created_at, last_login
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"""
+    if is_postgres():
+        insert_sql += " RETURNING id"
+
+    cur.execute(
+        _q(insert_sql),
+        (
+            username, email, hash_password(password), full_name, phone, company,
+            role_id, cfg["plan_name"], cfg["status"],
+            now.strftime("%Y-%m-%d"),
+            (now + timedelta(days=cfg["days"])).strftime("%Y-%m-%d"),
+            0.0, now.strftime("%Y-%m-%d %H:%M"), now.strftime("%Y-%m-%d %H:%M")
+        )
+    )
+    new_id = _row_val(cur.fetchone(), 0) if is_postgres() else cur.lastrowid
+
+    token = str(uuid.uuid4())
+    cur.execute(
+        _q("INSERT INTO sessions (token, user_id, created_at, expires_at) VALUES (?, ?, ?, ?)"),
+        (token, new_id, now.strftime("%Y-%m-%d %H:%M"), (now + timedelta(days=7)).strftime("%Y-%m-%d %H:%M"))
+    )
+    cur.execute(
+        _q("INSERT INTO activity_logs (user_id, action_type, title, details, created_at) VALUES (?, ?, ?, ?, ?)"),
+        (new_id, "login", f"تسجيل حساب جديد ذاتياً ({cfg['plan_name']})", f"تم التسجيل بدور {role_id}", now.strftime("%Y-%m-%d %H:%M"))
+    )
+    conn.commit()
+    cur.execute(_q("SELECT * FROM users WHERE id = ?"), (new_id,))
+    user_dict = _resolve_user_dict(cur.fetchone(), conn)
+    conn.close()
+    return {"token": token, "user": user_dict}
+
+
+def update_subscriber(user_id: int, data: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+    conn = get_conn()
+    cur = conn.cursor()
+    cur.execute(_q("SELECT * FROM users WHERE id = ?"), (user_id,))
+    existing = cur.fetchone()
+    if not existing:
+        conn.close()
+        return None
+
+    fields = []
+    params = []
+    for key in ["full_name", "phone", "company", "role_id", "plan_name", "subscription_status", "subscription_expiry"]:
+        if key in data and data[key] is not None:
+            fields.append(f"{key} = ?")
+            params.append(data[key])
+
+    if "custom_permissions" in data:
+        cp = data["custom_permissions"]
+        fields.append("custom_permissions = ?")
+        params.append(json.dumps(cp) if cp is not None else None)
+
+    if fields:
+        params.append(user_id)
+        cur.execute(_q(f"UPDATE users SET {', '.join(fields)} WHERE id = ?"), tuple(params))
+        now_str = datetime.utcnow().strftime("%Y-%m-%d %H:%M")
+        cur.execute(
+            _q("INSERT INTO activity_logs (user_id, action_type, title, details, created_at) VALUES (?, ?, ?, ?, ?)"),
+            (user_id, "permission_updated", "تحديث بيانات أو صلاحيات المشترك", "تم حفظ التعديلات الإدارية في قاعدة البيانات", now_str)
+        )
+        conn.commit()
+
+    cur.execute(_q("SELECT * FROM users WHERE id = ?"), (user_id,))
+    updated = _resolve_user_dict(cur.fetchone(), conn)
+    conn.close()
+    return updated
+
+
+def renew_subscriber_plan(user_id: int, days: int = 30, amount_paid: float = 565.0, plan_name: Optional[str] = None) -> Optional[Dict[str, Any]]:
+    conn = get_conn()
+    cur = conn.cursor()
+    cur.execute(_q("SELECT * FROM users WHERE id = ?"), (user_id,))
+    row = cur.fetchone()
+    if not row:
+        conn.close()
+        return None
+
+    now = datetime.utcnow()
+    new_expiry = (now + timedelta(days=days)).strftime("%Y-%m-%d")
+    target_plan = plan_name or row["plan_name"]
+    new_paid = float(row["total_paid"] or 0) + float(amount_paid)
+
+    cur.execute(
+        _q("UPDATE users SET subscription_status = 'active', subscription_expiry = ?, plan_name = ?, total_paid = ? WHERE id = ?"),
+        (new_expiry, target_plan, new_paid, user_id)
+    )
+    cur.execute(
+        _q("INSERT INTO activity_logs (user_id, action_type, title, details, created_at) VALUES (?, ?, ?, ?, ?)"),
+        (user_id, "subscription_renewed", f"تجديد الاشتراك ({target_plan})", f"تمديد لمدة {days} يوم بمبلغ {amount_paid:.2f} ج.م", now.strftime("%Y-%m-%d %H:%M"))
+    )
+    conn.commit()
+    conn.close()
+    return get_subscriber_detail(user_id)
+
+
+def record_user_usage(user_id: int, metric: str, action_title: str, details: str = ""):
+    """Increment usage counter (cvs_generated, ats_audits, cover_letters_generated) and log activity."""
+    if metric not in ["cvs_generated", "ats_audits", "cover_letters_generated"]:
+        return
+    conn = get_conn()
+    cur = conn.cursor()
+    now_str = datetime.utcnow().strftime("%Y-%m-%d %H:%M")
+    cur.execute(_q(f"UPDATE users SET {metric} = {metric} + 1 WHERE id = ?"), (user_id,))
+    cur.execute(
+        _q("INSERT INTO activity_logs (user_id, action_type, title, details, created_at) VALUES (?, ?, ?, ?, ?)"),
+        (user_id, metric, action_title, details, now_str)
+    )
+    conn.commit()
+    conn.close()
+
+
+def record_payment_and_activate(
+    user_id: Optional[int],
+    order_ref: str,
+    item_code: str,
+    item_title: str,
+    amount_egp: float,
+    vat_egp: float,
+    total_egp: float,
+    payment_method: str,
+    provider: str,
+) -> Dict[str, Any]:
+    """Persist prepaid transaction and automatically activate subscription plan or micro-service."""
+    conn = get_conn()
+    cur = conn.cursor()
+    now = datetime.utcnow()
+    now_str = now.strftime("%Y-%m-%d %H:%M")
+
+    cur.execute(_q("SELECT * FROM payments WHERE order_ref = ?"), (order_ref,))
+    existing_pay = cur.fetchone()
+    if not existing_pay:
+        cur.execute(
+            _q("""INSERT INTO payments (
+                user_id, order_ref, item_code, item_title,
+                amount_egp, vat_egp, total_egp, payment_method, provider, status, created_at
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"""),
+            (user_id, order_ref, item_code, item_title, amount_egp, vat_egp, total_egp, payment_method, provider, "paid", now_str)
+        )
+
+    updated_user = None
+    if user_id:
+        plan_map = {
+            "sub_starter": ("Starter", "pro"),
+            "sub_pro": ("PRO", "pro"),
+            "sub_ent": ("Enterprise", "enterprise"),
+        }
+        if item_code in plan_map:
+            new_plan, new_role = plan_map[item_code]
+            new_expiry = (now + timedelta(days=30)).strftime("%Y-%m-%d")
+            cur.execute(_q("SELECT role_id FROM users WHERE id = ?"), (user_id,))
+            r = cur.fetchone()
+            curr_role = _row_val(r, "role_id") if r else new_role
+            target_role = "admin" if curr_role == "admin" else new_role
+            cur.execute(
+                _q("""UPDATE users SET
+                    plan_name = ?, role_id = ?, subscription_status = 'active',
+                    subscription_start = ?, subscription_expiry = ?,
+                    total_paid = COALESCE(total_paid, 0) + ?
+                    WHERE id = ?"""),
+                (new_plan, target_role, now.strftime("%Y-%m-%d"), new_expiry, total_egp, user_id)
+            )
+            log_title = f"تفعيل باقة {new_plan} عبر {provider.upper()}"
+        else:
+            cur.execute(
+                _q("UPDATE users SET total_paid = COALESCE(total_paid, 0) + ? WHERE id = ?"),
+                (total_egp, user_id)
+            )
+            log_title = f"شراء خدمة فردية: {item_title}"
+
+        cur.execute(
+            _q("INSERT INTO activity_logs (user_id, action_type, title, details, created_at) VALUES (?, ?, ?, ?, ?)"),
+            (user_id, "subscription_renewed", log_title, f"مرجع #{order_ref} • {total_egp:.2f} EGP ({payment_method})", now_str)
+        )
+
+    conn.commit()
+    if user_id:
+        cur.execute(_q("SELECT * FROM users WHERE id = ?"), (user_id,))
+        row = cur.fetchone()
+        if row:
+            updated_user = _resolve_user_dict(row, conn)
+
+    cur.execute(_q("SELECT * FROM payments WHERE order_ref = ?"), (order_ref,))
+    pay_row = dict(cur.fetchone())
+    conn.close()
+    return {"payment": pay_row, "user": updated_user}
+
+
+def get_payment_history(user_id: Optional[int] = None, limit: int = 15) -> List[Dict[str, Any]]:
+    conn = get_conn()
+    cur = conn.cursor()
+    if user_id:
+        cur.execute(_q("SELECT * FROM payments WHERE user_id = ? ORDER BY id DESC LIMIT ?"), (user_id, limit))
+    else:
+        cur.execute(_q("SELECT * FROM payments ORDER BY id DESC LIMIT ?"), (limit,))
+    rows = [dict(r) for r in cur.fetchall()]
+    conn.close()
+    return rows

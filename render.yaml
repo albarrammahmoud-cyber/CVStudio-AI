@@ -1,0 +1,19 @@
+services:
+  - type: web
+    name: cvstudio-ai
+    runtime: docker
+    plan: free
+    healthCheckPath: /api/payments/config
+    envVars:
+      - key: DATABASE_URL
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: PAYMOB_API_KEY
+        sync: false
+      - key: PAYMOB_INTEGRATION_ID
+        sync: false
+      - key: PAYMOB_IFRAME_ID
+        sync: false
+      - key: STRIPE_SECRET_KEY
+        sync: false

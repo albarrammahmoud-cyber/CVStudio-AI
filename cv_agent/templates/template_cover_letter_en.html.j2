@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>{{ candidate_name }} - Executive Cover Letter</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    @page {
+      size: A4;
+      margin: 14mm 18mm;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+      color: #1e293b;
+      background: #ffffff;
+      line-height: 1.5;
+      font-size: 9.5pt;
+      -webkit-font-smoothing: antialiased;
+    }
+    .header {
+      border-bottom: 2px solid #0f2942;
+      padding-bottom: 10px;
+      margin-bottom: 16px;
+    }
+    .candidate-name {
+      font-size: 19pt;
+      font-weight: 800;
+      color: #0f172a;
+      letter-spacing: -0.3px;
+      text-transform: uppercase;
+      line-height: 1.1;
+      margin-bottom: 3px;
+    }
+    .candidate-title {
+      font-size: 10pt;
+      font-weight: 700;
+      color: #1e40af;
+      margin-bottom: 6px;
+    }
+    .contact-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      font-size: 8.5pt;
+      color: #475569;
+    }
+    .recipient-block {
+      margin-bottom: 18px;
+      font-size: 9pt;
+      color: #334155;
+      line-height: 1.4;
+    }
+    .date-badge {
+      font-size: 8.5pt;
+      font-weight: 600;
+      color: #64748b;
+      margin-bottom: 8px;
+    }
+    .salutation {
+      font-size: 10pt;
+      font-weight: 700;
+      color: #0f172a;
+      margin-bottom: 12px;
+    }
+    .letter-body {
+      color: #334155;
+      font-size: 9.3pt;
+      line-height: 1.55;
+      text-align: justify;
+    }
+    .letter-body p {
+      margin-bottom: 12px;
+    }
+    .highlight-card {
+      background: #f8fafc;
+      border-left: 3px solid #2563eb;
+      padding: 10px 14px;
+      margin: 12px 0;
+      border-radius: 0 8px 8px 0;
+      font-size: 9pt;
+      color: #1e293b;
+    }
+    .signoff {
+      margin-top: 20px;
+      font-size: 9.5pt;
+    }
+    .signature-name {
+      font-weight: 800;
+      color: #0f172a;
+      font-size: 10.5pt;
+      margin-top: 4px;
+    }
+    .signature-title {
+      color: #475569;
+      font-size: 8.8pt;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- HEADER -->
+  <header class="header">
+    <div class="candidate-name">{{ candidate_name }}</div>
+    <div class="candidate-title">{{ candidate_title }}</div>
+    <div class="contact-bar">
+      {% if location %}<span>📍 {{ location }}</span>{% endif %}
+      {% if phone %}<span>📞 {{ phone }}</span>{% endif %}
+      {% if email %}<span>✉️ {{ email }}</span>{% endif %}
+      {% if linkedin_url %}<span>🔗 {{ linkedin_url }}</span>{% endif %}
+    </div>
+  </header>
+
+  <!-- RECIPIENT & DATE -->
+  <div class="recipient-block">
+    <div class="date-badge">{{ letter_date }}</div>
+    <strong>Hiring Leadership Team</strong><br>
+    {{ company_name }}<br>
+    <em>Re: Application for {{ target_role }}</em>
+  </div>
+
+  <div class="salutation">Dear Hiring Manager,</div>
+
+  <!-- LETTER BODY -->
+  <div class="letter-body">
+    {{ letter_content | safe }}
+  </div>
+
+  <!-- SIGN-OFF -->
+  <div class="signoff">
+    Sincerely,<br>
+    <div class="signature-name">{{ candidate_name }}</div>
+    <div class="signature-title">{{ candidate_title }}</div>
+  </div>
+
+</body>
+</html>

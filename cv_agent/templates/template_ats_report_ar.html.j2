@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>تقرير فحص التوافق المهني الشامل (ATS) - {{ candidate_name or 'المرشح' }}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+  <style>
+    @page {
+      size: A4;
+      margin: 12mm 15mm;
+    }
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+    body {
+      font-family: 'Cairo', -apple-system, BlinkMacSystemFont, Tahoma, sans-serif;
+      color: #0f172a;
+      background: #ffffff;
+      line-height: 1.45;
+      font-size: 9pt;
+      direction: rtl;
+      text-align: right;
+      -webkit-font-smoothing: antialiased;
+    }
+    .header-box {
+      border-bottom: 2px solid #0f2942;
+      padding-bottom: 12px;
+      margin-bottom: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+    }
+    .brand-title {
+      font-size: 16pt;
+      font-weight: 900;
+      color: #0f2942;
+      letter-spacing: -0.3px;
+    }
+    .brand-subtitle {
+      font-size: 8.5pt;
+      font-weight: 700;
+      color: #2563eb;
+      margin-top: 2px;
+    }
+    .meta-box {
+      text-align: left;
+      font-size: 8pt;
+      color: #64748b;
+      direction: ltr;
+    }
+    .meta-box strong {
+      color: #0f172a;
+    }
+    .candidate-banner {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 10px 14px;
+      margin-bottom: 14px;
+      display: grid;
+      grid-template-columns: 2fr 1fr 1fr;
+      gap: 12px;
+      align-items: center;
+    }
+    .cand-label {
+      font-size: 7.5pt;
+      font-weight: 700;
+      color: #64748b;
+      margin-bottom: 2px;
+    }
+    .cand-val {
+      font-size: 10.5pt;
+      font-weight: 900;
+      color: #0f172a;
+    }
+    .score-hero {
+      display: grid;
+      grid-template-columns: 140px 1fr;
+      gap: 16px;
+      background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+      color: #ffffff;
+      border-radius: 10px;
+      padding: 16px;
+      margin-bottom: 14px;
+      align-items: center;
+    }
+    .score-circle-box {
+      text-align: center;
+      border-left: 1px solid rgba(255,255,255,0.15);
+      padding-left: 14px;
+    }
+    .score-large {
+      font-size: 38pt;
+      font-weight: 900;
+      line-height: 1;
+      color: #10b981;
+      font-family: 'JetBrains Mono', monospace;
+    }
+    .score-grade {
+      display: inline-block;
+      margin-top: 4px;
+      padding: 2px 8px;
+      background: rgba(16, 185, 129, 0.2);
+      border: 1px solid #10b981;
+      border-radius: 4px;
+      font-size: 9pt;
+      font-weight: 800;
+      color: #34d399;
+    }
+    .score-narrative {
+      font-size: 9pt;
+      line-height: 1.5;
+      color: #cbd5e1;
+    }
+    .score-narrative strong {
+      color: #ffffff;
+    }
+    .section-title {
+      font-size: 10pt;
+      font-weight: 900;
+      color: #0f2942;
+      border-bottom: 1.5px solid #cbd5e1;
+      padding-bottom: 3px;
+      margin-bottom: 8px;
+      margin-top: 12px;
+      break-after: avoid;
+    }
+    .sub-grid-4 {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .sub-card {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 6px;
+      padding: 8px 10px;
+      text-align: center;
+    }
+    .sub-card-title {
+      font-size: 7.5pt;
+      font-weight: 700;
+      color: #64748b;
+    }
+    .sub-card-score {
+      font-size: 15pt;
+      font-weight: 900;
+      color: #0f172a;
+      margin-top: 2px;
+      font-family: 'JetBrains Mono', monospace;
+    }
+    .tag-cloud {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin-bottom: 10px;
+    }
+    .tag {
+      font-size: 7.8pt;
+      font-weight: 700;
+      padding: 2.5px 8px;
+      border-radius: 4px;
+    }
+    .tag-matched {
+      background: #ecfdf5;
+      color: #065f46;
+      border: 1px solid #a7f3d0;
+    }
+    .tag-critical {
+      background: #fef2f2;
+      color: #991b1b;
+      border: 1px solid #fecaca;
+    }
+    .tag-rec {
+      background: #fffbeb;
+      color: #92400e;
+      border: 1px solid #fde68a;
+    }
+    .roadmap-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 6px;
+      font-size: 8.3pt;
+    }
+    .roadmap-table th {
+      background: #f1f5f9;
+      color: #334155;
+      font-weight: 800;
+      text-align: right;
+      padding: 6px 8px;
+      border: 1px solid #e2e8f0;
+      font-size: 7.5pt;
+    }
+    .roadmap-table td {
+      padding: 6px 8px;
+      border: 1px solid #e2e8f0;
+      color: #1e293b;
+    }
+    .priority-badge {
+      display: inline-block;
+      padding: 1.5px 6px;
+      border-radius: 3px;
+      font-size: 7.5pt;
+      font-weight: 800;
+    }
+    .p-High { background: #fee2e2; color: #991b1b; }
+    .p-Medium { background: #fef3c7; color: #92400e; }
+    .p-Low { background: #e0f2fe; color: #075985; }
+    .gain-pill {
+      font-weight: 800;
+      color: #059669;
+      font-family: 'JetBrains Mono', monospace;
+      direction: ltr;
+      display: inline-block;
+    }
+    .checklist-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      margin-top: 6px;
+      font-size: 8pt;
+    }
+    .check-item {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      color: #334155;
+    }
+    .check-item span.icon {
+      color: #10b981;
+      font-weight: bold;
+    }
+    .footer-stamp {
+      margin-top: 16px;
+      padding-top: 8px;
+      border-top: 1px solid #e2e8f0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 7.5pt;
+      color: #94a3b8;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- HEADER -->
+  <div class="header-box">
+    <div>
+      <div class="brand-title">منظومة CVStudio AI <span style="color:#2563eb; font-weight:400;">|</span> تقرير التدقيق المهني للمؤسسات</div>
+      <div class="brand-subtitle">تقرير التوافق المهني الشامل ومطابقة معايير الفحص العالمية (ATS)</div>
+    </div>
+    <div class="meta-box">
+      <div>رقم المرجع: <strong>ATS-{{ ref_id or 'AUDIT' }}</strong></div>
+      <div>تاريخ الفحص: <strong>{{ audit_date }}</strong></div>
+      <div>المعيار: <strong>معايير الفحص التنفيذي العالمية للشركات الكبرى</strong></div>
+    </div>
+  </div>
+
+  <!-- CANDIDATE METRICS BANNER -->
+  <div class="candidate-banner">
+    <div>
+      <div class="cand-label">اسم المرشح المهني</div>
+      <div class="cand-val">{{ candidate_name or 'المرشح المستهدف' }}</div>
+    </div>
+    <div>
+      <div class="cand-label">المسمى الوظيفي المستهدف</div>
+      <div class="cand-val" style="font-size: 9.5pt;">{{ target_title or 'الوظيفة المستهدفة' }}</div>
+    </div>
+    <div>
+      <div class="cand-label">تطابق الكلمات المفتاحية</div>
+      <div class="cand-val" style="color: #2563eb; font-family: 'JetBrains Mono', monospace; direction: ltr;">
+        {{ r.keyword_density.matched or 0 }}/{{ r.keyword_density.total_jd or 0 }} ({{ r.keyword_density.percentage or 0 }}%)
+      </div>
+    </div>
+  </div>
+
+  <!-- SCORE HERO -->
+  <div class="score-hero">
+    <div class="score-circle-box">
+      <div class="score-large">{{ r.ats_score or 0 }}%</div>
+      <div class="score-grade">التقدير: {{ r.grade or 'B' }}</div>
+    </div>
+    <div>
+      <div style="font-size: 11pt; font-weight: 900; color: #ffffff; margin-bottom: 4px;">
+        {% if r.ats_score >= 85 %}
+          توافق استثنائي فائق — مرشح مؤهل بقوة للتأهل الفوري للمقابلات المتقدمة
+        {% elif r.ats_score >= 70 %}
+          توافق قوي وتنافسي — ملف مهني مكتمل مع فجوات طفيفة قابلة للتحسين السريع
+        {% else %}
+          توافق متوسط — يوصى بتنفيذ خريطة التحسين لسد متطلبات الوظيفة الحرجة
+        {% endif %}
+      </div>
+      <p class="score-narrative">
+        {{ r.summary_ar or 'تقييم شامل بالذكاء الاصطناعي لمقارنة كفاءات المرشح مع متطلبات الوصف الوظيفي والمعايير المعتمدة.' }}
+      </p>
+    </div>
+  </div>
+
+  <!-- SECTION SCORES -->
+  <div class="section-title">مصفوفة توزيع التوافق عبر أقسام السيرة الذاتية</div>
+  <div class="sub-grid-4">
+    <div class="sub-card">
+      <div class="sub-card-title">المهارات التقنية</div>
+      <div class="sub-card-score" style="color: #8b5cf6;">{{ r.section_scores.skills or 0 }}%</div>
+    </div>
+    <div class="sub-card">
+      <div class="sub-card-title">الخبرات والمسار</div>
+      <div class="sub-card-score" style="color: #2563eb;">{{ r.section_scores.experience or 0 }}%</div>
+    </div>
+    <div class="sub-card">
+      <div class="sub-card-title">المؤهل الأكاديمي</div>
+      <div class="sub-card-score" style="color: #059669;">{{ r.section_scores.education or 0 }}%</div>
+    </div>
+    <div class="sub-card">
+      <div class="sub-card-title">الشهادات المهنية</div>
+      <div class="sub-card-score" style="color: #d97706;">{{ r.section_scores.certifications or 0 }}%</div>
+    </div>
+  </div>
+
+  <!-- KEYWORD & COMPETENCY TAXONOMY -->
+  <div class="section-title">تصنيف الكفاءات والكلمات المفتاحية المستخلصة</div>
+  
+  <div style="margin-bottom: 6px;">
+    <div style="font-size: 8pt; font-weight: 800; color: #065f46; margin-bottom: 3px;">
+      ✔ الكلمات المفتاحية والأنظمة المتطابقة (تم رصد {{ (r.matched_keywords or []) | length }} كفاءة متطابقة):
+    </div>
+    <div class="tag-cloud">
+      {% for kw in r.matched_keywords or [] %}
+      <span class="tag tag-matched">{{ kw }}</span>
+      {% endfor %}
+    </div>
+  </div>
+
+  {% if r.missing_critical %}
+  <div style="margin-bottom: 6px;">
+    <div style="font-size: 8pt; font-weight: 800; color: #991b1b; margin-bottom: 3px;">
+      ✖ متطلبات الوظيفة الأساسية الغائبة (تؤثر بشكل مباشر على فرصة القبول):
+    </div>
+    <div class="tag-cloud">
+      {% for kw in r.missing_critical %}
+      <span class="tag tag-critical">✖ {{ kw }}</span>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+
+  {% if r.missing_recommended %}
+  <div style="margin-bottom: 6px;">
+    <div style="font-size: 8pt; font-weight: 800; color: #92400e; margin-bottom: 3px;">
+      ▲ كفاءات إضافية موصى بإضافتها لرفع القيمة التنافسية:
+    </div>
+    <div class="tag-cloud">
+      {% for kw in r.missing_recommended %}
+      <span class="tag tag-rec">▲ {{ kw }}</span>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+
+  <!-- ROADMAP TO 100% -->
+  <div class="section-title">خريطة الإجراءات التنفيذية للوصول إلى توافق 100%</div>
+  <table class="roadmap-table">
+    <thead>
+      <tr>
+        <th style="width: 15%;">الأولوية</th>
+        <th>الإجراء المقترح لتطوير وتعديل السيرة الذاتية</th>
+        <th style="width: 18%;">الأثر المتوقع</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for item in r.improvement_roadmap or [] %}
+      <tr>
+        <td>
+          <span class="priority-badge p-{{ item.priority }}">
+            {% if item.priority == 'High' %}عالية{% elif item.priority == 'Medium' %}متوسطة{% else %}منخفضة{% endif %}
+          </span>
+        </td>
+        <td>{{ item.action }}</td>
+        <td><span class="gain-pill">{{ item.impact }}</span></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  <!-- ATS FORMATTING COMPLIANCE AUDIT -->
+  <div class="section-title">تدقيق مطابقة المعايير الفنية لنظم الفحص العالمي (ATS Technical Compliance)</div>
+  <div class="checklist-grid">
+    <div class="check-item"><span class="icon">✔</span> طبقة نصية فيكتورية عالية الدقة: دعم كامل للتعرف الضوئي OCR بدون أخطاء</div>
+    <div class="check-item"><span class="icon">✔</span> هيكلة قياسية لترتيب الأقسام: متوازنة ومعتمدة دولياً A4</div>
+    <div class="check-item"><span class="icon">✔</span> معيرة واستخراج بيانات الاتصال والروابط المهنية بدقة</div>
+    <div class="check-item"><span class="icon">✔</span> تطابق وثيق بين ملف الوورد (.docx) وملف البي دي إف الفيكتوري</div>
+  </div>
+
+  <!-- FOOTER -->
+  <div class="footer-stamp">
+    <div>تم الإصدار بواسطة محرك CVStudio AI إصدار المؤسسات v3.2 — حلول التخطيط والاستشارات المهنية</div>
+    <div>تقرير تقييم استشاري معتمد — مخصص لمراجعة وتطوير الملف المهني للعميل</div>
+  </div>
+
+</body>
+</html>

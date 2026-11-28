@@ -1,0 +1,937 @@
+# -*- coding: utf-8 -*-
+"""
+FastAPI Server for CVStudio AI - Enterprise ATS Career Intelligence Platform
+Supports:
+1. Full Standardized ATS Survey / Questionnaire Intake
+2. Multi-Format File Upload (.docx & .pdf)
+3. Intelligent Gap-Fill Mini-Survey Engine
+4. Dual-Language (Arabic RTL & English) 2-Page Balanced Vector Resumes
+"""
+
+import os
+import json
+import shutil
+import uuid
+from typing import Optional, List, Dict, Any
+from fastapi import FastAPI, UploadFile, File, Form, HTTPException, Body
+from fastapi.staticfiles import StaticFiles
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
+from fastapi.middleware.cors import CORSMiddleware
+from dotenv import load_dotenv
+
+load_dotenv()
+
+from cv_agent.pipeline import CVAgentPipeline
+from cv_agent.survey import SURVEY_SCHEMA, GOLDEN_SURVEY_DATA, detect_cv_gaps, merge_gap_answers
+
+app = FastAPI(title="CVStudio AI Engine", version="3.0.0")
+
+# Enable CORS for local development
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+OUTPUT_DIR = os.path.join(BASE_DIR, "output")
+WEB_DIR = os.path.join(BASE_DIR, "web")
+UPLOADS_DIR = os.path.join(BASE_DIR, "client_uploads")
+CACHE_DIR = os.path.join(BASE_DIR, "job_cache")
+
+os.makedirs(OUTPUT_DIR, exist_ok=True)
+os.makedirs(UPLOADS_DIR, exist_ok=True)
+os.makedirs(CACHE_DIR, exist_ok=True)
+
+# Mount static file directory for previews & downloads
+app.mount("/output", StaticFiles(directory=OUTPUT_DIR), name="output")
+if os.path.exists(os.path.join(WEB_DIR, "static")):
+    app.mount("/static", StaticFiles(directory=os.path.join(WEB_DIR, "static")), name="static")
+
+
+def resolve_api_key(api_key: Optional[str]) -> Optional[str]:
+    clean = (api_key or "").strip()
+    if not clean or clean.lower() in ["null", "undefined"]:
+        return os.environ.get("GEMINI_API_KEY") or os.environ.get("GOOGLE_API_KEY") or os.environ.get("OPENAI_API_KEY")
+    return clean
+
+
+# ==================== DATABASE & AUTH CONFIGURATION ====================
+from cv_agent import database as db
+from cv_agent import payments as pay_gw
+db.init_db()
+
+ADMIN_EMAIL = os.environ.get("ADMIN_EMAIL", "admin@cvstudio.ai")
+ADMIN_USERNAME = os.environ.get("ADMIN_USERNAME", "admin")
+ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD", "admin123")
+ADMIN_NAME = os.environ.get("ADMIN_NAME", "المهندس المسؤول | Admin")
+
+
+@app.post("/api/auth/login")
+def auth_login(payload: Dict[str, Any] = Body(...)):
+    """
+    Enterprise Database-Backed Authentication Endpoint.
+    Validates user credentials against SQLite DB and returns session token + resolved RBAC permissions.
+    """
+    user_input = (payload.get("username") or payload.get("email") or "").strip().lower()
+    password = (payload.get("password") or "").strip()
+
+    if not user_input or not password:
+        raise HTTPException(status_code=400, detail="الرجاء إدخال البريد الإلكتروني أو اسم المستخدم وكلمة المرور.")
+
+    try:
+        auth_res = db.authenticate_user(user_input, password)
+    except PermissionError as pe:
+        raise HTTPException(status_code=403, detail=str(pe))
+
+    if not auth_res:
+        raise HTTPException(status_code=401, detail="بيانات الدخول غير صحيحة. يرجى التأكد من اسم المستخدم وكلمة المرور.")
+
+    return {
+        "success": True,
+        "token": auth_res["token"],
+        "user": auth_res["user"]
+    }
+
+
+@app.post("/api/auth/register")
+def auth_register(payload: Dict[str, Any] = Body(...)):
+    """
+    Self-service public registration endpoint.
+    Allows visitors to sign up as basic, pro, enterprise, or recruiter.
+    """
+    try:
+        reg_res = db.register_public_user(payload)
+    except ValueError as ve:
+        raise HTTPException(status_code=400, detail=str(ve))
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail=f"تعذر إنشاء الحساب: {exc}")
+
+    return {
+        "success": True,
+        "token": reg_res["token"],
+        "user": reg_res["user"]
+    }
+
+
+@app.post("/api/auth/verify")
+def auth_verify(payload: Dict[str, Any] = Body(...)):
+    """
+    Verifies if an existing session token is active and returns fresh DB user + permissions.
+    """
+    token = (payload.get("token") or "").strip()
+    user = db.verify_session_token(token)
+    if user:
+        return {"valid": True, "user": user}
+    return {"valid": False}
+
+
+@app.post("/api/auth/logout")
+def auth_logout(payload: Dict[str, Any] = Body(...)):
+    """
+    Terminates active session token in database.
+    """
+    token = (payload.get("token") or "").strip()
+    db.revoke_session_token(token)
+    return {"success": True}
+
+
+# ==================== SUBSCRIBERS CRM & RBAC ENDPOINTS ====================
+
+@app.get("/api/subscribers")
+def list_subscribers(search: str = "", plan: str = "all", status: str = "all"):
+    """
+    Returns overall KPIs and filtered subscribers list from SQLite DB.
+    """
+    return db.get_subscribers_overview(search=search, plan_filter=plan, status_filter=status)
+
+
+@app.get("/api/subscribers/{user_id}")
+def get_subscriber_details(user_id: int):
+    """
+    Returns complete individual subscriber dossier: profile, subscription, permissions, usage, and activity logs.
+    """
+    detail = db.get_subscriber_detail(user_id)
+    if not detail:
+        raise HTTPException(status_code=404, detail="المشترك غير موجود.")
+    return {"status": "success", "subscriber": detail}
+
+
+@app.post("/api/subscribers")
+def create_new_subscriber(payload: Dict[str, Any] = Body(...)):
+    """
+    Creates a new subscriber/user in the database.
+    """
+    if not payload.get("email") or not payload.get("full_name"):
+        raise HTTPException(status_code=400, detail="الاسم الكامل والبريد الإلكتروني مطلوبان.")
+    try:
+        created = db.create_subscriber(payload)
+        return {"status": "success", "subscriber": created}
+    except Exception as e:
+        raise HTTPException(status_code=400, detail=f"تعذر إنشاء المشترك (ربما البريد أو اسم المستخدم مستخدم مسبقاً): {str(e)}")
+
+
+@app.put("/api/subscribers/{user_id}")
+def update_subscriber_info(user_id: int, payload: Dict[str, Any] = Body(...)):
+    """
+    Updates subscriber role, plan, subscription status, or custom permission overrides.
+    """
+    updated = db.update_subscriber(user_id, payload)
+    if not updated:
+        raise HTTPException(status_code=404, detail="المشترك غير موجود.")
+    return {"status": "success", "subscriber": updated}
+
+
+@app.post("/api/subscribers/{user_id}/renew")
+def renew_subscriber_subscription(user_id: int, payload: Dict[str, Any] = Body(...)):
+    """
+    Renews or extends a subscriber's plan and logs the payment.
+    """
+    days = int(payload.get("days", 30))
+    amount = float(payload.get("amount_paid", 565.0))
+    plan_name = payload.get("plan_name")
+    updated = db.renew_subscriber_plan(user_id, days=days, amount_paid=amount, plan_name=plan_name)
+    if not updated:
+        raise HTTPException(status_code=404, detail="المشترك غير موجود.")
+    return {"status": "success", "subscriber": updated}
+
+
+@app.get("/api/roles-permissions")
+def get_roles_and_permissions():
+    """
+    Returns all system roles and canonical permission definitions.
+    """
+    return {
+        "permissions_catalog": db.ALL_PERMISSIONS,
+        "roles": db.get_all_roles()
+    }
+
+
+@app.put("/api/roles/{role_id}/permissions")
+def save_role_permissions(role_id: str, payload: Dict[str, Any] = Body(...)):
+    """
+    Updates permissions for a specific role in the database.
+    """
+    perms = payload.get("permissions")
+    if not isinstance(perms, list):
+        raise HTTPException(status_code=400, detail="permissions list is required.")
+    updated = db.update_role_permissions(role_id, perms)
+    if not updated:
+        raise HTTPException(status_code=404, detail="الدور الوظيفي غير موجود.")
+    return {"status": "success", "role": updated}
+
+
+# ==================== PREPAID ONLINE PAYMENT GATEWAY ====================
+@app.get("/api/payments/config")
+def get_payments_config():
+    """Returns active payment gateway provider status and catalog."""
+    return {
+        "gateway": pay_gw.get_gateway_status(),
+        "catalog": pay_gw.PRICING_CATALOG,
+    }
+
+
+@app.post("/api/payments/create-checkout")
+def create_payment_checkout(payload: Dict[str, Any] = Body(...)):
+    """Creates a prepaid checkout session (Paymob / Stripe / Built-in Sandbox)."""
+    item_code = (payload.get("item_code") or "").strip()
+    payment_method = (payload.get("payment_method") or "card").strip()
+    token = (payload.get("token") or "").strip()
+    origin_url = (payload.get("origin_url") or "http://127.0.0.1:8000").strip().rstrip("/")
+    user = db.verify_session_token(token) if token else None
+
+    try:
+        session_info = pay_gw.create_checkout_session(
+            item_code=item_code,
+            payment_method=payment_method,
+            user=user,
+            origin_url=origin_url,
+        )
+    except ValueError as ve:
+        raise HTTPException(status_code=400, detail=str(ve))
+    except Exception as exc:
+        raise HTTPException(status_code=502, detail=f"تعذر الاتصال ببوابة الدفع: {exc}")
+
+    return {"success": True, **session_info}
+
+
+@app.post("/api/payments/confirm")
+def confirm_payment_checkout(payload: Dict[str, Any] = Body(...)):
+    """Confirms payment, records transaction in Supabase/SQLite, and activates plan/service."""
+    item_code = (payload.get("item_code") or "").strip()
+    order_ref = (payload.get("order_ref") or "").strip()
+    payment_method = (payload.get("payment_method") or "card").strip()
+    provider = (payload.get("provider") or "sandbox").strip()
+    token = (payload.get("token") or "").strip()
+
+    if item_code not in pay_gw.PRICING_CATALOG or not order_ref:
+        raise HTTPException(status_code=400, detail="بيانات المعاملة غير مكتملة.")
+
+    item = pay_gw.PRICING_CATALOG[item_code]
+    amount_egp = float(item["amount_egp"])
+    vat_egp = round(amount_egp * 0.14, 2)
+    total_egp = round(amount_egp + vat_egp, 2)
+    user = db.verify_session_token(token) if token else None
+
+    res = db.record_payment_and_activate(
+        user_id=user["id"] if user else None,
+        order_ref=order_ref,
+        item_code=item_code,
+        item_title=item["title_ar"],
+        amount_egp=amount_egp,
+        vat_egp=vat_egp,
+        total_egp=total_egp,
+        payment_method=payment_method,
+        provider=provider,
+    )
+    return {"success": True, **res}
+
+
+@app.get("/api/payments/history")
+def get_payments_history_api(token: str = ""):
+    user = db.verify_session_token(token.strip()) if token else None
+    uid = None if (user and user.get("role_id") == "admin") else (user["id"] if user else None)
+    return {"payments": db.get_payment_history(user_id=uid)}
+
+
+@app.post("/api/usage/record")
+def record_usage_event(payload: Dict[str, Any] = Body(...)):
+    """
+    Records user activity in database if valid session token is passed.
+    """
+    token = (payload.get("token") or "").strip()
+    user = db.verify_session_token(token)
+    if user:
+        metric = payload.get("metric", "")
+        title = payload.get("title", "نشاط في المنصة")
+        details = payload.get("details", "")
+        db.record_user_usage(user["id"], metric, title, details)
+    return {"status": "ok"}
+
+
+@app.get("/api/db-status")
+def get_database_status():
+    """Returns active database engine info (PostgreSQL External vs SQLite Local)."""
+    return db.get_db_info()
+
+
+@app.get("/login", response_class=HTMLResponse)
+async def serve_login():
+    """Direct route for login view."""
+    index_path = os.path.join(WEB_DIR, "index.html")
+    if not os.path.exists(index_path):
+        raise HTTPException(status_code=404, detail="Index HTML not found")
+    with open(index_path, "r", encoding="utf-8") as f:
+        return f.read()
+
+
+@app.get("/", response_class=HTMLResponse)
+async def serve_home():
+    index_path = os.path.join(WEB_DIR, "index.html")
+    if not os.path.exists(index_path):
+        raise HTTPException(status_code=404, detail="Index HTML not found")
+    with open(index_path, "r", encoding="utf-8") as f:
+        return f.read()
+
+
+@app.get("/api/health")
+async def health_check():
+    has_gemini = bool(os.environ.get("GEMINI_API_KEY") or os.environ.get("GOOGLE_API_KEY"))
+    has_openai = bool(os.environ.get("OPENAI_API_KEY"))
+    return {
+        "status": "online",
+        "gemini_configured": has_gemini,
+        "openai_configured": has_openai,
+        "default_model": "gemini-3.5-flash",
+        "version": "3.0.0"
+    }
+
+
+@app.get("/api/survey-schema")
+async def get_survey_schema():
+    """
+    Returns the standardized international ATS intake questions schema
+    along with golden sample profile data for instant pre-fill.
+    """
+    return {
+        "schema": SURVEY_SCHEMA,
+        "golden_sample": GOLDEN_SURVEY_DATA
+    }
+
+
+@app.post("/api/process")
+def process_file_direct(
+    file: UploadFile = File(...),
+    provider: str = Form("gemini"),
+    api_key: Optional[str] = Form(None),
+    model: Optional[str] = Form(None),
+    languages: str = Form("both")
+):
+    """
+    Direct document processing (.docx, .doc, .pdf) -> Generates resumes immediately.
+    """
+    filename_lower = file.filename.lower()
+    if not filename_lower.endswith((".docx", ".doc", ".pdf")):
+        raise HTTPException(status_code=400, detail="Only .docx, .doc, and .pdf files are supported.")
+
+    job_id = str(uuid.uuid4())[:8]
+    client_folder = os.path.join(OUTPUT_DIR, f"job_{job_id}")
+    os.makedirs(client_folder, exist_ok=True)
+
+    # Save uploaded file
+    saved_file_path = os.path.join(client_folder, file.filename)
+    with open(saved_file_path, "wb") as buffer:
+        shutil.copyfileobj(file.file, buffer)
+
+    lang_list = ["en", "ar"] if languages == "both" else [languages]
+
+    pipeline = CVAgentPipeline(
+        provider=provider,
+        api_key=resolve_api_key(api_key),
+        model=model
+    )
+
+    try:
+        raw_results = pipeline.process_file(
+            file_path=saved_file_path,
+            output_dir=client_folder,
+            languages=lang_list,
+            generate_previews=True
+        )
+
+        return _format_response(job_id, raw_results)
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@app.post("/api/extract-and-detect-gaps")
+async def extract_and_detect_gaps(
+    file: UploadFile = File(...),
+    provider: str = Form("gemini"),
+    api_key: Optional[str] = Form(None),
+    model: Optional[str] = Form(None)
+):
+    """
+    Stage 1 of the Intelligent Gap-Fill workflow:
+    Extracts text from Word or PDF, runs AI parsing, and computes the ATS Gap Report.
+    """
+    filename_lower = file.filename.lower()
+    if not filename_lower.endswith((".docx", ".doc", ".pdf")):
+        raise HTTPException(status_code=400, detail="Only .docx, .doc, and .pdf files are supported.")
+
+    job_id = str(uuid.uuid4())[:8]
+    client_folder = os.path.join(OUTPUT_DIR, f"job_{job_id}")
+    os.makedirs(client_folder, exist_ok=True)
+
+    saved_file_path = os.path.join(client_folder, file.filename)
+    with open(saved_file_path, "wb") as buffer:
+        shutil.copyfileobj(file.file, buffer)
+
+    pipeline = CVAgentPipeline(
+        provider=provider,
+        api_key=resolve_api_key(api_key),
+        model=model
+    )
+
+    try:
+        audit_result = pipeline.extract_and_audit(saved_file_path)
+
+        # Cache job data for stage 2
+        cache_path = os.path.join(CACHE_DIR, f"{job_id}.json")
+        with open(cache_path, "w", encoding="utf-8") as f:
+            json.dump({
+                "job_id": job_id,
+                "file_path": saved_file_path,
+                "cv_data": audit_result["cv_data"],
+                "provider": provider,
+                "model": model,
+                "api_key": api_key
+            }, f, ensure_ascii=False, indent=2)
+
+        return {
+            "status": "success",
+            "job_id": job_id,
+            "filename": file.filename,
+            "completeness_score": audit_result["gap_report"]["completeness_score"],
+            "gaps_count": audit_result["gap_report"]["gaps_count"],
+            "has_critical_gaps": audit_result["gap_report"]["has_critical_gaps"],
+            "gaps": audit_result["gap_report"]["gaps"],
+            "cv_preview": {
+                "name": audit_result["cv_data"].get("personal_info", {}).get("full_name"),
+                "title": audit_result["cv_data"].get("personal_info", {}).get("target_title"),
+                "email": audit_result["cv_data"].get("personal_info", {}).get("email"),
+                "phone": audit_result["cv_data"].get("personal_info", {}).get("phone_numbers"),
+                "summary": audit_result["cv_data"].get("summary")
+            }
+        }
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@app.post("/api/fill-gaps-and-generate")
+def fill_gaps_and_generate(payload: Dict[str, Any] = Body(...)):
+    """
+    Stage 2 of the Intelligent Gap-Fill workflow:
+    Accepts user answers to the mini-survey, merges with extracted data, and builds final resumes.
+    """
+    job_id = payload.get("job_id")
+    gap_answers = payload.get("gap_answers", {})
+    languages = payload.get("languages", "both")
+
+    if not job_id:
+        raise HTTPException(status_code=400, detail="job_id is required.")
+
+    cache_path = os.path.join(CACHE_DIR, f"{job_id}.json")
+    if not os.path.exists(cache_path):
+        raise HTTPException(status_code=404, detail=f"Job session {job_id} not found or expired.")
+
+    with open(cache_path, "r", encoding="utf-8") as f:
+        job_data = json.load(f)
+
+    client_folder = os.path.join(OUTPUT_DIR, f"job_{job_id}")
+    os.makedirs(client_folder, exist_ok=True)
+
+    lang_list = ["en", "ar"] if languages == "both" else [languages]
+
+    pipeline = CVAgentPipeline(
+        provider=job_data.get("provider", "gemini"),
+        api_key=resolve_api_key(job_data.get("api_key")),
+        model=job_data.get("model")
+    )
+
+    try:
+        raw_results = pipeline.finalize_with_gaps(
+            base_cv_data_dict=job_data["cv_data"],
+            gap_answers=gap_answers,
+            output_dir=client_folder,
+            languages=lang_list,
+            generate_previews=True
+        )
+
+        return _format_response(job_id, raw_results)
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@app.post("/api/survey-submit")
+def submit_survey(payload: Dict[str, Any] = Body(...)):
+    """
+    Submits a full standardized ATS career survey and creates pixel-perfect resumes.
+    """
+    survey_data = payload.get("survey_data", {})
+    languages = payload.get("languages", "both")
+    provider = payload.get("provider", "gemini")
+    model = payload.get("model")
+    api_key = payload.get("api_key")
+
+    if not survey_data.get("full_name"):
+        raise HTTPException(status_code=400, detail="Full name is required in survey submission.")
+
+    job_id = str(uuid.uuid4())[:8]
+    client_folder = os.path.join(OUTPUT_DIR, f"job_{job_id}")
+    os.makedirs(client_folder, exist_ok=True)
+
+    lang_list = ["en", "ar"] if languages == "both" else [languages]
+
+    pipeline = CVAgentPipeline(
+        provider=provider,
+        api_key=resolve_api_key(api_key),
+        model=model
+    )
+
+    try:
+        raw_results = pipeline.process_survey(
+            survey_data=survey_data,
+            output_dir=client_folder,
+            languages=lang_list,
+            generate_previews=True
+        )
+
+        return _format_response(job_id, raw_results)
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@app.post("/api/demo")
+async def process_demo():
+    """
+    Run instant verification demo with golden Mahmoud Albarram data.
+    """
+    job_id = "demo_albarram"
+    client_folder = os.path.join(OUTPUT_DIR, f"job_{job_id}")
+    os.makedirs(client_folder, exist_ok=True)
+
+    from run_agent import run_demo_pipeline
+    demo_en_src = os.path.join(OUTPUT_DIR, "Agent_Verified_CV_en.pdf")
+    if not os.path.exists(demo_en_src):
+        run_demo_pipeline()
+
+    for fname in os.listdir(OUTPUT_DIR):
+        if fname.startswith("Agent_Verified_CV"):
+            src = os.path.join(OUTPUT_DIR, fname)
+            dst = os.path.join(client_folder, fname)
+            if not os.path.exists(dst):
+                shutil.copy(src, dst)
+
+    en_previews = [
+        f"/output/job_{job_id}/Agent_Verified_CV_en_page_1.png",
+        f"/output/job_{job_id}/Agent_Verified_CV_en_page_2.png"
+    ]
+    ar_previews = [
+        f"/output/job_{job_id}/Agent_Verified_CV_ar_page_1.png",
+        f"/output/job_{job_id}/Agent_Verified_CV_ar_page_2.png"
+    ]
+
+    return {
+        "status": "success",
+        "job_id": job_id,
+        "results": {
+            "en": {
+                "pdf_url": f"/output/job_{job_id}/Agent_Verified_CV_en.pdf",
+                "pdf_1page_url": f"/output/job_{job_id}/Agent_Verified_CV_en_1page.pdf",
+                "docx_url": f"/output/job_{job_id}/Agent_Verified_CV_en.docx",
+                "html_url": f"/output/job_{job_id}/Agent_Verified_CV_en.html",
+                "json_url": f"/output/job_{job_id}/Agent_Verified_CV_en.json" if os.path.exists(os.path.join(client_folder, "Agent_Verified_CV_en.json")) else f"/output/job_{job_id}/Agent_Verified_CV_en.html",
+                "page_count": 2,
+                "is_balanced_2_page": True,
+                "candidate_name": "Mahmoud Mohammed Albarram",
+                "target_title": "Senior Access Network O&M Engineer | Regional Project Manager",
+                "previews": en_previews
+            },
+            "ar": {
+                "pdf_url": f"/output/job_{job_id}/Agent_Verified_CV_ar.pdf",
+                "pdf_1page_url": f"/output/job_{job_id}/Agent_Verified_CV_ar_1page.pdf",
+                "docx_url": f"/output/job_{job_id}/Agent_Verified_CV_ar.docx",
+                "html_url": f"/output/job_{job_id}/Agent_Verified_CV_ar.html",
+                "json_url": f"/output/job_{job_id}/Agent_Verified_CV_ar.json" if os.path.exists(os.path.join(client_folder, "Agent_Verified_CV_ar.json")) else f"/output/job_{job_id}/Agent_Verified_CV_ar.html",
+                "page_count": 2,
+                "is_balanced_2_page": True,
+                "candidate_name": "محمود محمد البرام",
+                "target_title": "مهندس أول تشغيل وصيانة شبكات النفاذ | مدير مشروعات إقليمي",
+                "previews": ar_previews
+            }
+        }
+    }
+
+
+def _format_response(job_id: str, raw_results: Dict[str, Any]) -> Dict[str, Any]:
+    formatted_results = {}
+    for lang_code, data in raw_results.items():
+        preview_urls = [
+            f"/output/job_{job_id}/{os.path.basename(p)}" for p in data["previews"]
+        ]
+        docx_url = f"/output/job_{job_id}/{os.path.basename(data['docx_path'])}" if data.get("docx_path") else None
+        pdf_1page_url = (
+            f"/output/job_{job_id}/{os.path.basename(data['pdf_1page_path'])}"
+            if data.get("pdf_1page_path")
+            else None
+        )
+        html_1page_url = (
+            f"/output/job_{job_id}/{os.path.basename(data['html_1page_path'])}"
+            if data.get("html_1page_path")
+            else None
+        )
+        formatted_results[lang_code] = {
+            "pdf_url": f"/output/job_{job_id}/{os.path.basename(data['pdf_path'])}",
+            "pdf_1page_url": pdf_1page_url,
+            "docx_url": docx_url,
+            "html_url": f"/output/job_{job_id}/{os.path.basename(data['html_path'])}",
+            "html_1page_url": html_1page_url,
+            "json_url": f"/output/job_{job_id}/{os.path.basename(data['json_path'])}",
+            "page_count": data["page_count"],
+            "is_balanced_2_page": data["is_balanced_2_page"],
+            "candidate_name": data["candidate_name"],
+            "target_title": data["target_title"],
+            "previews": preview_urls
+        }
+    return {
+        "status": "success",
+        "job_id": job_id,
+        "results": formatted_results
+    }
+
+
+# ============================================================
+# ATS JOB MATCH SCORING ENDPOINTS  (v4.0 — New Feature)
+# ============================================================
+
+@app.post("/api/ats-score-text")
+def ats_score_from_text(payload: Dict[str, Any] = Body(...)):
+    """
+    ATS Scoring — JD provided as plain text.
+    Payload: { jd_text, job_id (optional), cv_text (optional), provider, model, api_key }
+    If job_id provided: loads CV from job cache.
+    If cv_text provided: uses it directly.
+    """
+    jd_text = payload.get("jd_text", "").strip()
+    job_id = payload.get("job_id", "").strip()
+    cv_text = payload.get("cv_text", "").strip()
+    provider = payload.get("provider", "gemini")
+    model = payload.get("model") or "gemini-3.8-flash"
+    api_key = resolve_api_key(payload.get("api_key"))
+
+    if not jd_text:
+        raise HTTPException(status_code=400, detail="jd_text is required.")
+    if not api_key:
+        raise HTTPException(status_code=400, detail="No AI API key configured. Please add your Gemini API key in settings.")
+
+    from cv_agent.ats_scorer import ATSScorer
+    scorer = ATSScorer(api_key=api_key, model=model)
+
+    try:
+        if job_id:
+            # Score against job cache CV
+            result = scorer.score_from_job_cache(job_id=job_id, jd_text=jd_text, cache_dir=CACHE_DIR)
+        elif cv_text:
+            # Score against directly provided CV text
+            result = scorer.score_cv_against_jd(cv_text=cv_text, jd_text=jd_text)
+        else:
+            raise HTTPException(status_code=400, detail="Provide either job_id (for a cached CV) or cv_text (for direct analysis).")
+
+        return {"status": "success", "ats_result": result}
+    except FileNotFoundError as e:
+        raise HTTPException(status_code=404, detail=str(e))
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"ATS analysis failed: {str(e)}")
+
+
+@app.post("/api/ats-score-file")
+def ats_score_from_file(
+    file: UploadFile = File(...),
+    job_id: str = Form(""),
+    cv_text: str = Form(""),
+    provider: str = Form("gemini"),
+    model: Optional[str] = Form(None),
+    api_key: Optional[str] = Form(None)
+):
+    """
+    ATS Scoring — JD provided as Word/PDF file upload.
+    Extracts text from the uploaded JD file, then scores against CV.
+    """
+    filename_lower = file.filename.lower()
+    if not filename_lower.endswith((".docx", ".doc", ".pdf")):
+        raise HTTPException(status_code=400, detail="Only .docx, .doc, and .pdf files are supported for JD upload.")
+
+    resolved_key = resolve_api_key(api_key)
+    if not resolved_key:
+        raise HTTPException(status_code=400, detail="No AI API key configured. Please add your Gemini API key in settings.")
+
+    resolved_model = model or "gemini-3.5-flash"
+
+    # Save uploaded JD file temporarily
+    temp_path = os.path.join(UPLOADS_DIR, f"jd_{uuid.uuid4().hex[:8]}_{file.filename}")
+    with open(temp_path, "wb") as buffer:
+        shutil.copyfileobj(file.file, buffer)
+
+    from cv_agent.ats_scorer import ATSScorer
+    scorer = ATSScorer(api_key=resolved_key, model=resolved_model)
+
+    try:
+        # Extract JD text from file
+        jd_text = scorer.extract_text_from_file(temp_path)
+        if not jd_text or not jd_text.strip():
+            raise HTTPException(status_code=422, detail="Could not extract text from the uploaded JD file.")
+
+        # Score
+        if job_id and job_id.strip():
+            result = scorer.score_from_job_cache(job_id=job_id.strip(), jd_text=jd_text, cache_dir=CACHE_DIR)
+        elif cv_text and cv_text.strip():
+            result = scorer.score_cv_against_jd(cv_text=cv_text.strip(), jd_text=jd_text)
+        else:
+            raise HTTPException(status_code=400, detail="Provide either job_id or cv_text to compare against the JD.")
+
+        return {"status": "success", "ats_result": result, "jd_extracted_chars": len(jd_text)}
+    except HTTPException:
+        raise
+    except FileNotFoundError as e:
+        raise HTTPException(status_code=404, detail=str(e))
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"ATS file analysis failed: {str(e)}")
+    finally:
+        if os.path.exists(temp_path):
+            os.remove(temp_path)
+
+
+@app.post("/api/ats-score-image")
+def ats_score_from_image(
+    file: UploadFile = File(...),
+    job_id: str = Form(""),
+    cv_text: str = Form(""),
+    provider: str = Form("gemini"),
+    model: Optional[str] = Form(None),
+    api_key: Optional[str] = Form(None)
+):
+    """
+    ATS Scoring — JD provided as an image (screenshot/photo).
+    Uses Gemini Vision OCR to extract JD text, then scores against CV.
+    """
+    filename_lower = file.filename.lower()
+    allowed_ext = (".jpg", ".jpeg", ".png", ".webp", ".gif", ".bmp", ".tiff")
+    if not filename_lower.endswith(allowed_ext):
+        raise HTTPException(status_code=400, detail="Only image files are supported (JPG, PNG, WEBP, GIF, BMP, TIFF).")
+
+    resolved_key = resolve_api_key(api_key)
+    if not resolved_key:
+        raise HTTPException(status_code=400, detail="No AI API key configured. Please add your Gemini API key in settings.")
+
+    resolved_model = model or "gemini-3.5-flash"
+
+    # Save uploaded image temporarily
+    temp_path = os.path.join(UPLOADS_DIR, f"jd_img_{uuid.uuid4().hex[:8]}_{file.filename}")
+    with open(temp_path, "wb") as buffer:
+        shutil.copyfileobj(file.file, buffer)
+
+    from cv_agent.ats_scorer import ATSScorer
+    scorer = ATSScorer(api_key=resolved_key, model=resolved_model)
+
+    try:
+        # OCR: Extract JD text from image using Gemini Vision
+        jd_text = scorer.extract_text_from_image(temp_path)
+        if not jd_text or not jd_text.strip():
+            raise HTTPException(status_code=422, detail="Could not extract text from the uploaded image. Please use a clearer image.")
+
+        # Score
+        if job_id and job_id.strip():
+            result = scorer.score_from_job_cache(job_id=job_id.strip(), jd_text=jd_text, cache_dir=CACHE_DIR)
+        elif cv_text and cv_text.strip():
+            result = scorer.score_cv_against_jd(cv_text=cv_text.strip(), jd_text=jd_text)
+        else:
+            raise HTTPException(status_code=400, detail="Provide either job_id or cv_text to compare against the JD.")
+
+        return {"status": "success", "ats_result": result, "jd_ocr_chars": len(jd_text)}
+    except HTTPException:
+        raise
+    except FileNotFoundError as e:
+        raise HTTPException(status_code=404, detail=str(e))
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"ATS image analysis failed: {str(e)}")
+    finally:
+        if os.path.exists(temp_path):
+            os.remove(temp_path)
+
+
+@app.post("/api/ats-export-report")
+def export_ats_report(payload: Dict[str, Any] = Body(...)):
+    """
+    Generates an Executive ATS Compatibility Diagnostic Report in PDF & HTML.
+    Supports English ('en') and Arabic ('ar').
+    """
+    from cv_agent.ats_report_builder import ATSReportBuilder
+
+    ats_result = payload.get("ats_result")
+    if not ats_result or not isinstance(ats_result, dict):
+        raise HTTPException(status_code=400, detail="Invalid or missing ats_result.")
+
+    language = payload.get("language", "ar")
+    candidate_name = payload.get("candidate_name")
+    target_title = payload.get("target_title")
+    job_id = payload.get("job_id")
+
+    # If candidate info not provided, try to resolve from job_id cache
+    if job_id and (not candidate_name or not target_title):
+        cache_path = os.path.join(CACHE_DIR, f"{job_id}.json")
+        if os.path.exists(cache_path):
+            try:
+                with open(cache_path, "r", encoding="utf-8") as f:
+                    cached = json.load(f)
+                    cv_data = cached.get("cv_data", {})
+                    pinfo = cv_data.get("personal_info", {})
+                    if not candidate_name:
+                        candidate_name = pinfo.get("full_name")
+                    if not target_title:
+                        target_title = pinfo.get("target_title")
+            except Exception:
+                pass
+
+    builder = ATSReportBuilder()
+    reports_dir = os.path.join(OUTPUT_DIR, "ats_reports")
+    report_data = builder.generate_report(
+        ats_result=ats_result,
+        language=language,
+        candidate_name=candidate_name,
+        target_title=target_title,
+        output_dir=reports_dir
+    )
+
+    filename = report_data["filename"]
+    base_name = os.path.splitext(filename)[0]
+
+    return {
+        "status": "success",
+        "ref_id": report_data["ref_id"],
+        "language": report_data["language"],
+        "pdf_url": f"/output/ats_reports/{filename}",
+        "html_url": f"/output/ats_reports/{base_name}.html",
+        "filename": filename
+    }
+
+
+@app.post("/api/generate-cover-letter")
+def api_generate_cover_letter(payload: Dict[str, Any] = Body(...)):
+    """
+    Generates an executive tailored cover letter in Arabic or English
+    combining candidate facts and target job description with instant PDF export.
+    """
+    from cv_agent.cover_letter_builder import CoverLetterBuilder
+
+    job_id = payload.get("job_id")
+    company_name = (payload.get("company_name") or "الشركة المستهدفة").strip()
+    target_role = (payload.get("target_role") or "المسمى الوظيفي المستهدف").strip()
+    jd_text = (payload.get("jd_text") or "").strip()
+    language = payload.get("language", "ar")
+    tone = payload.get("tone", "Executive")
+    api_key = resolve_api_key(payload.get("api_key"))
+
+    cv_data = None
+    if job_id:
+        cache_path = os.path.join(CACHE_DIR, f"{job_id}.json")
+        if os.path.exists(cache_path):
+            try:
+                with open(cache_path, "r", encoding="utf-8") as f:
+                    cached = json.load(f)
+                    cv_data = cached.get("cv_data")
+            except Exception:
+                pass
+        if not cv_data and "demo" in str(job_id).lower():
+            json_en = os.path.join(OUTPUT_DIR, "Agent_Verified_CV_en.json")
+            if os.path.exists(json_en):
+                try:
+                    with open(json_en, "r", encoding="utf-8") as f:
+                        cv_data = json.load(f)
+                except Exception:
+                    pass
+
+    builder = CoverLetterBuilder()
+    output_dir = os.path.join(OUTPUT_DIR, "cover_letters")
+    res = builder.generate(
+        cv_data=cv_data,
+        jd_text=jd_text,
+        company_name=company_name,
+        target_role=target_role,
+        language=language,
+        tone=tone,
+        api_key=api_key,
+        output_dir=output_dir
+    )
+
+    return {
+        "status": "success",
+        "ref_id": res["ref_id"],
+        "language": res["language"],
+        "candidate_name": res["candidate_name"],
+        "target_role": res["target_role"],
+        "company_name": res["company_name"],
+        "plain_text": res["plain_text"],
+        "pdf_url": res["pdf_url"]
+    }
+
+
+if __name__ == "__main__":
+    import uvicorn
+    print("\n========================================================")
+    print("   CVStudio AI™ - Enterprise ATS Resume Platform v4.0")
+    print("   Localhost Web Server running at: http://localhost:8000")
+    print("========================================================\n")
+    uvicorn.run("server:app", host="127.0.0.1", port=8000, reload=True)
