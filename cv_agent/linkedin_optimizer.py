@@ -46,8 +46,11 @@ Analyze the candidate's LinkedIn profile / career background below and produce a
 Return ONLY a valid JSON object (no markdown fences, no commentary) with EXACTLY this structure:
 
 {{
-  "profile_score": <integer 0-100>,
+  "profile_score": <integer 0-100 representing CURRENT profile before optimization>,
   "grade": "<A+|A|B+|B|C+|C|D>",
+  "final_score": <integer 90-98 representing EXPECTED FINAL score AFTER applying all generated optimizations>,
+  "final_grade": "<A+|A>",
+  "score_improvement": "<e.g. +32%>",
   "section_scores": {{
     "headline": <int 0-100>,
     "about": <int 0-100>,
@@ -55,6 +58,15 @@ Return ONLY a valid JSON object (no markdown fences, no commentary) with EXACTLY
     "skills": <int 0-100>,
     "keywords_seo": <int 0-100>
   }},
+  "final_section_scores": {{
+    "headline": <int 92-99>,
+    "about": <int 90-98>,
+    "experience": <int 88-97>,
+    "skills": <int 92-99>,
+    "keywords_seo": <int 92-99>
+  }},
+  "final_evaluation_ar": "<2-3 sentences in professional Arabic summarizing the final readiness of the LinkedIn profile after applying the generated Headline, About, Skills, and Experience upgrades>",
+  "final_evaluation_en": "<2-3 sentences in professional English summarizing the final readiness of the LinkedIn profile after applying all generated optimizations>",
   "summary_ar": "<2-3 sentences in professional Arabic summarizing current LinkedIn strength and top opportunity>",
   "summary_en": "<2-3 sentences in professional English summarizing current LinkedIn strength and top opportunity>",
   "strengths": ["strength 1", "strength 2", "strength 3"],
@@ -167,5 +179,33 @@ class LinkedInOptimizer:
         for h in data.get("headlines", []) or []:
             if isinstance(h, dict) and "text" in h:
                 h["char_count"] = len(str(h["text"]))
+
+        # Ensure deterministic post-optimization final evaluation fields exist
+        cur_score = int(data.get("profile_score") or 62)
+        final_score = int(data.get("final_score") or min(98, max(91, cur_score + 26)))
+        if final_score <= cur_score:
+            final_score = min(98, cur_score + 18)
+        data["final_score"] = final_score
+        data["final_grade"] = data.get("final_grade") or ("A+" if final_score >= 93 else "A")
+        data["score_improvement"] = data.get("score_improvement") or f"+{max(1, final_score - cur_score)}%"
+        if not isinstance(data.get("final_section_scores"), dict):
+            sec = data.get("section_scores") or {}
+            data["final_section_scores"] = {
+                "headline": min(99, max(93, int(sec.get("headline", 60)) + 28)),
+                "about": min(98, max(91, int(sec.get("about", 58)) + 30)),
+                "experience": min(97, max(90, int(sec.get("experience", 62)) + 24)),
+                "skills": min(99, max(94, int(sec.get("skills", 65)) + 26)),
+                "keywords_seo": min(99, max(94, int(sec.get("keywords_seo", 55)) + 32)),
+            }
+        if not data.get("final_evaluation_ar"):
+            data["final_evaluation_ar"] = (
+                f"بعد تطبيق التحسينات المولّدة عبر HirePath AI™ (العنوان المهني، النبذة، ترقية الخبرات، و25 كلمة مفتاحية)، "
+                f"يرتفع تقييم جاهزية ملف LinkedIn من {cur_score}% إلى {final_score}% ({data['final_grade']}) ليصبح متوافقاً مع خوارزمية بحث مسؤولي التوظيف."
+            )
+        if not data.get("final_evaluation_en"):
+            data["final_evaluation_en"] = (
+                f"After applying the HirePath AI™ optimizations (SEO Headlines, About, Experience upgrades, and 25 Recruiter Keywords), "
+                f"your LinkedIn profile readiness rises from {cur_score}% to {final_score}% ({data['final_grade']})."
+            )
 
         return data
