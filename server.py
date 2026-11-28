@@ -1427,6 +1427,122 @@ async def api_linkedin_optimize(
     return resp
 
 
+@app.post("/api/find-jobs")
+def api_find_jobs(
+    request: Request,
+    payload: Dict[str, Any] = Body(...),
+    _user: Dict[str, Any] = Depends(_require_user),
+):
+    """
+    AI Job Opportunities & Recruitment Matcher:
+    - Each client gets 3 FREE AI-matched job opportunities based on their CV.
+    - Paid pack (45 EGP) or CareerComplete™ bundle grants 10 AI-matched job opportunities.
+    """
+    _check_rate_limit(request, "ai", max_req=25, window_sec=60)
+
+    is_admin = _user.get("role_id") == "admin"
+    if not is_admin:
+        status = (_user.get("subscription_status") or "").lower()
+        if status in ("pending", "suspended", "expired"):
+            raise HTTPException(
+                status_code=403,
+                detail="حسابك معطّل حالياً وبانتظار مراجعة وموافقة الإدارة."
+            )
+
+    free_used = int(_user.get("jobs_free_used") or 0)
+    free_remaining = max(0, 3 - free_used)
+    paid_quota = int(_user.get("jobs_quota") or 0)
+
+    if is_admin:
+        limit = 10
+        used_free_tier = False
+        tier_label = "admin"
+    elif paid_quota > 0:
+        limit = min(10, paid_quota)
+        used_free_tier = False
+        tier_label = "paid"
+    elif free_remaining > 0:
+        limit = free_remaining
+        used_free_tier = True
+        tier_label = "free"
+    else:
+        raise HTTPException(
+            status_code=403,
+            detail="تم استهلاك الـ 3 فرص عمل المجانية المتاحة لك. يمكنك طلب باقة 10 فرص عمل مخصصة (45 ج.م فقط) أو باقة «فرصتك الكاملة™» من صفحة الباقات والتسعير."
+        )
+
+    output_id = payload.get("output_id")
+    profile_text = str(payload.get("profile_text") or "").strip()
+    target_role = str(payload.get("target_role") or "").strip()
+    location = str(payload.get("location") or "").strip()
+    work_mode = str(payload.get("work_mode") or "any").strip()
+    salary_expectation = str(payload.get("salary_expectation") or "").strip()
+    api_key = str(payload.get("api_key") or "").strip()
+    model = str(payload.get("model") or "gemini-3.5-flash").strip()
+
+    if output_id and not profile_text:
+        try:
+            oid = int(output_id)
+            outputs = db.get_user_outputs(_user["id"], limit=50)
+            matched_out = next((o for o in outputs if o.get("id") == oid), None)
+            if matched_out:
+                p = matched_out.get("payload") or {}
+                cv_json = p.get("tailored_cv") or p.get("cv_data") or p
+                profile_text = json.dumps(cv_json, ensure_ascii=False)
+                if not target_role and matched_out.get("summary"):
+                    target_role = str(matched_out.get("summary"))[:120]
+        except Exception:
+            pass
+
+    if not profile_text:
+        raise HTTPException(
+            status_code=400,
+            detail="يرجى اختيار سيرة ذاتية منشأة من المنصة أو لصق ملخص خبراتك ومهاراتك أولاً."
+        )
+
+    from cv_agent.job_matcher import JobMatcherEngine
+    engine = JobMatcherEngine(
+        api_key=resolve_api_key(api_key),
+        model=model or "gemini-3.5-flash",
+    )
+
+    try:
+        result = engine.find_jobs(
+            profile_text=profile_text,
+            target_role=target_role,
+            location=location,
+            work_mode=work_mode,
+            salary_expectation=salary_expectation,
+            limit=limit,
+        )
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+    returned_count = len(result.get("jobs") or []) or limit
+    updated_user = db.consume_jobs_search(
+        _user["id"],
+        jobs_count=returned_count,
+        used_free_tier=used_free_tier,
+        action_title=f"بحث عن فرص عمل بالذكاء الاصطناعي ({returned_count} فرص)",
+        details=f"المسمى: {target_role or result.get('detected_role', 'عام')} • الباقة: {tier_label}",
+    )
+
+    resp = {
+        "status": "success",
+        "tier": tier_label,
+        "result": result,
+        "user": updated_user,
+    }
+    db.save_user_output(
+        _user["id"],
+        "jobs",
+        f"فرص عمل متوافقة ({returned_count}) — {target_role or result.get('detected_role', 'ملف مهني')}",
+        f"{location or 'Egypt / MENA / Remote'} • {returned_count} فرص",
+        resp,
+    )
+    return resp
+
+
 if __name__ == "__main__":
     import uvicorn
     print("\n========================================================")

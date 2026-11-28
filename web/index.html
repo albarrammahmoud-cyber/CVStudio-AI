@@ -448,6 +448,15 @@
             </span>
             <span class="text-[9px] px-1.5 py-0.5 rounded bg-sky-500/20 text-sky-300 font-mono">SEO</span>
           </button>
+
+          <button onclick="switchPage('page-jobs')" id="nav-page-jobs" data-perm="create_cv"
+            class="sidebar-nav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-semibold transition text-slate-400 hover:text-white hover:bg-slate-800/70 border border-transparent">
+            <span class="flex items-center gap-2.5">
+              <i data-lucide="briefcase" class="w-4 h-4 text-orange-400"></i>
+              <span data-ar="فرص العمل المتوافقة (AI)" data-en="AI Job Opportunities">فرص العمل المتوافقة (AI)</span>
+            </span>
+            <span class="text-[9px] px-1.5 py-0.5 rounded bg-orange-500/20 text-orange-300 font-mono">NEW</span>
+          </button>
         </div>
 
         <!-- Group 2: Administration & Subscribers CRM -->
@@ -1738,6 +1747,106 @@
     </div> <!-- END #page-linkedin -->
 
     <!-- ============================================================ -->
+    <!-- PAGE 3.6: AI JOB OPPORTUNITIES & RECRUITMENT MATCHER         -->
+    <!-- ============================================================ -->
+    <div id="page-jobs" class="app-page hidden max-w-7xl mx-auto space-y-6">
+      <!-- Header -->
+      <div class="glass-card rounded-2xl p-6 border border-orange-500/25 bg-gradient-to-l from-orange-500/10 via-slate-900/80 to-slate-900/90 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+        <div class="space-y-1.5">
+          <div class="flex items-center gap-2 flex-wrap">
+            <span class="px-2.5 py-0.5 rounded-full text-[10px] font-black bg-orange-500/20 text-orange-300 border border-orange-500/30">GLOBAL AI JOB MATCHER</span>
+            <span id="jobs-quota-badge" class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">🎁 3 فرص عمل مجانية متاحة</span>
+          </div>
+          <h2 class="text-xl font-black text-white flex items-center gap-2">
+            <i data-lucide="briefcase" class="w-5 h-5 text-orange-400"></i>
+            <span data-ar="محرك التوظيف وفرص العمل المتوافقة بالذكاء الاصطناعي" data-en="AI Job Opportunities & Recruitment Matcher">محرك التوظيف وفرص العمل المتوافقة بالذكاء الاصطناعي</span>
+          </h2>
+          <p class="text-xs text-slate-400" data-ar="يبحث في LinkedIn وWuzzuf وBayt وIndeed وGlassdoor عن أفضل الفرص المطابقة لسيرتك الذاتية المنشأة مع نسبة التوافق ومتوسط الرواتب." data-en="Matches your CV across LinkedIn, Wuzzuf, Bayt, Indeed & Glassdoor with match scores and market salary insights.">يبحث في LinkedIn وWuzzuf وBayt وIndeed وGlassdoor عن أفضل الفرص المطابقة لسيرتك الذاتية المنشأة مع نسبة التوافق ومتوسط الرواتب.</p>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <button type="button" onclick="openPricingModal('micro')" class="px-4 py-2 rounded-xl bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-400 hover:to-amber-400 text-slate-950 text-xs font-black shadow-lg transition flex items-center gap-1.5">
+            <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+            <span data-ar="باقة 10 فرص عمل (45 ج.م)" data-en="10 Jobs Pack (45 EGP)">باقة 10 فرص عمل (45 ج.م)</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- Left Input Panel -->
+        <div class="lg:col-span-5 space-y-4">
+          <div class="glass-card rounded-2xl p-5 border border-slate-800 space-y-4">
+            <h3 class="text-sm font-bold text-white flex items-center gap-2">
+              <i data-lucide="sliders-horizontal" class="w-4 h-4 text-orange-400"></i>
+              <span data-ar="معايير البحث والمطابقة الذكية" data-en="Smart Job Matching Criteria">معايير البحث والمطابقة الذكية</span>
+            </h3>
+
+            <div>
+              <label class="block text-xs font-semibold text-slate-300 mb-1.5" data-ar="اختر سيرة ذاتية منشأة من المنصة (اختياري)" data-en="Select a Generated CV from Platform (Optional)">اختر سيرة ذاتية منشأة من المنصة (اختياري)</label>
+              <select id="jobs-cv-select" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-orange-500">
+                <option value="">-- اختر سيرة ذاتية محفوظة أو الصق النص بالأسفل --</option>
+              </select>
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold text-slate-300 mb-1.5" data-ar="أو الصق ملخص السيرة الذاتية / الخبرات" data-en="Or Paste CV Summary / Experience">أو الصق ملخص السيرة الذاتية / الخبرات</label>
+              <textarea id="jobs-profile-text" rows="5" placeholder="مثال: مهندس برمجيات Senior بخبرة 6 سنوات في Python, FastAPI, React, AWS، أو الصق محتوى سيرتك الذاتية هنا..."
+                class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-orange-500 leading-relaxed"></textarea>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-[11px] font-semibold text-slate-300 mb-1" data-ar="المسمى الوظيفي المستهدف" data-en="Target Role">المسمى الوظيفي المستهدف</label>
+                <input type="text" id="jobs-target-role" placeholder="e.g. Product Manager, Backend Engineer" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-orange-500">
+              </div>
+              <div>
+                <label class="block text-[11px] font-semibold text-slate-300 mb-1" data-ar="الدولة / المدينة" data-en="Location / Market">الدولة / المدينة</label>
+                <input type="text" id="jobs-location" value="Egypt / MENA / Remote" placeholder="Cairo, Dubai, Remote..." class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-orange-500">
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-[11px] font-semibold text-slate-300 mb-1" data-ar="نظام العمل" data-en="Work Mode">نظام العمل</label>
+                <select id="jobs-work-mode" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-orange-500">
+                  <option value="any">الكل (حضوري / هجين / عن بُعد)</option>
+                  <option value="remote">عن بُعد (Remote)</option>
+                  <option value="hybrid">هجين (Hybrid)</option>
+                  <option value="onsite">حضوري (On-site)</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-[11px] font-semibold text-slate-300 mb-1" data-ar="الراتب المتوقع (اختياري)" data-en="Expected Salary (Optional)">الراتب المتوقع (اختياري)</label>
+                <input type="text" id="jobs-salary" placeholder="مثال: 35,000 ج.م أو $3,000" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-orange-500">
+              </div>
+            </div>
+
+            <button type="button" id="btn-run-jobs" onclick="runJobSearch()"
+              class="w-full py-3 rounded-xl bg-gradient-to-r from-orange-500 via-amber-500 to-yellow-500 hover:from-orange-400 hover:to-yellow-400 text-slate-950 text-xs font-black shadow-lg transition flex items-center justify-center gap-2">
+              <i data-lucide="search" class="w-4 h-4"></i>
+              <span data-ar="بحث عن فرص العمل بالذكاء الاصطناعي" data-en="Find AI-Matched Jobs">بحث عن فرص العمل بالذكاء الاصطناعي</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Right Results Panel -->
+        <div class="lg:col-span-7 space-y-4">
+          <div id="jobs-empty-state" class="glass-card rounded-2xl p-10 border border-slate-800 text-center space-y-3">
+            <div class="w-12 h-12 rounded-2xl bg-orange-500/10 border border-orange-500/25 flex items-center justify-center text-orange-400 mx-auto">
+              <i data-lucide="compass" class="w-6 h-6"></i>
+            </div>
+            <h4 class="text-sm font-bold text-white" data-ar="ابدأ رحلة البحث الذكي عن وظيفتك القادمة" data-en="Discover Your Next Career Move">ابدأ رحلة البحث الذكي عن وظيفتك القادمة</h4>
+            <p class="text-xs text-slate-400 max-w-md mx-auto leading-relaxed" data-ar="يحصل كل عميل على 3 فرص عمل مجانية متوافقة تماماً مع سيرته الذاتية، مع إمكانية الترقية لباقة 10 فرص عمل مخصصة أو باقة «فرصتك الكاملة™»." data-en="Every client gets 3 FREE AI-matched job opportunities tailored to their CV, with an optional upgrade to 10 job matches.">يحصل كل عميل على 3 فرص عمل مجانية متوافقة تماماً مع سيرته الذاتية، مع إمكانية الترقية لباقة 10 فرص عمل مخصصة أو باقة «فرصتك الكاملة™».</p>
+          </div>
+
+          <div id="jobs-results-panel" class="hidden space-y-4">
+            <div id="jobs-summary-card" class="glass-card rounded-2xl p-5 border border-orange-500/25 space-y-2"></div>
+            <div id="jobs-cards-list" class="space-y-3"></div>
+          </div>
+        </div>
+      </div>
+    </div> <!-- END #page-jobs -->
+
+    <!-- ============================================================ -->
     <!-- PAGE 4: SUBSCRIBERS CRM & DETAILED ANALYTICS DASHBOARD       -->
     <!-- ============================================================ -->
     <div id="page-subscribers" class="app-page hidden max-w-7xl mx-auto space-y-6">
@@ -2139,6 +2248,61 @@
               </button>
             </div>
           </div>
+
+          <!-- Card 6: 10 AI-Matched Job Opportunities Pack -->
+          <div class="bg-slate-900/80 rounded-2xl p-5 border border-orange-500/35 hover:border-orange-400 transition flex flex-col justify-between relative">
+            <span class="absolute -top-2.5 start-4 text-[9px] font-black px-2 py-0.5 rounded-full bg-orange-500/20 text-orange-300 border border-orange-500/40">سعر منافس لمصر</span>
+            <div class="space-y-3 pt-1">
+              <div class="w-9 h-9 rounded-xl bg-orange-500/15 border border-orange-500/30 flex items-center justify-center text-orange-400">
+                <i data-lucide="briefcase" class="w-4 h-4"></i>
+              </div>
+              <h4 class="text-sm font-bold text-white" data-ar="باقة 10 فرص عمل مخصصة (AI)" data-en="10 AI-Matched Job Opportunities">باقة 10 فرص عمل مخصصة (AI)</h4>
+              <p class="text-[11px] text-slate-400 leading-relaxed" data-ar="مطابقة ذكية مع 10 فرص عمل حقيقية من LinkedIn وWuzzuf وBayt وIndeed مع نسبة التوافق ومتوسط الرواتب" data-en="10 AI-curated job matches across LinkedIn, Wuzzuf, Bayt & Indeed with fit scores and salary insights">مطابقة ذكية مع 10 فرص عمل حقيقية من LinkedIn وWuzzuf وBayt وIndeed مع نسبة التوافق ومتوسط الرواتب</p>
+            </div>
+            <div class="mt-4 pt-3 border-t border-slate-800/80">
+              <div class="flex items-baseline gap-1 mb-3">
+                <span class="text-2xl font-black text-orange-300">45</span>
+                <span class="text-xs text-slate-400" data-ar="ج.م / 10 فرص" data-en="EGP / 10 jobs">ج.م / 10 فرص</span>
+                <span class="text-[10px] text-slate-500 ms-auto">~$1.50</span>
+              </div>
+              <button onclick="selectPricingItem('jobs_pack', 'باقة 10 فرص عمل مخصصة بالذكاء الاصطناعي', '10 AI-Matched Job Opportunities Pack', 45)"
+                class="w-full py-2 rounded-xl bg-orange-500/15 hover:bg-orange-500 hover:text-slate-950 border border-orange-500/40 text-orange-300 text-xs font-black transition">
+                <span data-ar="طلب باقة 10 فرص عمل" data-en="Order 10 Jobs Pack">طلب باقة 10 فرص عمل</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Card 7: CareerComplete™ Ultimate All-in-One Bundle -->
+          <div class="sm:col-span-2 lg:col-span-2 bg-gradient-to-br from-amber-500/15 via-orange-500/10 to-emerald-500/15 rounded-2xl p-5 border-2 border-amber-400/70 hover:border-amber-300 transition flex flex-col justify-between relative shadow-2xl shadow-amber-900/20">
+            <span class="absolute -top-2.5 start-4 text-[9px] font-black px-3 py-0.5 rounded-full bg-gradient-to-r from-amber-400 via-orange-400 to-emerald-400 text-slate-950 tracking-wider">الأوفر والأشمل — خصم 26% (وفر 80 ج.م)</span>
+            <div class="space-y-2.5 pt-1">
+              <div class="flex items-center gap-2.5">
+                <div class="w-9 h-9 rounded-xl bg-amber-500/20 border border-amber-400/40 flex items-center justify-center text-amber-300">
+                  <i data-lucide="award" class="w-5 h-5"></i>
+                </div>
+                <div>
+                  <h4 class="text-sm font-black text-white" data-ar="باقة «فرصتك الكاملة™» — CareerComplete™" data-en="CareerComplete™ — Ultimate All-in-One Bundle">باقة «فرصتك الكاملة™» — CareerComplete™</h4>
+                  <p class="text-[10px] text-amber-300 font-bold" data-ar="جميع خدمات المنصة + 10 فرص عمل متوافقة بالذكاء الاصطناعي" data-en="All Platform Services + 10 AI-Matched Job Opportunities">جميع خدمات المنصة + 10 فرص عمل متوافقة بالذكاء الاصطناعي</p>
+                </div>
+              </div>
+              <p class="text-[11px] text-slate-300 leading-relaxed" data-ar="تشمل: سيرة ذاتية احترافية (85 ج.م) + فحص ATS عميق (45 ج.م) + خطاب تقديم تنفيذي (35 ج.م) + تحسين LinkedIn الشامل (100 ج.م) + باقة 10 فرص عمل مخصصة (45 ج.م)." data-en="Includes: Pro ATS CV + Deep ATS Audit + Cover Letter + Full LinkedIn Optimization + 10 AI Job Matches.">تشمل: سيرة ذاتية احترافية (85 ج.م) + فحص ATS عميق (45 ج.م) + خطاب تقديم تنفيذي (35 ج.م) + تحسين LinkedIn الشامل (100 ج.م) + باقة 10 فرص عمل مخصصة (45 ج.م).</p>
+            </div>
+            <div class="mt-4 pt-3 border-t border-slate-800/80 space-y-2">
+              <div class="flex items-baseline gap-2">
+                <span class="text-2xl font-black text-amber-300">230</span>
+                <span class="text-xs text-slate-300" data-ar="ج.م / الباقة الشاملة" data-en="EGP / complete pack">ج.م / الباقة الشاملة</span>
+                <span class="text-xs text-red-400/80 line-through font-mono">310 ج.م</span>
+                <span class="text-[10px] text-slate-400 ms-auto">~$7.40</span>
+              </div>
+              <div class="text-[10px] font-bold text-emerald-300 bg-emerald-500/15 border border-emerald-500/30 rounded-lg px-2.5 py-1 text-center">
+                🏆 قيمة التوفير الكاملة: 80 ج.م خصم فوري (310 ← 230 ج.م — توفير 26%)
+              </div>
+              <button onclick="selectPricingItem('career_complete', 'باقة «فرصتك الكاملة™» — جميع خدمات المنصة + 10 فرص عمل', 'CareerComplete™ — All Platform Services + 10 AI Job Matches', 230)"
+                class="w-full py-2.5 rounded-xl bg-gradient-to-r from-amber-400 via-orange-400 to-emerald-400 hover:from-amber-300 hover:to-emerald-300 text-slate-950 text-xs font-black shadow-lg transition">
+                <span data-ar="طلب باقة «فرصتك الكاملة™» الآن" data-en="Order CareerComplete™ Bundle">طلب باقة «فرصتك الكاملة™» الآن</span>
+              </button>
+            </div>
+          </div>
         </div>
       </div>
 
@@ -2487,10 +2651,11 @@
             <span class="px-2 py-0.5 rounded-lg bg-slate-900 border border-slate-700 text-purple-300">ATS: <strong id="det-quota-ats">0</strong></span>
             <span class="px-2 py-0.5 rounded-lg bg-slate-900 border border-slate-700 text-emerald-300">CL: <strong id="det-quota-cl">0</strong></span>
             <span class="px-2 py-0.5 rounded-lg bg-slate-900 border border-slate-700 text-sky-300">LI: <strong id="det-quota-li">0</strong></span>
+            <span class="px-2 py-0.5 rounded-lg bg-slate-900 border border-slate-700 text-orange-300">Jobs: <strong id="det-quota-jobs">0</strong></span>
           </div>
         </div>
         <input type="text" id="det-grant-notes" placeholder="ملاحظة اختيارية (مثلاً: منحة مجانية / تجربة عميل)" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-1.5 text-xs text-white focus:outline-none focus:border-amber-500">
-        <div class="grid grid-cols-2 sm:grid-cols-5 gap-2 text-[11px]">
+        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2 text-[11px]">
           <button type="button" onclick="grantFreeTaskToSubscriber('cv')" class="px-3 py-2 rounded-xl bg-blue-600/20 hover:bg-blue-600/35 border border-blue-500/40 text-blue-200 font-bold transition flex items-center justify-center gap-1.5">
             <span>📄 +1 سيرة ذاتية مجانية</span>
           </button>
@@ -2503,8 +2668,11 @@
           <button type="button" onclick="grantFreeTaskToSubscriber('linkedin')" class="px-3 py-2 rounded-xl bg-sky-600/20 hover:bg-sky-600/35 border border-sky-500/40 text-sky-200 font-bold transition flex items-center justify-center gap-1.5">
             <span>🔗 +1 تحسين LinkedIn مجاني</span>
           </button>
-          <button type="button" onclick="grantFreeTaskToSubscriber('bundle')" class="px-3 py-2 rounded-xl bg-amber-500/20 hover:bg-amber-500/35 border border-amber-500/40 text-amber-200 font-bold transition flex items-center justify-center gap-1.5">
-            <span>🎁 +1 حزمة كاملة مجانية</span>
+          <button type="button" onclick="grantFreeTaskToSubscriber('jobs')" class="px-3 py-2 rounded-xl bg-orange-600/20 hover:bg-orange-600/35 border border-orange-500/40 text-orange-200 font-bold transition flex items-center justify-center gap-1.5">
+            <span>💼 +10 فرص عمل مجانية</span>
+          </button>
+          <button type="button" onclick="grantFreeTaskToSubscriber('career_complete')" class="px-3 py-2 rounded-xl bg-amber-500/20 hover:bg-amber-500/35 border border-amber-500/40 text-amber-200 font-bold transition flex items-center justify-center gap-1.5">
+            <span>🏆 +1 فرصتك الكاملة™</span>
           </button>
         </div>
       </div>
@@ -5835,6 +6003,156 @@
       }
     }
 
+    // ============================================================
+    // AI JOB OPPORTUNITIES & RECRUITMENT MATCHER
+    // ============================================================
+    function updateJobsQuotaBadge() {
+      const badge = document.getElementById('jobs-quota-badge');
+      if (!badge || !currentUserSession?.user) return;
+      const u = currentUserSession.user;
+      if (u.role_id === 'admin') {
+        badge.textContent = currentUiLang === 'ar' ? '🛡️ وصول غير محدود (مدير النظام)' : '🛡️ Unlimited (Admin)';
+        return;
+      }
+      const paid = Number(u.jobs_quota || 0);
+      const freeLeft = Math.max(0, 3 - Number(u.jobs_free_used || 0));
+      if (paid > 0) {
+        badge.textContent = currentUiLang === 'ar' ? `💼 رصيد مدفوع: ${paid} فرصة عمل متاحة` : `💼 Paid Quota: ${paid} Job Matches`;
+      } else if (freeLeft > 0) {
+        badge.textContent = currentUiLang === 'ar' ? `🎁 ${freeLeft} فرص عمل مجانية متاحة` : `🎁 ${freeLeft} Free Job Matches Left`;
+      } else {
+        badge.textContent = currentUiLang === 'ar' ? '🔒 انتهى الرصيد المجاني — اطلب باقة 10 فرص (45 ج.م)' : '🔒 Free Quota Used — Get 10 Jobs Pack (45 EGP)';
+      }
+    }
+
+    async function loadJobsPageContext() {
+      updateJobsQuotaBadge();
+      const sel = document.getElementById('jobs-cv-select');
+      if (!sel) return;
+      try {
+        const res = await fetch('/api/user/outputs', { headers: getAuthHeaders() });
+        if (!res.ok) return;
+        const data = await res.json();
+        const cvOutputs = (data.outputs || []).filter(o => o.service_type === 'cv');
+        const defaultOpt = currentUiLang === 'ar'
+          ? '<option value="">-- اختر سيرة ذاتية محفوظة أو الصق النص بالأسفل --</option>'
+          : '<option value="">-- Select a saved CV or paste text below --</option>';
+        sel.innerHTML = defaultOpt + cvOutputs.map(o =>
+          `<option value="${o.id}">${escapeHtml(o.title || ('CV #' + o.id))} (${escapeHtml((o.created_at || '').slice(0, 10))})</option>`
+        ).join('');
+      } catch (e) {}
+    }
+
+    async function runJobSearch() {
+      const outputId = document.getElementById('jobs-cv-select')?.value || '';
+      const profileText = document.getElementById('jobs-profile-text')?.value?.trim() || '';
+      const targetRole = document.getElementById('jobs-target-role')?.value?.trim() || '';
+      const location = document.getElementById('jobs-location')?.value?.trim() || 'Egypt / MENA / Remote';
+      const workMode = document.getElementById('jobs-work-mode')?.value || 'any';
+      const salaryExp = document.getElementById('jobs-salary')?.value?.trim() || '';
+
+      if (!outputId && !profileText) {
+        showToast(currentUiLang === 'ar' ? '⚠️ اختر سيرة ذاتية من المنصة أو الصق ملخص خبراتك أولاً' : '⚠️ Select a saved CV or paste profile text first', 'error');
+        return;
+      }
+
+      const restore = setBtn('btn-run-jobs', currentUiLang === 'ar' ? 'جاري البحث والمطابقة...' : 'Matching Jobs...');
+      try {
+        const res = await fetch('/api/find-jobs', {
+          method: 'POST',
+          headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
+          body: JSON.stringify({
+            output_id: outputId || null,
+            profile_text: profileText,
+            target_role: targetRole,
+            location: location,
+            work_mode: workMode,
+            salary_expectation: salaryExp,
+            model: localStorage.getItem('cvstudio_model') || 'gemini-3.5-flash',
+            api_key: localStorage.getItem('cvstudio_apikey') || ''
+          })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || 'Job matching failed');
+
+        if (data.user && currentUserSession) {
+          currentUserSession.user = data.user;
+          updateUserProfileUI(data.user);
+          updateJobsQuotaBadge();
+        }
+        renderJobMatches(data.result, data.tier);
+        showToast(currentUiLang === 'ar' ? `✅ تم العثور على ${data.result?.jobs?.length || 0} فرص عمل متوافقة!` : `✅ Found ${data.result?.jobs?.length || 0} matching jobs!`, 'success');
+      } catch (err) {
+        showToast(err.message || (currentUiLang === 'ar' ? 'تعذر البحث عن الوظائف' : 'Job search failed'), 'error');
+      } finally {
+        restore();
+      }
+    }
+
+    function renderJobMatches(r, tier) {
+      if (!r) return;
+      document.getElementById('jobs-empty-state')?.classList.add('hidden');
+      document.getElementById('jobs-results-panel')?.classList.remove('hidden');
+
+      const summaryEl = document.getElementById('jobs-summary-card');
+      if (summaryEl) {
+        const skillsHtml = (r.top_skills || []).map(s =>
+          `<span class="px-2 py-0.5 rounded-lg bg-slate-800 border border-slate-700 text-slate-200 text-[10px] font-semibold">${escapeHtml(s)}</span>`
+        ).join('');
+        summaryEl.innerHTML = `
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <div class="text-xs font-black text-orange-300">${escapeHtml(r.detected_role || '')} • ${escapeHtml(r.detected_seniority || '')}</div>
+              <p class="text-xs text-slate-300 mt-1 leading-relaxed">${escapeHtml(currentUiLang === 'ar' ? (r.candidate_profile_summary_ar || r.candidate_profile_summary_en || '') : (r.candidate_profile_summary_en || r.candidate_profile_summary_ar || ''))}</p>
+            </div>
+            <span class="px-2.5 py-1 rounded-full text-[10px] font-black ${tier === 'free' ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30' : 'bg-amber-500/20 text-amber-300 border border-amber-500/30'}">${(r.jobs || []).length} ${currentUiLang === 'ar' ? 'فرصة مطابقة' : 'Matches'}</span>
+          </div>
+          ${r.market_insights_ar ? `<div class="text-[11px] text-amber-200/90 bg-amber-500/10 border border-amber-500/20 rounded-xl p-2.5">💡 ${escapeHtml(currentUiLang === 'ar' ? r.market_insights_ar : (r.market_insights_en || r.market_insights_ar))}</div>` : ''}
+          ${skillsHtml ? `<div class="flex flex-wrap gap-1.5 pt-1">${skillsHtml}</div>` : ''}
+        `;
+      }
+
+      const listEl = document.getElementById('jobs-cards-list');
+      if (listEl) {
+        listEl.innerHTML = (r.jobs || []).map(j => {
+          const score = Number(j.match_score || 85);
+          const scoreColor = score >= 90 ? 'text-emerald-300 bg-emerald-500/15 border-emerald-500/30' : (score >= 80 ? 'text-sky-300 bg-sky-500/15 border-sky-500/30' : 'text-amber-300 bg-amber-500/15 border-amber-500/30');
+          const matched = (j.key_requirements_matched || []).map(m =>
+            `<span class="px-2 py-0.5 rounded bg-emerald-500/10 border border-emerald-500/20 text-emerald-300 text-[10px]">✓ ${escapeHtml(m)}</span>`
+          ).join('');
+          return `
+            <div class="glass-card rounded-2xl p-5 border border-slate-800 hover:border-orange-500/40 transition space-y-3">
+              <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
+                <div class="space-y-1">
+                  <div class="flex items-center gap-2 flex-wrap">
+                    <span class="px-2 py-0.5 rounded-md bg-slate-800 text-slate-300 text-[10px] font-bold">${escapeHtml(j.source_platform || 'LinkedIn')}</span>
+                    <span class="px-2 py-0.5 rounded-md bg-slate-800/80 text-slate-400 text-[10px]">${escapeHtml(j.work_mode || 'Hybrid')}</span>
+                    <span class="text-[10px] text-slate-500">${escapeHtml(j.posted_date || '')}</span>
+                  </div>
+                  <h4 class="text-sm font-black text-white">${escapeHtml(j.title || '')}</h4>
+                  <div class="text-xs text-slate-300 font-semibold">${escapeHtml(j.company || '')} • <span class="text-slate-400">${escapeHtml(j.location || '')}</span></div>
+                </div>
+                <div class="flex sm:flex-col items-center sm:items-end gap-2 shrink-0">
+                  <span class="px-3 py-1 rounded-xl border text-xs font-black ${scoreColor}">${score}% ${currentUiLang === 'ar' ? 'توافق' : 'Match'}</span>
+                  <span class="text-xs font-bold text-amber-300">${escapeHtml(j.salary_range || '')}</span>
+                </div>
+              </div>
+              <p class="text-xs text-slate-300 leading-relaxed">${escapeHtml(currentUiLang === 'ar' ? (j.why_fit_ar || j.why_fit_en || '') : (j.why_fit_en || j.why_fit_ar || ''))}</p>
+              ${matched ? `<div class="flex flex-wrap gap-1.5">${matched}</div>` : ''}
+              <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 pt-2 border-t border-slate-800/80">
+                <span class="text-[11px] text-slate-400">${j.missing_skills_tip ? `🎯 ${escapeHtml(j.missing_skills_tip)}` : ''}</span>
+                <a href="${escapeHtml(j.apply_url || '#')}" target="_blank" rel="noopener noreferrer"
+                  class="px-4 py-2 rounded-xl bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-400 hover:to-amber-400 text-slate-950 text-xs font-black text-center shadow transition shrink-0">
+                  ${currentUiLang === 'ar' ? 'تقديم الآن ↗' : 'Apply Now ↗'}
+                </a>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+      lucide.createIcons();
+    }
+
     function copyLiText(txt) {
       if (!txt) return;
       navigator.clipboard.writeText(txt).then(() => {
@@ -6289,6 +6607,8 @@
         loadPendingPayments();
       } else if (pageId === 'page-permissions') {
         loadRolesPermissions();
+      } else if (pageId === 'page-jobs') {
+        loadJobsPageContext();
       }
 
       window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -6643,6 +6963,7 @@
         setTxt('det-quota-ats', String(s.ats_quota || 0));
         setTxt('det-quota-cl', String(s.cl_quota || 0));
         setTxt('det-quota-li', String(s.linkedin_quota || 0));
+        setTxt('det-quota-jobs', String(s.jobs_quota || 0));
         lucide.createIcons();
       } catch (err) {
         showErrorAlert(err);

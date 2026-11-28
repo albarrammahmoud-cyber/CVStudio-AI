@@ -52,7 +52,21 @@ PRICING_CATALOG: Dict[str, Dict[str, Any]] = {
         "title_en": "Executive Career VIP Pack (CV + ATS + Cover Letter + LinkedIn)",
         "amount_egp": 200.0,
         "type": "micro",
-        "quotas": {"cv_quota": 1, "ats_quota": 1, "cl_quota": 1, "linkedin_quota": 1},
+        "quotas": {"cv_quota": 1, "ats_quota": 1, "cl_quota": 1, "linkedin_quota": 1, "jobs_quota": 0},
+    },
+    "jobs_pack": {
+        "title_ar": "باقة 10 فرص عمل مخصصة بالذكاء الاصطناعي",
+        "title_en": "10 AI-Matched Job Opportunities Pack",
+        "amount_egp": 45.0,
+        "type": "micro",
+        "quotas": {"cv_quota": 0, "ats_quota": 0, "cl_quota": 0, "linkedin_quota": 0, "jobs_quota": 10},
+    },
+    "career_complete": {
+        "title_ar": "باقة «فرصتك الكاملة™» — جميع خدمات المنصة + 10 فرص عمل",
+        "title_en": "CareerComplete™ — All Platform Services + 10 AI Job Matches",
+        "amount_egp": 230.0,
+        "type": "micro",
+        "quotas": {"cv_quota": 1, "ats_quota": 1, "cl_quota": 1, "linkedin_quota": 1, "jobs_quota": 10},
     },
     "sub_starter": {
         "title_ar": "اشتراك الباقة التمهيدية Starter",

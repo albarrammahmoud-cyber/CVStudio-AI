@@ -217,6 +217,9 @@ def init_db():
         ("users", "cl_quota", "INTEGER DEFAULT 0"),
         ("users", "linkedin_quota", "INTEGER DEFAULT 0"),
         ("users", "linkedin_audits", "INTEGER DEFAULT 0"),
+        ("users", "jobs_free_used", "INTEGER DEFAULT 0"),
+        ("users", "jobs_quota", "INTEGER DEFAULT 0"),
+        ("users", "jobs_searches", "INTEGER DEFAULT 0"),
         ("users", "cv_preview_count", "INTEGER DEFAULT 0"),
         ("payments", "receipt_image", "TEXT DEFAULT ''"),
         ("payments", "reviewed_by", "TEXT DEFAULT ''"),
@@ -782,16 +785,18 @@ def grant_free_task(
     notes: str = "",
 ) -> Optional[Dict[str, Any]]:
     """Admin-only: grant free task quota (cv, ats, cover_letter, or bundle) and ensure account is active."""
-    count = max(1, min(int(count or 1), 50))
+    count = max(1, min(int(count or 1), 100))
     labels = {
         "cv": "سيرة ذاتية مجانية",
         "ats": "فحص ATS مجاني",
         "cover_letter": "خطاب تقديم مجاني",
         "linkedin": "تحسين ملف LinkedIn مجاني",
+        "jobs": "باقة فرص عمل مجانية (AI)",
         "bundle": "حزمة كاملة مجانية (CV + ATS + خطاب)",
+        "career_complete": "باقة فرصتك الكاملة™ مجانية (كل الخدمات + 10 فرص عمل)",
     }
     if service_type not in labels:
-        raise ValueError("Invalid service_type. Allowed: cv, ats, cover_letter, linkedin, bundle.")
+        raise ValueError("Invalid service_type. Allowed: cv, ats, cover_letter, linkedin, jobs, bundle, career_complete.")
 
     conn = get_conn()
     cur = conn.cursor()
@@ -819,6 +824,26 @@ def grant_free_task(
         cur.execute(
             _q("UPDATE users SET linkedin_quota = COALESCE(linkedin_quota, 0) + ?, subscription_status = 'active' WHERE id = ?"),
             (count, user_id),
+        )
+    elif service_type == "jobs":
+        jobs_to_add = 10 if count == 1 else count
+        cur.execute(
+            _q("UPDATE users SET jobs_quota = COALESCE(jobs_quota, 0) + ?, subscription_status = 'active' WHERE id = ?"),
+            (jobs_to_add, user_id),
+        )
+        count = jobs_to_add
+    elif service_type == "career_complete":
+        cur.execute(
+            _q("""UPDATE users
+                  SET cv_quota = COALESCE(cv_quota, 0) + ?,
+                      ats_quota = COALESCE(ats_quota, 0) + ?,
+                      cl_quota = COALESCE(cl_quota, 0) + ?,
+                      linkedin_quota = COALESCE(linkedin_quota, 0) + ?,
+                      jobs_quota = COALESCE(jobs_quota, 0) + ?,
+                      cv_preview_count = 0,
+                      subscription_status = 'active'
+                  WHERE id = ?"""),
+            (count, count, count, count, count * 10, user_id),
         )
     else:  # bundle
         cur.execute(
@@ -1098,7 +1123,7 @@ def get_pending_payments() -> List[Dict[str, Any]]:
     cur = conn.cursor()
     cur.execute("""
         SELECT p.*, u.full_name, u.email, u.username, u.phone, u.subscription_status,
-               u.cv_quota, u.ats_quota, u.cl_quota
+               u.cv_quota, u.ats_quota, u.cl_quota, u.linkedin_quota, u.jobs_quota
         FROM payments p
         LEFT JOIN users u ON p.user_id = u.id
         WHERE p.status = 'pending'
@@ -1140,6 +1165,7 @@ def approve_payment(payment_id: int, admin_name: str, quotas: Dict[str, int]) ->
         add_ats = int(quotas.get("ats_quota", 0))
         add_cl = int(quotas.get("cl_quota", 0))
         add_li = int(quotas.get("linkedin_quota", 0))
+        add_jobs = int(quotas.get("jobs_quota", 0))
         total_egp = float(pay_dict.get("total_egp") or 0.0)
 
         cur.execute(
@@ -1151,13 +1177,14 @@ def approve_payment(payment_id: int, admin_name: str, quotas: Dict[str, int]) ->
                 cv_quota = COALESCE(cv_quota, 0) + ?,
                 ats_quota = COALESCE(ats_quota, 0) + ?,
                 cl_quota = COALESCE(cl_quota, 0) + ?,
-                linkedin_quota = COALESCE(linkedin_quota, 0) + ?
+                linkedin_quota = COALESCE(linkedin_quota, 0) + ?,
+                jobs_quota = COALESCE(jobs_quota, 0) + ?
                 WHERE id = ?"""),
-            (today_str, expiry_str, total_egp, add_cv, add_ats, add_cl, add_li, uid)
+            (today_str, expiry_str, total_egp, add_cv, add_ats, add_cl, add_li, add_jobs, uid)
         )
         cur.execute(
             _q("INSERT INTO activity_logs (user_id, action_type, title, details, created_at) VALUES (?, ?, ?, ?, ?)"),
-            (uid, "subscription_renewed", f"اعتماد السداد وتفعيل الخدمة: {pay_dict['item_title']}", f"مرجع #{pay_dict['order_ref']} • الرصيد المضاف: CV+{add_cv}, ATS+{add_ats}, CL+{add_cl}, LI+{add_li}", now_str)
+            (uid, "subscription_renewed", f"اعتماد السداد وتفعيل الخدمة: {pay_dict['item_title']}", f"مرجع #{pay_dict['order_ref']} • الرصيد المضاف: CV+{add_cv}, ATS+{add_ats}, CL+{add_cl}, LI+{add_li}, Jobs+{add_jobs}", now_str)
         )
         conn.commit()
         cur.execute(_q("SELECT * FROM users WHERE id = ?"), (uid,))
