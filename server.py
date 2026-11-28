@@ -27,7 +27,7 @@ load_dotenv()
 from cv_agent.pipeline import CVAgentPipeline
 from cv_agent.survey import SURVEY_SCHEMA, GOLDEN_SURVEY_DATA, detect_cv_gaps, merge_gap_answers
 
-app = FastAPI(title="CVStudio AI Engine", version="3.0.0")
+app = FastAPI(title="HirePath AI™ Engine", version="4.0.0")
 
 # Strict CORS configuration
 _raw_origins = os.environ.get("ALLOWED_ORIGINS", "*").strip()
@@ -1546,7 +1546,8 @@ def api_find_jobs(
 if __name__ == "__main__":
     import uvicorn
     print("\n========================================================")
-    print("   CVStudio AI™ - Enterprise ATS Resume Platform v4.0")
+    print("   HirePath AI™ - Enterprise ATS & Career Platform v4.0")
+    print("   Developed & Owned by Dr. Eng. Mahmoud Mohamed Mahmoud Al-Barram")
     print("   Localhost Web Server running at: http://localhost:8000")
     print("========================================================\n")
     uvicorn.run("server:app", host="127.0.0.1", port=8000, reload=True)
