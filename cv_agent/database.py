@@ -215,6 +215,7 @@ def init_db():
         ("users", "cv_quota", "INTEGER DEFAULT 0"),
         ("users", "ats_quota", "INTEGER DEFAULT 0"),
         ("users", "cl_quota", "INTEGER DEFAULT 0"),
+        ("users", "cv_preview_count", "INTEGER DEFAULT 0"),
         ("payments", "receipt_image", "TEXT DEFAULT ''"),
         ("payments", "reviewed_by", "TEXT DEFAULT ''"),
         ("payments", "reviewed_at", "TEXT DEFAULT ''"),
@@ -742,6 +743,35 @@ def update_subscriber(user_id: int, data: Dict[str, Any]) -> Optional[Dict[str, 
     return updated
 
 
+def consume_cv_preview(user_id: int, max_previews: int = 3) -> Dict[str, Any]:
+    """Check and increment the CV pre-generation preview counter (max 3 per CV session for clients)."""
+    conn = get_conn()
+    cur = conn.cursor()
+    cur.execute(_q("SELECT role_id, COALESCE(cv_preview_count, 0) AS cnt FROM users WHERE id = ?"), (user_id,))
+    r = cur.fetchone()
+    if not r:
+        conn.close()
+        return {"allowed": False, "preview_count": 0, "max_previews": max_previews, "remaining": 0}
+
+    role_id = _row_val(r, "role_id")
+    current_cnt = int(_row_val(r, "cnt") or 0)
+
+    if role_id != "admin" and current_cnt >= max_previews:
+        conn.close()
+        return {"allowed": False, "preview_count": current_cnt, "max_previews": max_previews, "remaining": 0}
+
+    new_cnt = current_cnt + 1
+    cur.execute(_q("UPDATE users SET cv_preview_count = ? WHERE id = ?"), (new_cnt, user_id))
+    conn.commit()
+    conn.close()
+    return {
+        "allowed": True,
+        "preview_count": new_cnt,
+        "max_previews": max_previews,
+        "remaining": max(0, max_previews - new_cnt) if role_id != "admin" else max_previews,
+    }
+
+
 def renew_subscriber_plan(user_id: int, days: int = 30, amount_paid: float = 565.0, plan_name: Optional[str] = None) -> Optional[Dict[str, Any]]:
     conn = get_conn()
     cur = conn.cursor()
@@ -893,11 +923,12 @@ def consume_user_quota(user_id: int, service_type: str, action_title: str = "", 
         return None
 
     role_id = _row_val(r, "role_id")
+    reset_preview = ", cv_preview_count = 0" if service_type == "cv" else ""
     if role_id == "admin":
-        cur.execute(_q(f"UPDATE users SET {stat_col} = COALESCE({stat_col}, 0) + 1 WHERE id = ?"), (user_id,))
+        cur.execute(_q(f"UPDATE users SET {stat_col} = COALESCE({stat_col}, 0) + 1{reset_preview} WHERE id = ?"), (user_id,))
     else:
         cur.execute(
-            _q(f"UPDATE users SET {quota_col} = CASE WHEN COALESCE({quota_col}, 0) > 0 THEN {quota_col} - 1 ELSE 0 END, {stat_col} = COALESCE({stat_col}, 0) + 1 WHERE id = ?"),
+            _q(f"UPDATE users SET {quota_col} = CASE WHEN COALESCE({quota_col}, 0) > 0 THEN {quota_col} - 1 ELSE 0 END, {stat_col} = COALESCE({stat_col}, 0) + 1{reset_preview} WHERE id = ?"),
             (user_id,)
         )
 
@@ -913,6 +944,35 @@ def consume_user_quota(user_id: int, service_type: str, action_title: str = "", 
     updated = _resolve_user_dict(cur.fetchone(), conn)
     conn.close()
     return updated
+
+
+def consume_cv_preview(user_id: int, max_previews: int = 3) -> Dict[str, Any]:
+    """Check and increment the CV pre-generation preview counter (max 3 per CV session for clients)."""
+    conn = get_conn()
+    cur = conn.cursor()
+    cur.execute(_q("SELECT role_id, COALESCE(cv_preview_count, 0) AS cnt FROM users WHERE id = ?"), (user_id,))
+    r = cur.fetchone()
+    if not r:
+        conn.close()
+        return {"allowed": False, "preview_count": 0, "max_previews": max_previews, "remaining": 0}
+
+    role_id = _row_val(r, "role_id")
+    current_cnt = int(_row_val(r, "cnt") or 0)
+
+    if role_id != "admin" and current_cnt >= max_previews:
+        conn.close()
+        return {"allowed": False, "preview_count": current_cnt, "max_previews": max_previews, "remaining": 0}
+
+    new_cnt = current_cnt + 1
+    cur.execute(_q("UPDATE users SET cv_preview_count = ? WHERE id = ?"), (new_cnt, user_id))
+    conn.commit()
+    conn.close()
+    return {
+        "allowed": True,
+        "preview_count": new_cnt,
+        "max_previews": max_previews,
+        "remaining": max(0, max_previews - new_cnt) if role_id != "admin" else max_previews,
+    }
 
 
 def submit_payment_for_review(

@@ -760,11 +760,17 @@
               </div>
             </div>
 
-            <!-- SUBMIT BUTTON -->
-            <button type="submit" id="btn-submit-survey" class="w-full py-4 px-4 rounded-xl font-bold text-sm bg-gradient-to-r from-blue-600 via-indigo-600 to-blue-500 hover:from-blue-500 hover:to-indigo-500 transition flex items-center justify-center gap-2 shadow-xl shadow-blue-600/30 text-white">
-              <i data-lucide="cpu" class="w-5 h-5"></i>
-              <span id="t-btn-submit-survey">إنشاء السيرة الذاتية (ملفات وورد وبي دي إف)</span>
-            </button>
+            <!-- PREVIEW & SUBMIT BUTTONS -->
+            <div class="flex flex-col sm:flex-row gap-3">
+              <button type="button" id="btn-preview-survey" onclick="previewSurveyCV()" class="sm:w-1/2 py-4 px-4 rounded-xl font-bold text-sm bg-slate-800 hover:bg-slate-700 border border-amber-500/40 text-amber-300 transition flex items-center justify-center gap-2 shadow-lg">
+                <i data-lucide="eye" class="w-5 h-5 text-amber-400"></i>
+                <span id="t-btn-preview-survey">معاينة السيرة قبل الإنشاء (متبقي 3/3)</span>
+              </button>
+              <button type="submit" id="btn-submit-survey" class="sm:w-1/2 py-4 px-4 rounded-xl font-bold text-sm bg-gradient-to-r from-blue-600 via-indigo-600 to-blue-500 hover:from-blue-500 hover:to-indigo-500 transition flex items-center justify-center gap-2 shadow-xl shadow-blue-600/30 text-white">
+                <i data-lucide="cpu" class="w-5 h-5"></i>
+                <span id="t-btn-submit-survey">إنشاء السيرة الذاتية (ملفات وورد وبي دي إف)</span>
+              </button>
+            </div>
           </form>
         </div>
 
@@ -888,7 +894,12 @@
               <!-- Rendered via JS -->
             </div>
 
-            <div class="pt-4 border-t border-slate-800 flex flex-col sm:flex-row gap-3">
+            <div class="pt-4 border-t border-slate-800 flex flex-col sm:flex-row gap-3 flex-wrap">
+              <button type="button" id="btn-preview-gaps" onclick="previewGapFillCV()" class="py-3.5 px-4 rounded-xl font-bold text-xs bg-slate-800 hover:bg-slate-700 text-amber-300 border border-amber-500/40 flex items-center justify-center gap-2 shadow-lg transition">
+                <i data-lucide="eye" class="w-4 h-4 text-amber-400"></i>
+                <span id="t-btn-preview-gaps">معاينة قبل الإنشاء (3/3)</span>
+              </button>
+
               <button type="submit" id="btn-save-gaps" class="flex-1 py-3.5 px-4 rounded-xl font-bold text-sm bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white flex items-center justify-center gap-2 shadow-lg shadow-emerald-600/25 transition">
                 <i data-lucide="check-circle" class="w-4 h-4"></i>
                 <span id="t-btn-save-gaps">استكمال البيانات وإنشاء النسخ الأربعة (وورد وبي دي إف)</span>
@@ -2100,6 +2111,43 @@
   </div>
 
   <!-- ============================================================ -->
+  <!-- PRE-GENERATION CV PREVIEW MODAL (MAX 3 PREVIEWS)             -->
+  <!-- ============================================================ -->
+  <div id="cv-preview-modal" onclick="if(event.target===this) closeCvPreviewModal()" class="fixed inset-0 bg-black/85 backdrop-blur-md z-50 hidden flex items-center justify-center p-2 sm:p-5 overflow-hidden">
+    <div class="glass-card w-full max-w-5xl h-[92vh] flex flex-col rounded-3xl border border-amber-500/30 shadow-2xl overflow-hidden bg-slate-950">
+      <!-- Sticky Header -->
+      <div class="px-5 py-3.5 bg-slate-900/95 border-b border-slate-800 flex flex-wrap items-center justify-between gap-3 shrink-0">
+        <div class="flex items-center gap-3">
+          <div class="w-9 h-9 rounded-xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-amber-400">
+            <i data-lucide="eye" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h3 class="text-sm font-black text-white" data-ar="معاينة السيرة الذاتية قبل الإنشاء النهائي" data-en="Pre-Generation CV Preview">معاينة السيرة الذاتية قبل الإنشاء النهائي</h3>
+            <p class="text-[11px] text-slate-400" id="cv-preview-counter-badge">المعاينة 1 من 3 المتاحة — يمكنك تعديل البيانات والعودة للمعاينة</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-2 flex-wrap">
+          <button type="button" onclick="editDataAfterPreview()" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs font-bold text-amber-300 flex items-center gap-1.5 transition">
+            <i data-lucide="edit-3" class="w-3.5 h-3.5"></i>
+            <span data-ar="تعديل البيانات والعودة" data-en="Edit Data & Return">تعديل البيانات والعودة</span>
+          </button>
+          <button type="button" onclick="confirmGenerateAfterPreview()" class="px-4 py-2 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white text-xs font-black flex items-center gap-1.5 shadow-lg shadow-emerald-600/25 transition">
+            <i data-lucide="check-circle" class="w-3.5 h-3.5"></i>
+            <span data-ar="اعتماد وإنشاء النسخ النهائية" data-en="Approve & Generate Final Files">اعتماد وإنشاء النسخ النهائية</span>
+          </button>
+          <button type="button" onclick="closeCvPreviewModal()" aria-label="Close" class="p-2 rounded-xl bg-slate-800 hover:bg-red-500/20 hover:text-red-300 border border-slate-700 text-slate-400 transition">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+      </div>
+      <!-- Preview Iframe -->
+      <div class="flex-1 bg-slate-900 p-2 sm:p-4 overflow-hidden">
+        <iframe id="cv-preview-iframe" title="CV Preview" class="w-full h-full bg-white rounded-xl border border-slate-700 shadow-inner"></iframe>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================================================ -->
   <!-- SUBSCRIBER DETAILED DOSSIER MODAL (INDIVIDUAL PROFILE)       -->
   <!-- ============================================================ -->
   <div id="subscriber-detail-modal" class="fixed inset-0 bg-black/80 backdrop-blur-md z-50 hidden flex items-center justify-center p-3 sm:p-5 overflow-y-auto">
@@ -2998,6 +3046,9 @@
         badgeEl.textContent = roleLabel;
       }
       applyUserPermissions(user);
+      if (typeof updatePreviewButtonsCounter === 'function') {
+        updatePreviewButtonsCounter(Number(user.cv_preview_count || 0), 3, user.role_id === 'admin');
+      }
     }
 
     async function handleLoginSubmit(e) {
@@ -4074,6 +4125,157 @@
         }
       });
     }
+    let currentPreviewMode = 'survey';
+    let currentPreviewCount = 0;
+    const MAX_CV_PREVIEWS = 3;
+
+    function updatePreviewButtonsCounter(usedCount, maxCount = 3, isAdmin = false) {
+      currentPreviewCount = usedCount || 0;
+      const remaining = Math.max(0, maxCount - currentPreviewCount);
+      const exhausted = !isAdmin && remaining <= 0;
+
+      const sLbl = document.getElementById('t-btn-preview-survey');
+      const gLbl = document.getElementById('t-btn-preview-gaps');
+      const sBtn = document.getElementById('btn-preview-survey');
+      const gBtn = document.getElementById('btn-preview-gaps');
+
+      const txtAr = exhausted
+        ? `تم استنفاد المعاينات (${maxCount}/${maxCount})`
+        : (isAdmin ? 'معاينة السيرة قبل الإنشاء (مفتوح للمدير)' : `معاينة السيرة قبل الإنشاء (متبقي ${remaining}/${maxCount})`);
+      const txtEn = exhausted
+        ? `Previews Exhausted (${maxCount}/${maxCount})`
+        : (isAdmin ? 'Preview Before Generate (Admin)' : `Preview Before Generate (${remaining}/${maxCount} left)`);
+
+      if (sLbl) sLbl.textContent = currentUiLang === 'ar' ? txtAr : txtEn;
+      if (gLbl) gLbl.textContent = currentUiLang === 'ar' ? (exhausted ? `استُنفدت المعاينات (${maxCount}/${maxCount})` : `معاينة (${remaining}/${maxCount})`) : txtEn;
+
+      [sBtn, gBtn].forEach(b => {
+        if (!b) return;
+        b.disabled = exhausted;
+        b.classList.toggle('opacity-50', exhausted);
+        b.classList.toggle('cursor-not-allowed', exhausted);
+      });
+    }
+
+    function openCvPreviewModal(html, usedCount, maxCount, mode) {
+      currentPreviewMode = mode || 'survey';
+      const isAdmin = currentUserSession?.user?.role_id === 'admin';
+      updatePreviewButtonsCounter(usedCount, maxCount || 3, isAdmin);
+
+      const badge = document.getElementById('cv-preview-counter-badge');
+      const remaining = Math.max(0, (maxCount || 3) - usedCount);
+      if (badge) {
+        badge.textContent = currentUiLang === 'ar'
+          ? (isAdmin
+              ? `معاينة رقم ${usedCount} — يمكنك تعديل البيانات والعودة أو اعتماد الإنشاء النهائي`
+              : `المعاينة ${usedCount} من ${maxCount} (المتبقي: ${remaining}) — يمكنك تعديل البيانات ثم إعادة المعاينة أو الإنشاء النهائي`)
+          : `Preview ${usedCount} of ${maxCount} (${remaining} remaining) — Edit data or approve final generation`;
+      }
+
+      const iframe = document.getElementById('cv-preview-iframe');
+      if (iframe) iframe.srcdoc = html;
+      const modal = document.getElementById('cv-preview-modal');
+      if (modal) modal.classList.remove('hidden');
+      lucide.createIcons();
+    }
+
+    function closeCvPreviewModal() {
+      const modal = document.getElementById('cv-preview-modal');
+      if (modal) modal.classList.add('hidden');
+    }
+
+    function editDataAfterPreview() {
+      closeCvPreviewModal();
+      showToast(
+        currentUiLang === 'ar'
+          ? '✏️ يمكنك تعديل البيانات الآن ثم إعادة المعاينة أو إنشاء النسخ النهائية'
+          : '✏️ Edit your data now, then preview again or generate final files',
+        'info'
+      );
+      if (currentPreviewMode === 'gap_fill') {
+        document.getElementById('gap-fill-panel')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      } else {
+        document.getElementById('survey-form')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    }
+
+    function confirmGenerateAfterPreview() {
+      closeCvPreviewModal();
+      if (currentPreviewMode === 'gap_fill') {
+        document.getElementById('btn-save-gaps')?.click();
+      } else {
+        document.getElementById('btn-submit-survey')?.click();
+      }
+    }
+
+    async function previewSurveyCV() {
+      const surveyData = serializeSurveyForm();
+      if (!surveyData.full_name || !surveyData.full_name.trim()) {
+        showToast(currentUiLang === 'ar' ? '⚠️ يرجى إدخال الاسم الكامل أولاً للمعاينة' : '⚠️ Please enter full name first to preview', 'error');
+        return;
+      }
+      const languages = document.querySelector('input[name="survey_lang_select"]:checked')?.value || 'both';
+      const provider = localStorage.getItem('cvstudio_provider') || 'gemini';
+      const model = localStorage.getItem('cvstudio_model') || 'gemini-3.5-flash';
+      const apiKey = localStorage.getItem('cvstudio_apikey') || '';
+
+      const restore = setBtn('btn-preview-survey', currentUiLang === 'ar' ? 'جاري تجهيز المعاينة...' : 'Preparing preview...');
+      try {
+        const res = await fetch('/api/preview-cv', {
+          method: 'POST',
+          headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
+          body: JSON.stringify({
+            mode: 'survey',
+            survey_data: surveyData,
+            languages: languages,
+            provider: provider,
+            model: model,
+            api_key: apiKey
+          })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || 'Preview failed');
+        openCvPreviewModal(data.preview_html, data.preview_count, data.max_previews, 'survey');
+      } catch (err) {
+        showToast(err.message || (currentUiLang === 'ar' ? 'تعذر إنشاء المعاينة' : 'Preview failed'), 'error');
+      } finally {
+        restore();
+      }
+    }
+
+    async function previewGapFillCV() {
+      if (!currentJobId) return;
+      const form = document.getElementById('gap-fill-form');
+      const formData = new FormData(form);
+      const gapAnswers = {};
+      formData.forEach((val, key) => {
+        if (val && val.trim()) gapAnswers[key] = val.trim();
+      });
+      const languages = document.querySelector('input[name="upload_lang_select"]:checked')?.value || 'both';
+
+      const restore = setBtn('btn-preview-gaps', currentUiLang === 'ar' ? 'جاري تجهيز المعاينة...' : 'Preparing preview...');
+      try {
+        const res = await fetch('/api/preview-cv', {
+          method: 'POST',
+          headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
+          body: JSON.stringify({
+            mode: 'gap_fill',
+            job_id: currentJobId,
+            gap_answers: gapAnswers,
+            languages: languages,
+            api_key: localStorage.getItem('cvstudio_apikey') || ''
+          })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || 'Preview failed');
+        openCvPreviewModal(data.preview_html, data.preview_count, data.max_previews, 'gap_fill');
+      } catch (err) {
+        showToast(err.message || (currentUiLang === 'ar' ? 'تعذر إنشاء المعاينة' : 'Preview failed'), 'error');
+      } finally {
+        restore();
+      }
+    }
+
     async function handleSurveySubmit(e) {
       e.preventDefault();
       const surveyData = serializeSurveyForm();
@@ -4105,6 +4307,10 @@
         }
 
         const data = await res.json();
+        if (data.user && currentUserSession) {
+          currentUserSession.user = data.user;
+          updateUserProfileUI(data.user);
+        }
         finishPipelineAnimation(data.results);
       } catch (err) {
         showErrorAlert(err);
@@ -4346,6 +4552,10 @@
         }
 
         const data = await res.json();
+        if (data.user && currentUserSession) {
+          currentUserSession.user = data.user;
+          updateUserProfileUI(data.user);
+        }
         document.getElementById('gap-fill-panel').classList.add('hidden');
         finishPipelineAnimation(data.results);
       } catch (err) {
@@ -4383,6 +4593,10 @@
         }
 
         const data = await res.json();
+        if (data.user && currentUserSession) {
+          currentUserSession.user = data.user;
+          updateUserProfileUI(data.user);
+        }
         document.getElementById('gap-fill-panel').classList.add('hidden');
         finishPipelineAnimation(data.results);
       } catch (err) {
@@ -4554,6 +4768,10 @@
       try {
         const res = await fetch('/api/demo', { method: 'POST', headers: getAuthHeaders() });
         const data = await res.json();
+        if (data.user && currentUserSession) {
+          currentUserSession.user = data.user;
+          updateUserProfileUI(data.user);
+        }
         finishPipelineAnimation(data.results);
       } catch (e) {
         showErrorAlert(e);

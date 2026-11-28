@@ -90,6 +90,39 @@ class CVAgentPipeline:
         raw_text = survey_to_prompt_text(survey_data)
         return self._generate_from_raw_text(raw_text, output_dir, base_name, languages, generate_previews)
 
+    def preview_cv(
+        self,
+        survey_data: Optional[Dict[str, Any]] = None,
+        base_cv_data_dict: Optional[Dict[str, Any]] = None,
+        gap_answers: Optional[Dict[str, Any]] = None,
+        languages: str = "both",
+    ) -> Dict[str, Any]:
+        """
+        Generate an HTML preview of the CV without building PDF/DOCX or consuming final quota.
+        """
+        preview_lang = "ar" if str(languages).lower() == "ar" else "en"
+        lang_label = "Arabic" if preview_lang == "ar" else "English"
+
+        if survey_data is not None:
+            raw_text = survey_to_prompt_text(survey_data)
+            active_cv = self.agent.analyze_and_structure(raw_text, language=lang_label)
+        elif base_cv_data_dict is not None:
+            initial_cv = CVData.model_validate(base_cv_data_dict)
+            merged_cv = merge_gap_answers(initial_cv, gap_answers or {})
+            if preview_lang == "ar":
+                active_cv = self.agent.analyze_and_structure(merged_cv.model_dump_json(), language="Arabic")
+            else:
+                active_cv = merged_cv
+        else:
+            raise ValueError("Either survey_data or base_cv_data_dict is required for preview.")
+
+        html_content = self.renderer.render(active_cv, language=preview_lang, layout="2page")
+        return {
+            "preview_html": html_content,
+            "cv_data": active_cv.model_dump(),
+            "language": preview_lang,
+        }
+
     def finalize_with_gaps(
         self,
         base_cv_data_dict: Dict[str, Any],

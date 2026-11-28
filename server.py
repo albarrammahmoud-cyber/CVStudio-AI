@@ -780,6 +780,80 @@ def fill_gaps_and_generate(
         raise HTTPException(status_code=500, detail=str(e))
 
 
+@app.post("/api/preview-cv")
+def preview_cv_before_generate(
+    request: Request,
+    payload: Dict[str, Any] = Body(...),
+    _user: Dict[str, Any] = Depends(_require_user),
+):
+    """
+    Generate an interactive HTML CV preview before final PDF/DOCX generation.
+    Limited to 3 previews per CV creation cycle (does not consume final cv_quota).
+    """
+    _check_rate_limit(request, "ai", max_req=25, window_sec=60)
+    _require_service_quota(_user, "cv")
+
+    mode = payload.get("mode", "survey")
+    languages = payload.get("languages", "both")
+    provider = payload.get("provider", "gemini")
+    model = payload.get("model")
+    api_key = payload.get("api_key")
+
+    survey_data = None
+    base_cv_data_dict = None
+    gap_answers = None
+
+    if mode == "gap_fill":
+        job_id = payload.get("job_id")
+        if not job_id:
+            raise HTTPException(status_code=400, detail="job_id is required.")
+        job_id = _validate_job_id(job_id)
+        cache_path = os.path.join(CACHE_DIR, f"{job_id}.json")
+        if not os.path.exists(cache_path):
+            raise HTTPException(status_code=404, detail="انتهت صلاحية جلسة الملف. يرجى رفع الملف مجدداً.")
+        with open(cache_path, "r", encoding="utf-8") as f:
+            job_data = json.load(f)
+        base_cv_data_dict = job_data["cv_data"]
+        gap_answers = payload.get("gap_answers", {})
+        provider = job_data.get("provider", provider)
+        model = job_data.get("model", model)
+        api_key = api_key or job_data.get("api_key")
+    else:
+        survey_data = payload.get("survey_data", {})
+        if not survey_data.get("full_name"):
+            raise HTTPException(status_code=400, detail="يرجى إدخال الاسم الكامل أولاً للمعاينة.")
+
+    preview_status = db.consume_cv_preview(_user["id"], max_previews=3)
+    if not preview_status.get("allowed"):
+        raise HTTPException(
+            status_code=429,
+            detail="تم استنفاد الحد الأقصى للمعاينة (3 مرات). يمكنك تعديل البيانات ثم الضغط على إنشاء النسخ النهائية."
+        )
+
+    pipeline = CVAgentPipeline(
+        provider=provider,
+        api_key=resolve_api_key(api_key),
+        model=model,
+    )
+    try:
+        res = pipeline.preview_cv(
+            survey_data=survey_data,
+            base_cv_data_dict=base_cv_data_dict,
+            gap_answers=gap_answers,
+            languages=languages,
+        )
+        return {
+            "success": True,
+            "preview_html": res["preview_html"],
+            "language": res["language"],
+            "preview_count": preview_status["preview_count"],
+            "max_previews": preview_status["max_previews"],
+            "remaining_previews": preview_status["remaining"],
+        }
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
 @app.post("/api/survey-submit")
 def submit_survey(
     request: Request,
