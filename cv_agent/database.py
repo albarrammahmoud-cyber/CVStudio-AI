@@ -337,15 +337,12 @@ def _purge_legacy_demo_data_on_conn(conn: Any) -> int:
         cur.execute(_q(f"DELETE FROM users WHERE id IN ({id_ph})"), tuple(demo_ids))
         deleted_count = len(demo_ids)
 
-    # Reset admin's initial seeded dummy stats if they still match exact seed values
+    # Reset admin's initial seeded dummy stats if still carrying legacy seed values
     cur.execute(
         _q("""UPDATE users
               SET total_paid = 0.0, cvs_generated = 0, ats_audits = 0, cover_letters_generated = 0
               WHERE username = 'admin'
-                AND total_paid = 11700.0
-                AND cvs_generated = 48
-                AND ats_audits = 62
-                AND cover_letters_generated = 29""")
+                AND total_paid >= 11700.0""")
     )
     # Also remove the legacy seeded admin login log if present
     cur.execute(
@@ -520,16 +517,19 @@ def get_subscribers_overview(search: str = "", plan_filter: str = "all", status_
     conn = get_conn()
     cur = conn.cursor()
 
-    cur.execute("SELECT COUNT(*) FROM users")
+    # Exclude platform administrator(s) from subscriber/client CRM counts & revenue KPIs
+    client_filter = "role_id != 'admin' AND LOWER(username) != 'admin'"
+
+    cur.execute(f"SELECT COUNT(*) FROM users WHERE {client_filter}")
     total_users = _row_val(cur.fetchone(), 0)
-    cur.execute("SELECT COUNT(*) FROM users WHERE subscription_status = 'active'")
+    cur.execute(f"SELECT COUNT(*) FROM users WHERE {client_filter} AND subscription_status = 'active'")
     active_subs = _row_val(cur.fetchone(), 0)
-    cur.execute("SELECT COUNT(*) FROM users WHERE subscription_status IN ('expired', 'suspended')")
+    cur.execute(f"SELECT COUNT(*) FROM users WHERE {client_filter} AND subscription_status IN ('expired', 'suspended')")
     inactive_subs = _row_val(cur.fetchone(), 0)
-    cur.execute("SELECT COALESCE(SUM(total_paid), 0) AS total_rev, COALESCE(SUM(cvs_generated), 0) AS total_cvs, COALESCE(SUM(ats_audits), 0) AS total_ats, COALESCE(SUM(cover_letters_generated), 0) AS total_cl FROM users")
+    cur.execute(f"SELECT COALESCE(SUM(total_paid), 0) AS total_rev, COALESCE(SUM(cvs_generated), 0) AS total_cvs, COALESCE(SUM(ats_audits), 0) AS total_ats, COALESCE(SUM(cover_letters_generated), 0) AS total_cl FROM users WHERE {client_filter}")
     sums = cur.fetchone()
 
-    query = "SELECT * FROM users WHERE 1=1"
+    query = f"SELECT * FROM users WHERE {client_filter}"
     params: List[Any] = []
     if search:
         like = f"%{search.strip()}%"
