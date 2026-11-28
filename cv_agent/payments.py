@@ -45,7 +45,14 @@ PRICING_CATALOG: Dict[str, Dict[str, Any]] = {
         "title_en": "All-in-One Job Application Pack",
         "amount_egp": 125.0,
         "type": "micro",
-        "quotas": {"cv_quota": 1, "ats_quota": 1, "cl_quota": 1},
+        "quotas": {"cv_quota": 1, "ats_quota": 1, "cl_quota": 1, "linkedin_quota": 0},
+    },
+    "vip_bundle": {
+        "title_ar": "باقة التقديم المهني الشاملة VIP (CV + ATS + خطاب + LinkedIn)",
+        "title_en": "Executive Career VIP Pack (CV + ATS + Cover Letter + LinkedIn)",
+        "amount_egp": 200.0,
+        "type": "micro",
+        "quotas": {"cv_quota": 1, "ats_quota": 1, "cl_quota": 1, "linkedin_quota": 1},
     },
     "sub_starter": {
         "title_ar": "اشتراك الباقة التمهيدية Starter",
