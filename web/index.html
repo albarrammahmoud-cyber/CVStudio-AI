@@ -439,6 +439,15 @@
             </span>
             <span class="text-[9px] px-1.5 py-0.5 rounded bg-indigo-500/20 text-indigo-300 font-mono">PDF</span>
           </button>
+
+          <button onclick="switchPage('page-linkedin')" id="nav-page-linkedin" data-perm="create_cv"
+            class="sidebar-nav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-semibold transition text-slate-400 hover:text-white hover:bg-slate-800/70 border border-transparent">
+            <span class="flex items-center gap-2.5">
+              <i data-lucide="linkedin" class="w-4 h-4 text-sky-400"></i>
+              <span data-ar="محسّن ملف LinkedIn الشامل" data-en="LinkedIn Profile Optimizer">محسّن ملف LinkedIn الشامل</span>
+            </span>
+            <span class="text-[9px] px-1.5 py-0.5 rounded bg-sky-500/20 text-sky-300 font-mono">SEO</span>
+          </button>
         </div>
 
         <!-- Group 2: Administration & Subscribers CRM -->
@@ -1571,6 +1580,164 @@
     </div> <!-- END #page-cover-letter -->
 
     <!-- ============================================================ -->
+    <!-- PAGE 3B: LINKEDIN PROFILE OPTIMIZER & RECRUITER SEO ENGINE   -->
+    <!-- ============================================================ -->
+    <div id="page-linkedin" class="app-page hidden max-w-7xl mx-auto space-y-6">
+      <div class="text-center max-w-3xl mx-auto space-y-2.5">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-sky-500/10 border border-sky-500/30 text-sky-300 text-xs font-bold">
+          <i data-lucide="linkedin" class="w-3.5 h-3.5"></i>
+          <span data-ar="خبير تحسين LinkedIn والظهور لمسؤولي التوظيف (Recruiter SEO)" data-en="20-Year LinkedIn Profile & Recruiter SEO Engine">خبير تحسين LinkedIn والظهور لمسؤولي التوظيف (Recruiter SEO)</span>
+        </div>
+        <h2 class="text-2xl sm:text-3xl font-black text-white" data-ar="أداة تحسين ملف LinkedIn الشاملة" data-en="Complete LinkedIn Profile Optimizer">أداة تحسين ملف LinkedIn الشاملة</h2>
+        <p class="text-xs sm:text-sm text-slate-400" data-ar="ارفع ملف LinkedIn PDF (عبر زر Save to PDF) أو الصق بياناتك للحصول على فحص شامل وتوليد Headline و About و Skills ورسائل التوظيف ومنشورات احترافية" data-en="Upload your LinkedIn PDF (Save to PDF) or paste your profile text to get a full audit, SEO Headlines, About, Skills, Outreach Messages & Starter Posts.">ارفع ملف LinkedIn PDF (عبر زر Save to PDF) أو الصق بياناتك للحصول على فحص شامل وتوليد Headline و About و Skills ورسائل التوظيف ومنشورات احترافية</p>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <!-- Input Panel -->
+        <div class="lg:col-span-5 glass-card rounded-2xl p-6 border border-sky-500/20 space-y-4">
+          <h3 class="text-sm font-bold text-white flex items-center gap-2 border-b border-slate-800 pb-3">
+            <i data-lucide="upload-cloud" class="w-4 h-4 text-sky-400"></i>
+            <span data-ar="بيانات حساب LinkedIn والوظيفة المستهدفة" data-en="LinkedIn Profile & Target Role">بيانات حساب LinkedIn والوظيفة المستهدفة</span>
+          </h3>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-300 mb-1.5" data-ar="1. رفع ملف LinkedIn PDF (اختياري — من قائمة More ← Save to PDF)" data-en="1. Upload LinkedIn PDF (Optional — More → Save to PDF)">1. رفع ملف LinkedIn PDF (اختياري — من قائمة More ← Save to PDF)</label>
+            <label class="flex flex-col items-center justify-center gap-2 p-4 rounded-xl bg-slate-900/90 border-2 border-dashed border-slate-700 hover:border-sky-400 cursor-pointer transition">
+              <input type="file" id="li-pdf-input" accept=".pdf,.doc,.docx,.txt" class="hidden" onchange="handleLinkedInFileSelect(this)">
+              <i data-lucide="file-up" class="w-6 h-6 text-sky-400"></i>
+              <span id="li-file-label" class="text-[11px] text-slate-400 text-center">انقر لاختيار ملف LinkedIn PDF أو Word</span>
+            </label>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-300 mb-1.5" data-ar="2. أو الصق نبذة وخبرات ملفك الحالي" data-en="2. Or Paste Your Current Profile / Career Summary">2. أو الصق نبذة وخبرات ملفك الحالي</label>
+            <textarea id="li-profile-text" rows="5" placeholder="مثال: المسمى الحالي، سنوات الخبرة، أهم الإنجازات، المهارات، والشهادات..." class="w-full bg-slate-900 border border-slate-700 rounded-xl p-3 text-xs text-white focus:outline-none focus:border-sky-500"></textarea>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-300 mb-1" data-ar="المسمى الوظيفي المستهدف" data-en="Target Role">المسمى الوظيفي المستهدف</label>
+              <input type="text" id="li-target-role" placeholder="مثال: Senior IT Project Manager" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-sky-500">
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-300 mb-1" data-ar="القطاع / السوق المستهدف" data-en="Target Industry / Market">القطاع / السوق المستهدف</label>
+              <input type="text" id="li-target-industry" placeholder="مثال: Telecom / FinTech (مصر والخليج)" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-sky-500">
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-300 mb-1" data-ar="لغة المخرجات" data-en="Output Language">لغة المخرجات</label>
+            <select id="li-lang-select" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-sky-500">
+              <option value="both" selected>ثنائي اللغة (إنجليزي احترافي + عربي)</option>
+              <option value="en">الإنجليزية فقط (موصى به عالمياً)</option>
+              <option value="ar">العربية مع مصطلحات السوق الإنجليزية</option>
+            </select>
+          </div>
+
+          <button type="button" id="btn-run-linkedin" onclick="runLinkedInOptimizer()"
+            class="w-full py-3.5 px-4 rounded-xl bg-gradient-to-r from-sky-600 via-blue-600 to-indigo-600 hover:from-sky-500 hover:to-indigo-500 text-white text-xs font-black shadow-lg shadow-sky-600/25 flex items-center justify-center gap-2 transition">
+            <i data-lucide="sparkles" class="w-4 h-4"></i>
+            <span data-ar="فحص وتحسين ملف LinkedIn الآن" data-en="Audit & Optimize LinkedIn Profile">فحص وتحسين ملف LinkedIn الآن</span>
+          </button>
+        </div>
+
+        <!-- Results Panel -->
+        <div class="lg:col-span-7 space-y-5">
+          <div id="li-empty-state" class="glass-card rounded-2xl p-10 text-center flex flex-col items-center justify-center min-h-[420px] border border-slate-800/60">
+            <div class="w-16 h-16 rounded-2xl bg-sky-500/10 border border-sky-500/20 flex items-center justify-center mb-4">
+              <i data-lucide="linkedin" class="w-8 h-8 text-sky-400/60"></i>
+            </div>
+            <h3 class="text-sm font-bold text-slate-200 mb-1.5" data-ar="جاهز لتحويل حساب LinkedIn إلى مغناطيس لفرص العمل" data-en="Ready to Optimize Your LinkedIn Profile">جاهز لتحويل حساب LinkedIn إلى مغناطيس لفرص العمل</h3>
+            <p class="text-xs text-slate-400 max-w-md leading-relaxed" data-ar="ستحصل على تقييم فوري من 100% + 4 صيغ Headline + قسم About جاهز للنسخ + 25 كلمة مفتاحية للمهارات + 3 رسائل تواصل مع مسؤولي التوظيف + منشورات احترافية." data-en="Get a 0-100 profile score, 4 SEO Headlines, bilingual About sections, 25 Recruiter SEO Skills, 3 Outreach Templates & Starter Posts.">ستحصل على تقييم فوري من 100% + 4 صيغ Headline + قسم About جاهز للنسخ + 25 كلمة مفتاحية للمهارات + 3 رسائل تواصل مع مسؤولي التوظيف + منشورات احترافية.</p>
+          </div>
+
+          <div id="li-results-container" class="hidden space-y-5">
+            <!-- Score & Summary Card -->
+            <div class="glass-card rounded-2xl p-5 border border-sky-500/30 space-y-4">
+              <div class="flex flex-wrap items-center justify-between gap-4">
+                <div class="flex items-center gap-4">
+                  <div class="w-20 h-20 rounded-2xl bg-gradient-to-br from-sky-500/20 to-indigo-500/20 border-2 border-sky-400/50 flex flex-col items-center justify-center">
+                    <span id="li-score-val" class="text-2xl font-black text-sky-300">0%</span>
+                    <span id="li-grade-val" class="text-[10px] font-bold text-emerald-400">—</span>
+                  </div>
+                  <div class="space-y-1 max-w-md">
+                    <h4 class="text-sm font-black text-white">تقييم قوة ملف LinkedIn وخوارزمية التوظيف</h4>
+                    <p id="li-summary-ar" class="text-xs text-slate-300 leading-relaxed"></p>
+                  </div>
+                </div>
+              </div>
+              <div id="li-section-scores" class="grid grid-cols-2 sm:grid-cols-5 gap-2 text-center text-[11px]"></div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-slate-800 text-xs">
+                <div class="bg-emerald-950/20 border border-emerald-500/20 rounded-xl p-3 space-y-1">
+                  <div class="font-bold text-emerald-300">✅ نقاط القوة</div>
+                  <ul id="li-strengths-list" class="list-disc list-inside text-slate-300 space-y-1 text-[11px]"></ul>
+                </div>
+                <div class="bg-amber-950/20 border border-amber-500/20 rounded-xl p-3 space-y-1">
+                  <div class="font-bold text-amber-300">⚠️ ثغرات تحتاج تحسين</div>
+                  <ul id="li-gaps-list" class="list-disc list-inside text-slate-300 space-y-1 text-[11px]"></ul>
+                </div>
+              </div>
+            </div>
+
+            <!-- Headlines -->
+            <div class="glass-card rounded-2xl p-5 border border-slate-800 space-y-3">
+              <h4 class="text-sm font-bold text-sky-300 flex items-center gap-2"><i data-lucide="award" class="w-4 h-4"></i> 4 صيغ احترافية للعنوان المهني (Headline ≤ 220 حرف)</h4>
+              <div id="li-headlines-list" class="space-y-2.5"></div>
+            </div>
+
+            <!-- About Section (EN & AR) -->
+            <div class="glass-card rounded-2xl p-5 border border-slate-800 space-y-4">
+              <h4 class="text-sm font-bold text-indigo-300 flex items-center gap-2"><i data-lucide="file-text" class="w-4 h-4"></i> قسم «نبذة عني» الجاهز للنسخ (About Section)</h4>
+              <div class="space-y-3">
+                <div class="bg-slate-900/90 border border-slate-700 rounded-xl p-3.5 space-y-2">
+                  <div class="flex items-center justify-between">
+                    <span class="text-xs font-bold text-white">English Executive About</span>
+                    <button type="button" onclick="copyLiElement('li-about-en')" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-sky-600 text-[10px] text-slate-200 font-bold transition">📋 نسخ</button>
+                  </div>
+                  <p id="li-about-en" class="text-xs text-slate-300 whitespace-pre-line leading-relaxed" dir="ltr"></p>
+                </div>
+                <div class="bg-slate-900/90 border border-slate-700 rounded-xl p-3.5 space-y-2">
+                  <div class="flex items-center justify-between">
+                    <span class="text-xs font-bold text-white">النسخة العربية الاحترافية</span>
+                    <button type="button" onclick="copyLiElement('li-about-ar')" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-sky-600 text-[10px] text-slate-200 font-bold transition">📋 نسخ</button>
+                  </div>
+                  <p id="li-about-ar" class="text-xs text-slate-300 whitespace-pre-line leading-relaxed"></p>
+                </div>
+              </div>
+            </div>
+
+            <!-- Skills SEO -->
+            <div class="glass-card rounded-2xl p-5 border border-slate-800 space-y-3">
+              <div class="flex items-center justify-between">
+                <h4 class="text-sm font-bold text-emerald-300 flex items-center gap-2"><i data-lucide="tags" class="w-4 h-4"></i> أفضل 25 مهارة وكلمة مفتاحية لـ LinkedIn SEO</h4>
+                <button type="button" onclick="copyLiAllSkills()" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-emerald-600 text-[10px] text-slate-200 font-bold transition">📋 نسخ الكل</button>
+              </div>
+              <div id="li-skills-list" class="flex flex-wrap gap-1.5"></div>
+            </div>
+
+            <!-- Experience Upgrades -->
+            <div class="glass-card rounded-2xl p-5 border border-slate-800 space-y-3">
+              <h4 class="text-sm font-bold text-amber-300 flex items-center gap-2"><i data-lucide="trending-up" class="w-4 h-4"></i> ترقية صياغة الخبرات (Impact Bullets)</h4>
+              <div id="li-exp-list" class="space-y-2.5"></div>
+            </div>
+
+            <!-- Outreach Messages -->
+            <div class="glass-card rounded-2xl p-5 border border-slate-800 space-y-3">
+              <h4 class="text-sm font-bold text-purple-300 flex items-center gap-2"><i data-lucide="send" class="w-4 h-4"></i> قوالب رسائل التوظيف والتواصل الجاهزة</h4>
+              <div id="li-outreach-list" class="space-y-2.5"></div>
+            </div>
+
+            <!-- Starter Posts -->
+            <div class="glass-card rounded-2xl p-5 border border-slate-800 space-y-3">
+              <h4 class="text-sm font-bold text-cyan-300 flex items-center gap-2"><i data-lucide="megaphone" class="w-4 h-4"></i> منشورات جاهزة لتنشيط الحساب وجذب مسؤولي التوظيف</h4>
+              <div id="li-posts-list" class="space-y-2.5"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div> <!-- END #page-linkedin -->
+
+    <!-- ============================================================ -->
     <!-- PAGE 4: SUBSCRIBERS CRM & DETAILED ANALYTICS DASHBOARD       -->
     <!-- ============================================================ -->
     <div id="page-subscribers" class="app-page hidden max-w-7xl mx-auto space-y-6">
@@ -1834,7 +2001,7 @@
 
       <!-- TAB 1: Micro-Transactions (Pay-As-You-Go) -->
       <div id="pricing-tab-micro" class="space-y-4">
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           <!-- Card 1: AI Professional ATS Resume -->
           <div class="bg-slate-900/80 rounded-2xl p-5 border border-slate-800 hover:border-amber-500/50 transition flex flex-col justify-between group">
             <div class="space-y-3">
@@ -1897,6 +2064,28 @@
               <button onclick="selectPricingItem('cover_letter', 'خطاب تقديم تنفيذي مخصص', 'Executive Tailored Cover Letter', 35)"
                 class="w-full py-2 rounded-xl bg-violet-500/10 hover:bg-violet-500 hover:text-white border border-violet-500/30 text-violet-300 text-xs font-bold transition">
                 <span id="t-micro-btn-order-3">طلب الخدمة</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Card 3B: LinkedIn Optimizer (Competitive Egypt Pricing) -->
+          <div class="bg-slate-900/80 rounded-2xl p-5 border border-sky-500/30 hover:border-sky-400 transition flex flex-col justify-between group">
+            <div class="space-y-3">
+              <div class="w-9 h-9 rounded-xl bg-sky-500/10 border border-sky-500/20 flex items-center justify-center text-sky-400">
+                <i data-lucide="linkedin" class="w-4 h-4"></i>
+              </div>
+              <h4 class="text-sm font-bold text-white" data-ar="تحسين ملف LinkedIn الشامل" data-en="Full LinkedIn Profile Optimization">تحسين ملف LinkedIn الشامل</h4>
+              <p class="text-[11px] text-slate-400 leading-relaxed" data-ar="فحص PDF الحساب + 4 عناوين SEO + صياغة About + 25 مهارة + 3 رسائل توظيف + منشورات" data-en="PDF Audit + 4 SEO Headlines + Bilingual About + 25 Skills + 3 Outreach DMs + Posts">فحص PDF الحساب + 4 عناوين SEO + صياغة About + 25 مهارة + 3 رسائل توظيف + منشورات</p>
+            </div>
+            <div class="mt-4 pt-3 border-t border-slate-800/80">
+              <div class="flex items-baseline gap-1 mb-3">
+                <span class="text-xl font-black text-sky-300">65</span>
+                <span class="text-xs text-slate-400" data-ar="ج.م / طلب" data-en="EGP / order">ج.م / طلب</span>
+                <span class="text-[10px] text-slate-500 ms-auto">~$2.20</span>
+              </div>
+              <button onclick="selectPricingItem('linkedin', 'تحسين ملف LinkedIn الشامل (SEO + Headline + About + رسائل)', 'Full LinkedIn Profile Optimization & Audit', 65)"
+                class="w-full py-2 rounded-xl bg-sky-500/10 hover:bg-sky-500 hover:text-white border border-sky-500/30 text-sky-300 text-xs font-bold transition">
+                <span data-ar="طلب الخدمة" data-en="Order Service">طلب الخدمة</span>
               </button>
             </div>
           </div>
@@ -2270,10 +2459,11 @@
             <span class="px-2 py-0.5 rounded-lg bg-slate-900 border border-slate-700 text-blue-300">CV: <strong id="det-quota-cv">0</strong></span>
             <span class="px-2 py-0.5 rounded-lg bg-slate-900 border border-slate-700 text-purple-300">ATS: <strong id="det-quota-ats">0</strong></span>
             <span class="px-2 py-0.5 rounded-lg bg-slate-900 border border-slate-700 text-emerald-300">CL: <strong id="det-quota-cl">0</strong></span>
+            <span class="px-2 py-0.5 rounded-lg bg-slate-900 border border-slate-700 text-sky-300">LI: <strong id="det-quota-li">0</strong></span>
           </div>
         </div>
         <input type="text" id="det-grant-notes" placeholder="ملاحظة اختيارية (مثلاً: منحة مجانية / تجربة عميل)" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-1.5 text-xs text-white focus:outline-none focus:border-amber-500">
-        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[11px]">
+        <div class="grid grid-cols-2 sm:grid-cols-5 gap-2 text-[11px]">
           <button type="button" onclick="grantFreeTaskToSubscriber('cv')" class="px-3 py-2 rounded-xl bg-blue-600/20 hover:bg-blue-600/35 border border-blue-500/40 text-blue-200 font-bold transition flex items-center justify-center gap-1.5">
             <span>📄 +1 سيرة ذاتية مجانية</span>
           </button>
@@ -2282,6 +2472,9 @@
           </button>
           <button type="button" onclick="grantFreeTaskToSubscriber('cover_letter')" class="px-3 py-2 rounded-xl bg-emerald-600/20 hover:bg-emerald-600/35 border border-emerald-500/40 text-emerald-200 font-bold transition flex items-center justify-center gap-1.5">
             <span>✉️ +1 خطاب تقديم مجاني</span>
+          </button>
+          <button type="button" onclick="grantFreeTaskToSubscriber('linkedin')" class="px-3 py-2 rounded-xl bg-sky-600/20 hover:bg-sky-600/35 border border-sky-500/40 text-sky-200 font-bold transition flex items-center justify-center gap-1.5">
+            <span>🔗 +1 تحسين LinkedIn مجاني</span>
           </button>
           <button type="button" onclick="grantFreeTaskToSubscriber('bundle')" class="px-3 py-2 rounded-xl bg-amber-500/20 hover:bg-amber-500/35 border border-amber-500/40 text-amber-200 font-bold transition flex items-center justify-center gap-1.5">
             <span>🎁 +1 حزمة كاملة مجانية</span>
@@ -5601,6 +5794,188 @@
     }
 
     // ============================================================
+    // LINKEDIN PROFILE OPTIMIZER CONTROLLER
+    // ============================================================
+    let selectedLinkedInFile = null;
+    let lastLinkedInReport = null;
+
+    function handleLinkedInFileSelect(input) {
+      const file = input.files?.[0];
+      selectedLinkedInFile = file || null;
+      const lbl = document.getElementById('li-file-label');
+      if (lbl) {
+        lbl.textContent = file ? `✅ ${file.name}` : 'انقر لاختيار ملف LinkedIn PDF أو Word';
+      }
+    }
+
+    function copyLiText(txt) {
+      if (!txt) return;
+      navigator.clipboard.writeText(txt).then(() => {
+        showToast(currentUiLang === 'ar' ? '📋 تم النسخ للحافظة بنجاح' : '📋 Copied to clipboard', 'success');
+      });
+    }
+
+    function copyLiElement(elId) {
+      const el = document.getElementById(elId);
+      if (el) copyLiText(el.textContent);
+    }
+
+    function copyLiAllSkills() {
+      const skills = lastLinkedInReport?.skills_seo || [];
+      if (skills.length) copyLiText(skills.join(', '));
+    }
+
+    async function runLinkedInOptimizer() {
+      const profileText = document.getElementById('li-profile-text')?.value?.trim() || '';
+      const targetRole = document.getElementById('li-target-role')?.value?.trim() || '';
+      const targetIndustry = document.getElementById('li-target-industry')?.value?.trim() || '';
+      const language = document.getElementById('li-lang-select')?.value || 'both';
+
+      if (!selectedLinkedInFile && !profileText) {
+        showToast(currentUiLang === 'ar' ? '⚠️ يرجى رفع ملف LinkedIn PDF أو لصق نبذة/خبرات حسابك' : '⚠️ Upload LinkedIn PDF or paste profile text first', 'error');
+        return;
+      }
+
+      const restore = setBtn('btn-run-linkedin', currentUiLang === 'ar' ? 'جاري التحليل والتحسين...' : 'Optimizing...');
+      try {
+        const fd = new FormData();
+        fd.append('profile_text', profileText);
+        fd.append('target_role', targetRole);
+        fd.append('target_industry', targetIndustry);
+        fd.append('language', language);
+        fd.append('model', localStorage.getItem('cvstudio_model') || 'gemini-3.5-flash');
+        fd.append('api_key', localStorage.getItem('cvstudio_apikey') || '');
+        if (selectedLinkedInFile) fd.append('file', selectedLinkedInFile);
+
+        const res = await fetch('/api/linkedin-optimize', {
+          method: 'POST',
+          headers: getAuthHeaders(),
+          body: fd
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || 'LinkedIn optimization failed');
+
+        if (data.user && currentUserSession) {
+          currentUserSession.user = data.user;
+          updateUserProfileUI(data.user);
+        }
+        renderLinkedInReport(data.report);
+        showToast(currentUiLang === 'ar' ? '✅ تم تحليل وتحسين ملف LinkedIn بنجاح!' : '✅ LinkedIn profile optimized!', 'success');
+      } catch (err) {
+        showToast(err.message || (currentUiLang === 'ar' ? 'تعذر إتمام التحليل' : 'Optimization failed'), 'error');
+      } finally {
+        restore();
+      }
+    }
+
+    function renderLinkedInReport(r) {
+      if (!r) return;
+      lastLinkedInReport = r;
+      document.getElementById('li-empty-state')?.classList.add('hidden');
+      const box = document.getElementById('li-results-container');
+      if (box) box.classList.remove('hidden');
+
+      setTxt('li-score-val', `${Number(r.profile_score || 0)}%`);
+      setTxt('li-grade-val', `Grade: ${r.grade || 'A'}`);
+      setTxt('li-summary-ar', r.summary_ar || r.summary_en || '');
+
+      const secEl = document.getElementById('li-section-scores');
+      if (secEl) {
+        const s = r.section_scores || {};
+        const items = [
+          ['Headline', s.headline || 0],
+          ['About', s.about || 0],
+          ['Experience', s.experience || 0],
+          ['Skills', s.skills || 0],
+          ['SEO', s.keywords_seo || 0],
+        ];
+        secEl.innerHTML = items.map(([k, v]) => `
+          <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-2">
+            <div class="text-slate-400 text-[10px]">${k}</div>
+            <div class="text-sky-300 font-black text-sm">${Number(v)}%</div>
+          </div>
+        `).join('');
+      }
+
+      const strEl = document.getElementById('li-strengths-list');
+      if (strEl) strEl.innerHTML = (r.strengths || []).map(x => `<li>${escapeHtml(x)}</li>`).join('');
+      const gapEl = document.getElementById('li-gaps-list');
+      if (gapEl) gapEl.innerHTML = (r.critical_gaps || []).map(x => `<li>${escapeHtml(x)}</li>`).join('');
+
+      const hlEl = document.getElementById('li-headlines-list');
+      if (hlEl) {
+        hlEl.innerHTML = (r.headlines || []).map((h, i) => `
+          <div class="bg-slate-900/90 border border-slate-700 rounded-xl p-3 space-y-1.5">
+            <div class="flex items-center justify-between text-[11px]">
+              <span class="text-sky-300 font-bold">${escapeHtml(h.angle || ('Option ' + (i + 1)))} (${Number(h.char_count || String(h.text || '').length)}/220)</span>
+              <button type="button" onclick="copyLiText(${JSON.stringify(String(h.text || '')).replace(/"/g, '&quot;')})" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-sky-600 text-slate-200 font-bold">📋 نسخ</button>
+            </div>
+            <div class="text-xs text-white font-semibold" dir="auto">${escapeHtml(h.text || '')}</div>
+          </div>
+        `).join('');
+      }
+
+      setTxt('li-about-en', r.about_en || '');
+      setTxt('li-about-ar', r.about_ar || '');
+
+      const skEl = document.getElementById('li-skills-list');
+      if (skEl) {
+        skEl.innerHTML = (r.skills_seo || []).map(sk => `
+          <span onclick="copyLiText(${JSON.stringify(String(sk)).replace(/"/g, '&quot;')})" title="انقر للنسخ" class="cursor-pointer px-2.5 py-1 rounded-lg bg-emerald-500/10 hover:bg-emerald-500/25 border border-emerald-500/30 text-emerald-200 text-[11px] font-semibold">${escapeHtml(sk)}</span>
+        `).join('');
+      }
+
+      const expEl = document.getElementById('li-exp-list');
+      if (expEl) {
+        expEl.innerHTML = (r.experience_upgrades || []).map(ex => `
+          <div class="bg-slate-900/90 border border-slate-700 rounded-xl p-3 space-y-1.5 text-xs">
+            <div class="font-bold text-amber-300">${escapeHtml(ex.role || '')}</div>
+            ${ex.before ? `<div class="text-[11px] text-red-300/80 line-through">${escapeHtml(ex.before)}</div>` : ''}
+            <div class="flex items-start justify-between gap-2">
+              <div class="text-slate-200 leading-relaxed" dir="auto">${escapeHtml(ex.after || '')}</div>
+              <button type="button" onclick="copyLiText(${JSON.stringify(String(ex.after || '')).replace(/"/g, '&quot;')})" class="shrink-0 px-2 py-1 rounded bg-slate-800 hover:bg-amber-600 text-[10px] text-white font-bold">📋</button>
+            </div>
+          </div>
+        `).join('');
+      }
+
+      const outEl = document.getElementById('li-outreach-list');
+      if (outEl) {
+        const om = r.outreach_messages || {};
+        const msgs = [
+          ['طلب إضافة (Connection Note ≤ 300 حرف)', om.connection_note],
+          ['رسالة لمسؤول التوظيف (Recruiter DM)', om.recruiter_dm],
+          ['رسالة لمدير القسم (Hiring Manager DM)', om.hiring_manager_dm],
+        ].filter(([, v]) => v);
+        outEl.innerHTML = msgs.map(([lbl, body]) => `
+          <div class="bg-slate-900/90 border border-slate-700 rounded-xl p-3 space-y-1.5 text-xs">
+            <div class="flex items-center justify-between">
+              <span class="font-bold text-purple-300">${lbl}</span>
+              <button type="button" onclick="copyLiText(${JSON.stringify(String(body)).replace(/"/g, '&quot;')})" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-purple-600 text-[10px] text-white font-bold">📋 نسخ</button>
+            </div>
+            <div class="text-slate-300 whitespace-pre-line leading-relaxed" dir="auto">${escapeHtml(body)}</div>
+          </div>
+        `).join('');
+      }
+
+      const pEl = document.getElementById('li-posts-list');
+      if (pEl) {
+        pEl.innerHTML = (r.starter_posts || []).map(p => `
+          <div class="bg-slate-900/90 border border-slate-700 rounded-xl p-3 space-y-1.5 text-xs">
+            <div class="flex items-center justify-between">
+              <span class="font-bold text-cyan-300">${escapeHtml(p.topic || 'LinkedIn Post')}</span>
+              <button type="button" onclick="copyLiText(${JSON.stringify(String(p.content || '')).replace(/"/g, '&quot;')})" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-cyan-600 text-[10px] text-white font-bold">📋 نسخ</button>
+            </div>
+            <div class="text-slate-300 whitespace-pre-line leading-relaxed" dir="auto">${escapeHtml(p.content || '')}</div>
+          </div>
+        `).join('');
+      }
+
+      box?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      lucide.createIcons();
+    }
+
+    // ============================================================
     // PRICING & MICRO-TRANSACTIONS MODAL CONTROLLER
     // ============================================================
     let currentSelectedPricingItem = null;
@@ -6240,6 +6615,7 @@
         setTxt('det-quota-cv', String(s.cv_quota || 0));
         setTxt('det-quota-ats', String(s.ats_quota || 0));
         setTxt('det-quota-cl', String(s.cl_quota || 0));
+        setTxt('det-quota-li', String(s.linkedin_quota || 0));
         lucide.createIcons();
       } catch (err) {
         showErrorAlert(err);

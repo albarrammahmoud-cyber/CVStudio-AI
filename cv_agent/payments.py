@@ -31,7 +31,14 @@ PRICING_CATALOG: Dict[str, Dict[str, Any]] = {
         "title_en": "Executive Tailored Cover Letter",
         "amount_egp": 35.0,
         "type": "micro",
-        "quotas": {"cv_quota": 0, "ats_quota": 0, "cl_quota": 1},
+        "quotas": {"cv_quota": 0, "ats_quota": 0, "cl_quota": 1, "linkedin_quota": 0},
+    },
+    "linkedin": {
+        "title_ar": "تحسين ملف LinkedIn الشامل (SEO + Headline + About + رسائل)",
+        "title_en": "Full LinkedIn Profile Optimization & Audit",
+        "amount_egp": 65.0,
+        "type": "micro",
+        "quotas": {"cv_quota": 0, "ats_quota": 0, "cl_quota": 0, "linkedin_quota": 1},
     },
     "bundle": {
         "title_ar": "الحزمة الكاملة للتقديم الوظيفي",

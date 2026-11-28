@@ -147,6 +147,7 @@ def _require_service_quota(user: Dict[str, Any], service_type: str) -> None:
         "cv": ("cv_quota", "إنشاء السيرة الذاتية"),
         "ats": ("ats_quota", "فحص ATS العميق"),
         "cover_letter": ("cl_quota", "خطاب التقديم التنفيذي"),
+        "linkedin": ("linkedin_quota", "تحسين ملف LinkedIn الشامل"),
     }
     q_key, label_ar = quota_map.get(service_type, ("cv_quota", "الخدمة"))
     if int(user.get(q_key) or 0) < 1:
@@ -1346,6 +1347,84 @@ def api_generate_cover_letter(
     }
     db.save_user_output(_user["id"], "cover_letter", f"خطاب تقديم — {company_name}", target_role, cl_resp)
     return cl_resp
+
+
+@app.post("/api/linkedin-optimize")
+async def api_linkedin_optimize(
+    request: Request,
+    profile_text: str = Form(""),
+    target_role: str = Form(""),
+    target_industry: str = Form(""),
+    language: str = Form("both"),
+    api_key: str = Form(""),
+    model: str = Form("gemini-3.5-flash"),
+    file: Optional[UploadFile] = File(None),
+    _user: Dict[str, Any] = Depends(_require_user),
+):
+    """
+    20-Year LinkedIn Strategist & Recruiter SEO Engine:
+    Accepts LinkedIn PDF ('Save to PDF') and/or pasted profile text, returns full optimization blueprint.
+    """
+    _check_rate_limit(request, "ai", max_req=25, window_sec=60)
+    _require_service_quota(_user, "linkedin")
+
+    from cv_agent.linkedin_optimizer import LinkedInOptimizer
+
+    optimizer = LinkedInOptimizer(
+        api_key=resolve_api_key(api_key),
+        model=model or "gemini-3.5-flash",
+    )
+
+    combined_text = (profile_text or "").strip()
+    temp_path = None
+    if file and file.filename:
+        temp_path = _safe_save_upload(file, UPLOAD_DIR, prefix="li_")
+        try:
+            extracted = optimizer.extract_text_from_file(temp_path)
+            if extracted and extracted.strip():
+                combined_text = (extracted.strip() + "\n\n" + combined_text).strip()
+        finally:
+            if temp_path and os.path.exists(temp_path):
+                try:
+                    os.remove(temp_path)
+                except Exception:
+                    pass
+
+    if not combined_text:
+        raise HTTPException(
+            status_code=400,
+            detail="يرجى رفع ملف LinkedIn PDF أو لصق نبذة/خبرات حسابك أولاً."
+        )
+
+    try:
+        report = optimizer.optimize_profile(
+            profile_text=combined_text,
+            target_role=target_role,
+            target_industry=target_industry,
+            language=language,
+        )
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+    updated_user = db.consume_user_quota(
+        _user["id"],
+        "linkedin",
+        "تحسين ملف LinkedIn الشامل",
+        f"الوظيفة المستهدفة: {target_role or 'عام'} (النتيجة: {report.get('profile_score', 0)}%)",
+    )
+    resp = {
+        "status": "success",
+        "report": report,
+        "user": updated_user,
+    }
+    db.save_user_output(
+        _user["id"],
+        "linkedin",
+        f"تحسين LinkedIn — {target_role or 'ملف مهني'}",
+        f"النتيجة: {report.get('profile_score', 0)}%",
+        resp,
+    )
+    return resp
 
 
 if __name__ == "__main__":
