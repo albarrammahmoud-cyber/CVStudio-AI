@@ -1787,13 +1787,13 @@
       <div class="text-center max-w-xl mx-auto space-y-2">
         <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/10 border border-amber-500/30 text-amber-400 text-xs font-bold">
           <i data-lucide="gem" class="w-3.5 h-3.5"></i>
-          <span id="t-pricing-badge">التسعير المرن والاشتراكات المؤسسية</span>
+          <span id="t-pricing-badge">التسعير الفوري بالقطعة</span>
         </div>
         <h3 id="t-pricing-title" class="text-xl sm:text-2xl font-black text-white">اختر النموذج الأنسب لأهدافك المهنية</h3>
-        <p id="t-pricing-subtitle" class="text-xs text-slate-400">خدمات فورية بالقطعة (Pay-As-You-Go) بدون أي التزام دوري، أو باقات شهرية غير محدودة للباحثين والشركات</p>
+        <p id="t-pricing-subtitle" class="text-xs text-slate-400">خدمات فورية بالقطعة (Pay-As-You-Go) بدون أي التزام دوري</p>
       </div>
 
-      <!-- Segmented Toggle Tabs -->
+      <!-- Segmented Toggle Tabs (Monthly Subscriptions hidden currently) -->
       <div class="flex items-center justify-center">
         <div class="inline-flex p-1 bg-slate-900 border border-slate-800 rounded-2xl">
           <button type="button" onclick="switchPricingTab('micro')" id="tab-btn-pricing-micro"
@@ -1802,7 +1802,7 @@
             <span id="t-tab-micro-lbl">خدمات فردية بالقطعة (Micro-transactions)</span>
           </button>
           <button type="button" onclick="switchPricingTab('subs')" id="tab-btn-pricing-subs"
-            class="px-5 py-2 rounded-xl text-xs font-bold transition flex items-center gap-2 text-slate-400 hover:text-white">
+            class="hidden px-5 py-2 rounded-xl text-xs font-bold transition flex items-center gap-2 text-slate-400 hover:text-white">
             <i data-lucide="calendar" class="w-4 h-4"></i>
             <span id="t-tab-subs-lbl">باقات الاشتراك الشهري (Monthly Subscriptions)</span>
           </button>
@@ -1812,14 +1812,14 @@
       <!-- TAB 1: Micro-Transactions (Pay-As-You-Go) -->
       <div id="pricing-tab-micro" class="space-y-4">
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          <!-- Card 1: Job Tailor -->
+          <!-- Card 1: AI Professional ATS Resume -->
           <div class="bg-slate-900/80 rounded-2xl p-5 border border-slate-800 hover:border-amber-500/50 transition flex flex-col justify-between group">
             <div class="space-y-3">
               <div class="w-9 h-9 rounded-xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-amber-400">
                 <i data-lucide="target" class="w-4 h-4"></i>
               </div>
-              <h4 class="text-sm font-bold text-white" id="t-micro-1-title">تخصيص سيرة ذاتية لوظيفة محددة</h4>
-              <p class="text-[11px] text-slate-400 leading-relaxed" id="t-micro-1-desc">سد الثغرات وتضمين الكلمات المفتاحية ومطابقة 100% مع متطلبات الوظيفة المعلنة</p>
+              <h4 class="text-sm font-bold text-white" id="t-micro-1-title">إنشاء سيرة ذاتية احترافية بالذكاء الاصطناعي</h4>
+              <p class="text-[11px] text-slate-400 leading-relaxed" id="t-micro-1-desc">متوافقة مع نظام الـ ATS المعتمد في كبرى الشركات المصرية والعالمية</p>
             </div>
             <div class="mt-4 pt-3 border-t border-slate-800/80">
               <div class="flex items-baseline gap-1 mb-3">
@@ -1827,7 +1827,7 @@
                 <span class="text-xs text-slate-400" data-ar="ج.م / طلب" data-en="EGP / order">ج.م / طلب</span>
                 <span class="text-[10px] text-slate-500 ms-auto">~$2.80</span>
               </div>
-              <button onclick="selectPricingItem('tailor', 'تخصيص سيرة ذاتية لوظيفة محددة', 'Single Job CV Tailor', 85)"
+              <button onclick="selectPricingItem('tailor', 'إنشاء سيرة ذاتية احترافية بالذكاء الاصطناعي', 'AI Professional ATS Resume Creation', 85)"
                 class="w-full py-2 rounded-xl bg-amber-500/10 hover:bg-amber-500 hover:text-slate-950 border border-amber-500/30 text-amber-300 text-xs font-bold transition">
                 <span id="t-micro-btn-order-1">طلب الخدمة</span>
               </button>
@@ -2551,13 +2551,13 @@
         clBtnDownloadPdf: 'تحميل PDF (A4)',
         clEmptyTitle: 'جاهز لصياغة خطاب التقديم',
         clEmptySub: 'أدخل اسم الشركة والمسمى الوظيفي ثم انقر على "توليد خطاب التقديم" لإنشاء خطاب تنفيذي احترافي جاهز للتحميل والطباعة فوراً بصيغة PDF.',
-        pricingBadge: 'التسعير المرن والاشتراكات المؤسسية',
+        pricingBadge: 'التسعير الفوري بالقطعة',
         pricingTitle: 'اختر النموذج الأنسب لأهدافك المهنية',
-        pricingSubtitle: 'خدمات فورية بالقطعة (Pay-As-You-Go) بدون أي التزام دوري، أو باقات شهرية غير محدودة للباحثين والشركات',
+        pricingSubtitle: 'خدمات فورية بالقطعة (Pay-As-You-Go) بدون أي التزام دوري',
         tabMicroLbl: 'خدمات فردية بالقطعة (Micro-transactions)',
         tabSubsLbl: 'باقات الاشتراك الشهري (Monthly Subscriptions)',
-        micro1Title: 'تخصيص سيرة ذاتية لوظيفة محددة',
-        micro1Desc: 'سد الثغرات وتضمين الكلمات المفتاحية ومطابقة 100% مع متطلبات الوظيفة المعلنة',
+        micro1Title: 'إنشاء سيرة ذاتية احترافية بالذكاء الاصطناعي',
+        micro1Desc: 'متوافقة مع نظام الـ ATS المعتمد في كبرى الشركات المصرية والعالمية',
         micro2Title: 'فحص ATS عميق + تقرير شامل',
         micro2Desc: 'تدقيق شامل لـ 4 محاور وخريطة تحسين للوصول إلى 100% مع تصدير تقرير PDF',
         micro3Title: 'خطاب تقديم تنفيذي مخصص',
@@ -2803,13 +2803,13 @@
         clBtnDownloadPdf: 'Download PDF (A4)',
         clEmptyTitle: 'Ready to Generate Your Cover Letter',
         clEmptySub: 'Provide target company and role, then click "Generate Cover Letter with AI" to produce an executive letter ready for export.',
-        pricingBadge: 'Flexible Pricing & Enterprise Subscriptions',
+        pricingBadge: 'Instant Pay-As-You-Go Pricing',
         pricingTitle: 'Choose the Ideal Model for Your Career Goals',
-        pricingSubtitle: 'Pay-As-You-Go micro-transactions with zero recurring commitment, or unlimited monthly plans for active job seekers & teams.',
+        pricingSubtitle: 'Pay-As-You-Go micro-transactions with zero recurring commitment.',
         tabMicroLbl: 'Pay-As-You-Go (Micro-Transactions)',
         tabSubsLbl: 'Monthly Subscription Plans',
-        micro1Title: 'Single Job CV Tailor',
-        micro1Desc: 'Bridge skill gaps, integrate missing keywords, and match 100% of job requirements.',
+        micro1Title: 'AI Professional ATS Resume Creation',
+        micro1Desc: 'Compliant with enterprise ATS systems used by top Egyptian and global companies.',
         micro2Title: 'Deep ATS Audit + Full PDF Report',
         micro2Desc: 'Comprehensive 4-pillar audit with 100% improvement roadmap and executive PDF report.',
         micro3Title: 'Executive Tailored Cover Letter',
@@ -5371,22 +5371,14 @@
     }
 
     function switchPricingTab(tab) {
+      // Monthly subscriptions are currently hidden; always show micro-transactions
       const tabMicro = document.getElementById('pricing-tab-micro');
       const tabSubs = document.getElementById('pricing-tab-subs');
       const btnMicro = document.getElementById('tab-btn-pricing-micro');
-      const btnSubs = document.getElementById('tab-btn-pricing-subs');
 
-      if (tab === 'micro') {
-        tabMicro?.classList.remove('hidden');
-        tabSubs?.classList.add('hidden');
-        if (btnMicro) btnMicro.className = 'px-5 py-2 rounded-xl text-xs font-black transition flex items-center gap-2 bg-gradient-to-r from-amber-500 to-orange-500 text-white shadow-md';
-        if (btnSubs) btnSubs.className = 'px-5 py-2 rounded-xl text-xs font-bold transition flex items-center gap-2 text-slate-400 hover:text-white';
-      } else {
-        tabMicro?.classList.add('hidden');
-        tabSubs?.classList.remove('hidden');
-        if (btnSubs) btnSubs.className = 'px-5 py-2 rounded-xl text-xs font-black transition flex items-center gap-2 bg-gradient-to-r from-indigo-600 to-violet-600 text-white shadow-md';
-        if (btnMicro) btnMicro.className = 'px-5 py-2 rounded-xl text-xs font-bold transition flex items-center gap-2 text-slate-400 hover:text-white';
-      }
+      tabMicro?.classList.remove('hidden');
+      tabSubs?.classList.add('hidden');
+      if (btnMicro) btnMicro.className = 'px-5 py-2 rounded-xl text-xs font-black transition flex items-center gap-2 bg-gradient-to-r from-amber-500 to-orange-500 text-white shadow-md';
       lucide.createIcons();
     }
 
