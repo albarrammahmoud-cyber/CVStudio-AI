@@ -454,6 +454,28 @@ def revoke_session_token(token: str):
     conn.close()
 
 
+def change_user_password(user_id: int, current_password: str, new_password: str) -> bool:
+    """Verify user's current password and update to a new PBKDF2-HMAC-SHA256 hash."""
+    conn = get_conn()
+    cur = conn.cursor()
+    cur.execute(_q("SELECT password_hash FROM users WHERE id = ?"), (user_id,))
+    row = cur.fetchone()
+    if not row or not verify_password(current_password, row["password_hash"]):
+        conn.close()
+        return False
+
+    new_hash = hash_password(new_password)
+    now_str = datetime.utcnow().strftime("%Y-%m-%d %H:%M")
+    cur.execute(_q("UPDATE users SET password_hash = ? WHERE id = ?"), (new_hash, user_id))
+    cur.execute(
+        _q("INSERT INTO activity_logs (user_id, action_type, title, details, created_at) VALUES (?, ?, ?, ?, ?)"),
+        (user_id, "security", "تغيير كلمة المرور", "تم تحديث كلمة المرور بنجاح من داخل المنصة", now_str)
+    )
+    conn.commit()
+    conn.close()
+    return True
+
+
 def get_all_roles() -> List[Dict[str, Any]]:
     conn = get_conn()
     cur = conn.cursor()

@@ -395,6 +395,10 @@
                 </div>
               </div>
             </div>
+            <button onclick="openChangePasswordModal()" id="btn-change-password" class="px-2.5 py-1.5 rounded-xl bg-slate-800/80 hover:bg-indigo-500/20 text-slate-300 hover:text-indigo-300 border border-slate-700/80 hover:border-indigo-500/40 transition text-xs flex items-center gap-1.5" title="تغيير كلمة المرور">
+              <i data-lucide="key-round" class="w-3.5 h-3.5"></i>
+              <span class="hidden sm:inline" data-ar="كلمة المرور" data-en="Password">كلمة المرور</span>
+            </button>
             <button onclick="handleLogout()" id="btn-logout" class="px-2.5 py-1.5 rounded-xl bg-slate-800/80 hover:bg-rose-500/20 text-slate-400 hover:text-rose-400 border border-slate-700/80 hover:border-rose-500/30 transition text-xs flex items-center gap-1.5" title="تسجيل الخروج">
               <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
               <span id="t-btn-logout" class="hidden sm:inline">تسجيل الخروج</span>
@@ -2291,6 +2295,45 @@
     </div>
   </div>
 
+  <!-- CHANGE PASSWORD MODAL -->
+  <div id="change-password-modal" class="fixed inset-0 bg-black/80 backdrop-blur-md z-[65] hidden flex items-center justify-center p-4">
+    <div class="glass-card w-full max-w-md rounded-3xl p-6 sm:p-7 border border-indigo-500/30 shadow-2xl relative space-y-5">
+      <button onclick="closeChangePasswordModal()" class="absolute top-4 end-4 p-2 rounded-xl bg-slate-800/80 hover:bg-slate-700 text-slate-400 hover:text-white transition">
+        <i data-lucide="x" class="w-4 h-4"></i>
+      </button>
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-2xl bg-indigo-500/20 border border-indigo-500/40 flex items-center justify-center text-indigo-300">
+          <i data-lucide="key-round" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <h3 class="text-base font-black text-white" data-ar="تغيير كلمة المرور" data-en="Change Password">تغيير كلمة المرور</h3>
+          <p class="text-xs text-slate-400" data-ar="تحديث كلمة مرور حسابك الحالي بشكل آمن" data-en="Securely update your current account password">تحديث كلمة مرور حسابك الحالي بشكل آمن</p>
+        </div>
+      </div>
+
+      <div id="cp-error-alert" class="hidden p-3 rounded-xl bg-rose-500/15 border border-rose-500/30 text-xs text-rose-300"></div>
+
+      <form id="change-password-form" onsubmit="handleChangePasswordSubmit(event)" class="space-y-3.5">
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-1.5" data-ar="كلمة المرور الحالية" data-en="Current Password">كلمة المرور الحالية</label>
+          <input type="password" id="cp-current" required autocomplete="current-password" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900/90 border border-slate-700 text-white text-sm focus:border-indigo-500 focus:outline-none">
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-1.5" data-ar="كلمة المرور الجديدة (8 أحرف على الأقل)" data-en="New Password (min 8 characters)">كلمة المرور الجديدة (8 أحرف على الأقل)</label>
+          <input type="password" id="cp-new" required minlength="8" autocomplete="new-password" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900/90 border border-slate-700 text-white text-sm focus:border-indigo-500 focus:outline-none">
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-1.5" data-ar="تأكيد كلمة المرور الجديدة" data-en="Confirm New Password">تأكيد كلمة المرور الجديدة</label>
+          <input type="password" id="cp-confirm" required minlength="8" autocomplete="new-password" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900/90 border border-slate-700 text-white text-sm focus:border-indigo-500 focus:outline-none">
+        </div>
+        <div class="flex items-center justify-end gap-2 pt-2">
+          <button type="button" onclick="closeChangePasswordModal()" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold transition" data-ar="إلغاء" data-en="Cancel">إلغاء</button>
+          <button type="submit" id="btn-cp-submit" class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold transition" data-ar="حفظ كلمة المرور" data-en="Save Password">حفظ كلمة المرور</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   </div> <!-- END #app-view -->
 
   <!-- BILINGUAL TRANSLATION DICTIONARY & JAVASCRIPT LOGIC -->
@@ -3110,6 +3153,63 @@
       const input = document.getElementById(inputId);
       if (!input) return;
       input.type = input.type === 'password' ? 'text' : 'password';
+    }
+
+    function openChangePasswordModal() {
+      const modal = document.getElementById('change-password-modal');
+      const alertBox = document.getElementById('cp-error-alert');
+      const form = document.getElementById('change-password-form');
+      if (form) form.reset();
+      if (alertBox) { alertBox.classList.add('hidden'); alertBox.textContent = ''; }
+      if (modal) modal.classList.remove('hidden');
+      if (typeof lucide !== 'undefined') lucide.createIcons();
+    }
+
+    function closeChangePasswordModal() {
+      const modal = document.getElementById('change-password-modal');
+      if (modal) modal.classList.add('hidden');
+    }
+
+    async function handleChangePasswordSubmit(event) {
+      if (event) event.preventDefault();
+      const cur = (document.getElementById('cp-current')?.value || '').trim();
+      const nw  = (document.getElementById('cp-new')?.value || '').trim();
+      const cnf = (document.getElementById('cp-confirm')?.value || '').trim();
+      const alertBox = document.getElementById('cp-error-alert');
+      const btn = document.getElementById('btn-cp-submit');
+
+      const showErr = (msg) => {
+        if (alertBox) { alertBox.textContent = msg; alertBox.classList.remove('hidden'); }
+      };
+
+      if (nw.length < 8) {
+        return showErr(currentUiLang === 'ar' ? 'كلمة المرور الجديدة يجب أن تكون 8 أحرف على الأقل' : 'New password must be at least 8 characters');
+      }
+      if (nw !== cnf) {
+        return showErr(currentUiLang === 'ar' ? 'كلمتا المرور غير متطابقتين' : 'New passwords do not match');
+      }
+
+      if (alertBox) alertBox.classList.add('hidden');
+      if (btn) { btn.disabled = true; btn.classList.add('opacity-60'); }
+
+      try {
+        const res = await fetch('/api/auth/change-password', {
+          method: 'POST',
+          headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
+          body: JSON.stringify({ current_password: cur, new_password: nw })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (res.ok && data.success) {
+          closeChangePasswordModal();
+          showToast(currentUiLang === 'ar' ? '✅ تم تغيير كلمة المرور بنجاح!' : '✅ Password changed successfully!', 'success');
+        } else {
+          showErr(data.detail || (currentUiLang === 'ar' ? 'كلمة المرور الحالية غير صحيحة' : 'Current password is incorrect'));
+        }
+      } catch (err) {
+        showErr(currentUiLang === 'ar' ? 'تعذر الاتصال بالخادم' : 'Failed to connect to server');
+      } finally {
+        if (btn) { btn.disabled = false; btn.classList.remove('opacity-60'); }
+      }
     }
 
     document.addEventListener('DOMContentLoaded', async () => {

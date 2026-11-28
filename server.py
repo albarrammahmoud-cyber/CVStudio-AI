@@ -108,13 +108,18 @@ def _extract_token(request: Request) -> str:
     return (request.headers.get("X-Auth-Token") or "").strip()
 
 
-def _require_admin(request: Request) -> Dict[str, Any]:
+def _require_user(request: Request) -> Dict[str, Any]:
     token = _extract_token(request)
     if not token:
         raise HTTPException(status_code=401, detail="Authentication required.")
     user = db.verify_session_token(token)
     if not user:
         raise HTTPException(status_code=401, detail="Invalid or expired session.")
+    return user
+
+
+def _require_admin(request: Request) -> Dict[str, Any]:
+    user = _require_user(request)
     if user.get("role_id") != "admin":
         raise HTTPException(status_code=403, detail="Admin privileges required.")
     return user
@@ -216,6 +221,30 @@ def auth_logout(payload: Dict[str, Any] = Body(...)):
     token = (payload.get("token") or "").strip()
     db.revoke_session_token(token)
     return {"success": True}
+
+
+@app.post("/api/auth/change-password")
+def auth_change_password(
+    payload: Dict[str, Any] = Body(...),
+    current_user: Dict[str, Any] = Depends(_require_user)
+):
+    """
+    Allows an authenticated user (admin or subscriber) to change their own password.
+    Requires current_password and new_password (min 8 chars).
+    """
+    current_password = (payload.get("current_password") or "").strip()
+    new_password     = (payload.get("new_password") or "").strip()
+
+    if not current_password or not new_password:
+        raise HTTPException(status_code=400, detail="current_password and new_password are required")
+    if len(new_password) < 8:
+        raise HTTPException(status_code=400, detail="new_password must be at least 8 characters")
+
+    user_id = current_user.get("id")
+    if not user_id or not db.change_user_password(int(user_id), current_password, new_password):
+        raise HTTPException(status_code=401, detail="Current password is incorrect")
+
+    return {"success": True, "message": "Password changed successfully"}
 
 
 # ==================== SUBSCRIBERS CRM & RBAC ENDPOINTS ====================
