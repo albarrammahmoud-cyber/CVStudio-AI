@@ -140,6 +140,9 @@ def init_db():
         cvs_generated INTEGER DEFAULT 0,
         ats_audits INTEGER DEFAULT 0,
         cover_letters_generated INTEGER DEFAULT 0,
+        cv_quota INTEGER DEFAULT 0,
+        ats_quota INTEGER DEFAULT 0,
+        cl_quota INTEGER DEFAULT 0,
         custom_permissions TEXT DEFAULT NULL,
         created_at TEXT NOT NULL,
         last_login TEXT
@@ -179,9 +182,53 @@ def init_db():
         payment_method TEXT NOT NULL,
         provider TEXT NOT NULL,
         status TEXT NOT NULL,
+        receipt_image TEXT DEFAULT '',
+        reviewed_by TEXT DEFAULT '',
+        reviewed_at TEXT DEFAULT '',
+        review_notes TEXT DEFAULT '',
         created_at TEXT NOT NULL
     )
     """)
+
+    cur.execute("""
+    CREATE TABLE IF NOT EXISTS user_drafts (
+        user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+        draft_json TEXT NOT NULL,
+        updated_at TEXT NOT NULL
+    )
+    """)
+
+    cur.execute(f"""
+    CREATE TABLE IF NOT EXISTS user_outputs (
+        id {id_col},
+        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        service_type TEXT NOT NULL,
+        title TEXT NOT NULL,
+        summary TEXT DEFAULT '',
+        payload_json TEXT NOT NULL,
+        created_at TEXT NOT NULL
+    )
+    """)
+
+    # Idempotent column migrations for existing databases (Postgres & SQLite)
+    migrations = [
+        ("users", "cv_quota", "INTEGER DEFAULT 0"),
+        ("users", "ats_quota", "INTEGER DEFAULT 0"),
+        ("users", "cl_quota", "INTEGER DEFAULT 0"),
+        ("payments", "receipt_image", "TEXT DEFAULT ''"),
+        ("payments", "reviewed_by", "TEXT DEFAULT ''"),
+        ("payments", "reviewed_at", "TEXT DEFAULT ''"),
+        ("payments", "review_notes", "TEXT DEFAULT ''"),
+    ]
+    if pg:
+        for tbl, col, col_def in migrations:
+            cur.execute(f"ALTER TABLE {tbl} ADD COLUMN IF NOT EXISTS {col} {col_def}")
+    else:
+        for tbl, col, col_def in migrations:
+            cur.execute(f"PRAGMA table_info({tbl})")
+            existing_cols = {r[1] for r in cur.fetchall()}
+            if col not in existing_cols:
+                cur.execute(f"ALTER TABLE {tbl} ADD COLUMN {col} {col_def}")
 
     conn.commit()
 
@@ -659,8 +706,8 @@ def register_public_user(data: Dict[str, Any]) -> Dict[str, Any]:
     insert_sql = """INSERT INTO users (
         username, email, password_hash, full_name, phone, company,
         role_id, plan_name, subscription_status, subscription_start, subscription_expiry,
-        total_paid, created_at, last_login
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"""
+        total_paid, cv_quota, ats_quota, cl_quota, created_at, last_login
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"""
     if is_postgres():
         insert_sql += " RETURNING id"
 
@@ -668,10 +715,10 @@ def register_public_user(data: Dict[str, Any]) -> Dict[str, Any]:
         _q(insert_sql),
         (
             username, email, hash_password(password), full_name, phone, company,
-            role_id, cfg["plan_name"], cfg["status"],
+            role_id, cfg["plan_name"], "pending",
             now.strftime("%Y-%m-%d"),
             (now + timedelta(days=cfg["days"])).strftime("%Y-%m-%d"),
-            0.0, now.strftime("%Y-%m-%d %H:%M"), now.strftime("%Y-%m-%d %H:%M")
+            0.0, 0, 0, 0, now.strftime("%Y-%m-%d %H:%M"), now.strftime("%Y-%m-%d %H:%M")
         )
     )
     new_id = _row_val(cur.fetchone(), 0) if is_postgres() else cur.lastrowid
@@ -683,7 +730,7 @@ def register_public_user(data: Dict[str, Any]) -> Dict[str, Any]:
     )
     cur.execute(
         _q("INSERT INTO activity_logs (user_id, action_type, title, details, created_at) VALUES (?, ?, ?, ?, ?)"),
-        (new_id, "login", f"تسجيل حساب جديد ذاتياً ({cfg['plan_name']})", f"تم التسجيل بدور {role_id}", now.strftime("%Y-%m-%d %H:%M"))
+        (new_id, "login", f"تسجيل حساب جديد ({cfg['plan_name']}) — بانتظار موافقة الإدارة", f"تم التسجيل بدور {role_id} مع تعطيل الخدمات لحين مراجعة الإدارة", now.strftime("%Y-%m-%d %H:%M"))
     )
     conn.commit()
     cur.execute(_q("SELECT * FROM users WHERE id = ?"), (new_id,))
@@ -707,6 +754,11 @@ def update_subscriber(user_id: int, data: Dict[str, Any]) -> Optional[Dict[str, 
         if key in data and data[key] is not None:
             fields.append(f"{key} = ?")
             params.append(data[key])
+
+    for q_key in ["cv_quota", "ats_quota", "cl_quota"]:
+        if q_key in data and data[q_key] is not None:
+            fields.append(f"{q_key} = ?")
+            params.append(max(0, int(data[q_key])))
 
     if "custom_permissions" in data:
         cp = data["custom_permissions"]
@@ -852,9 +904,274 @@ def get_payment_history(user_id: Optional[int] = None, limit: int = 15) -> List[
     conn = get_conn()
     cur = conn.cursor()
     if user_id:
-        cur.execute(_q("SELECT * FROM payments WHERE user_id = ? ORDER BY id DESC LIMIT ?"), (user_id, limit))
+        cur.execute(_q("SELECT id, user_id, order_ref, item_code, item_title, amount_egp, vat_egp, total_egp, payment_method, provider, status, reviewed_by, reviewed_at, review_notes, created_at FROM payments WHERE user_id = ? ORDER BY id DESC LIMIT ?"), (user_id, limit))
     else:
-        cur.execute(_q("SELECT * FROM payments ORDER BY id DESC LIMIT ?"), (limit,))
+        cur.execute(_q("SELECT id, user_id, order_ref, item_code, item_title, amount_egp, vat_egp, total_egp, payment_method, provider, status, reviewed_by, reviewed_at, review_notes, created_at FROM payments ORDER BY id DESC LIMIT ?"), (limit,))
     rows = [dict(r) for r in cur.fetchall()]
     conn.close()
     return rows
+
+
+def consume_user_quota(user_id: int, service_type: str, action_title: str = "", details: str = "") -> Optional[Dict[str, Any]]:
+    """Decrement 1-task quota for non-admin user and increment completed usage counter."""
+    col_map = {
+        "cv": ("cv_quota", "cvs_generated"),
+        "ats": ("ats_quota", "ats_audits"),
+        "cover_letter": ("cl_quota", "cover_letters_generated"),
+    }
+    if service_type not in col_map:
+        return None
+    quota_col, stat_col = col_map[service_type]
+
+    conn = get_conn()
+    cur = conn.cursor()
+    cur.execute(_q("SELECT role_id FROM users WHERE id = ?"), (user_id,))
+    r = cur.fetchone()
+    if not r:
+        conn.close()
+        return None
+
+    role_id = _row_val(r, "role_id")
+    if role_id == "admin":
+        cur.execute(_q(f"UPDATE users SET {stat_col} = COALESCE({stat_col}, 0) + 1 WHERE id = ?"), (user_id,))
+    else:
+        cur.execute(
+            _q(f"UPDATE users SET {quota_col} = CASE WHEN COALESCE({quota_col}, 0) > 0 THEN {quota_col} - 1 ELSE 0 END, {stat_col} = COALESCE({stat_col}, 0) + 1 WHERE id = ?"),
+            (user_id,)
+        )
+
+    if action_title:
+        now_str = datetime.utcnow().strftime("%Y-%m-%d %H:%M")
+        cur.execute(
+            _q("INSERT INTO activity_logs (user_id, action_type, title, details, created_at) VALUES (?, ?, ?, ?, ?)"),
+            (user_id, stat_col, action_title, details, now_str)
+        )
+
+    conn.commit()
+    cur.execute(_q("SELECT * FROM users WHERE id = ?"), (user_id,))
+    updated = _resolve_user_dict(cur.fetchone(), conn)
+    conn.close()
+    return updated
+
+
+def submit_payment_for_review(
+    user_id: int,
+    order_ref: str,
+    item_code: str,
+    item_title: str,
+    amount_egp: float,
+    vat_egp: float,
+    total_egp: float,
+    payment_method: str,
+    provider: str,
+    receipt_image: str,
+) -> Dict[str, Any]:
+    """Save payment with uploaded receipt in 'pending' state until Admin approves."""
+    conn = get_conn()
+    cur = conn.cursor()
+    now_str = datetime.utcnow().strftime("%Y-%m-%d %H:%M")
+
+    cur.execute(_q("SELECT * FROM payments WHERE order_ref = ?"), (order_ref,))
+    if not cur.fetchone():
+        cur.execute(
+            _q("""INSERT INTO payments (
+                user_id, order_ref, item_code, item_title,
+                amount_egp, vat_egp, total_egp, payment_method, provider, status, receipt_image, created_at
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"""),
+            (user_id, order_ref, item_code, item_title, amount_egp, vat_egp, total_egp, payment_method, provider, "pending", receipt_image, now_str)
+        )
+        cur.execute(
+            _q("INSERT INTO activity_logs (user_id, action_type, title, details, created_at) VALUES (?, ?, ?, ?, ?)"),
+            (user_id, "payment_pending", f"إرسال إيصال سداد للمراجعة: {item_title}", f"مرجع #{order_ref} • {total_egp:.2f} EGP ({payment_method}) — بانتظار موافقة الإدارة", now_str)
+        )
+        conn.commit()
+
+    cur.execute(_q("SELECT * FROM payments WHERE order_ref = ?"), (order_ref,))
+    pay_row = dict(cur.fetchone())
+    cur.execute(_q("SELECT * FROM users WHERE id = ?"), (user_id,))
+    user_row = cur.fetchone()
+    user_dict = _resolve_user_dict(user_row, conn) if user_row else None
+    conn.close()
+    return {"payment": pay_row, "user": user_dict}
+
+
+def get_pending_payments() -> List[Dict[str, Any]]:
+    """Return all pending payment receipts with subscriber metadata for Admin review."""
+    conn = get_conn()
+    cur = conn.cursor()
+    cur.execute("""
+        SELECT p.*, u.full_name, u.email, u.username, u.phone, u.subscription_status,
+               u.cv_quota, u.ats_quota, u.cl_quota
+        FROM payments p
+        LEFT JOIN users u ON p.user_id = u.id
+        WHERE p.status = 'pending'
+        ORDER BY p.id DESC
+    """)
+    rows = [dict(r) for r in cur.fetchall()]
+    conn.close()
+    return rows
+
+
+def approve_payment(payment_id: int, admin_name: str, quotas: Dict[str, int]) -> Optional[Dict[str, Any]]:
+    """Admin approves a pending payment: marks paid, activates user, and grants 1-task quota for the service."""
+    conn = get_conn()
+    cur = conn.cursor()
+    cur.execute(_q("SELECT * FROM payments WHERE id = ?"), (payment_id,))
+    pay = cur.fetchone()
+    if not pay:
+        conn.close()
+        return None
+
+    pay_dict = dict(pay)
+    if pay_dict["status"] == "paid":
+        conn.close()
+        return {"payment": pay_dict, "already_approved": True}
+
+    now_str = datetime.utcnow().strftime("%Y-%m-%d %H:%M")
+    today_str = datetime.utcnow().strftime("%Y-%m-%d")
+    expiry_str = (datetime.utcnow() + timedelta(days=30)).strftime("%Y-%m-%d")
+
+    cur.execute(
+        _q("UPDATE payments SET status = 'paid', reviewed_by = ?, reviewed_at = ? WHERE id = ?"),
+        (admin_name, now_str, payment_id)
+    )
+
+    uid = pay_dict.get("user_id")
+    updated_user = None
+    if uid:
+        add_cv = int(quotas.get("cv_quota", 0))
+        add_ats = int(quotas.get("ats_quota", 0))
+        add_cl = int(quotas.get("cl_quota", 0))
+        total_egp = float(pay_dict.get("total_egp") or 0.0)
+
+        cur.execute(
+            _q("""UPDATE users SET
+                subscription_status = 'active',
+                subscription_start = COALESCE(subscription_start, ?),
+                subscription_expiry = ?,
+                total_paid = COALESCE(total_paid, 0) + ?,
+                cv_quota = COALESCE(cv_quota, 0) + ?,
+                ats_quota = COALESCE(ats_quota, 0) + ?,
+                cl_quota = COALESCE(cl_quota, 0) + ?
+                WHERE id = ?"""),
+            (today_str, expiry_str, total_egp, add_cv, add_ats, add_cl, uid)
+        )
+        cur.execute(
+            _q("INSERT INTO activity_logs (user_id, action_type, title, details, created_at) VALUES (?, ?, ?, ?, ?)"),
+            (uid, "subscription_renewed", f"اعتماد السداد وتفعيل الخدمة: {pay_dict['item_title']}", f"مرجع #{pay_dict['order_ref']} • الرصيد المضاف: CV+{add_cv}, ATS+{add_ats}, CL+{add_cl}", now_str)
+        )
+        conn.commit()
+        cur.execute(_q("SELECT * FROM users WHERE id = ?"), (uid,))
+        u_row = cur.fetchone()
+        if u_row:
+            updated_user = _resolve_user_dict(u_row, conn)
+    else:
+        conn.commit()
+
+    cur.execute(_q("SELECT * FROM payments WHERE id = ?"), (payment_id,))
+    new_pay = dict(cur.fetchone())
+    conn.close()
+    return {"payment": new_pay, "user": updated_user}
+
+
+def reject_payment(payment_id: int, admin_name: str, notes: str = "") -> Optional[Dict[str, Any]]:
+    """Admin rejects a pending payment receipt."""
+    conn = get_conn()
+    cur = conn.cursor()
+    cur.execute(_q("SELECT * FROM payments WHERE id = ?"), (payment_id,))
+    pay = cur.fetchone()
+    if not pay:
+        conn.close()
+        return None
+    pay_dict = dict(pay)
+    now_str = datetime.utcnow().strftime("%Y-%m-%d %H:%M")
+
+    cur.execute(
+        _q("UPDATE payments SET status = 'rejected', reviewed_by = ?, reviewed_at = ?, review_notes = ? WHERE id = ?"),
+        (admin_name, now_str, notes, payment_id)
+    )
+    if pay_dict.get("user_id"):
+        cur.execute(
+            _q("INSERT INTO activity_logs (user_id, action_type, title, details, created_at) VALUES (?, ?, ?, ?, ?)"),
+            (pay_dict["user_id"], "payment_rejected", f"رفض إيصال السداد: {pay_dict['item_title']}", notes or f"مرجع #{pay_dict['order_ref']}", now_str)
+        )
+    conn.commit()
+    cur.execute(_q("SELECT * FROM payments WHERE id = ?"), (payment_id,))
+    new_pay = dict(cur.fetchone())
+    conn.close()
+    return {"payment": new_pay}
+
+
+def save_user_draft(user_id: int, draft_data: Dict[str, Any]) -> Dict[str, Any]:
+    """Upsert user's multi-session draft data in PostgreSQL/SQLite."""
+    conn = get_conn()
+    cur = conn.cursor()
+    now_str = datetime.utcnow().strftime("%Y-%m-%d %H:%M")
+    draft_json = json.dumps(draft_data, ensure_ascii=False)
+
+    cur.execute(_q("SELECT user_id FROM user_drafts WHERE user_id = ?"), (user_id,))
+    if cur.fetchone():
+        cur.execute(
+            _q("UPDATE user_drafts SET draft_json = ?, updated_at = ? WHERE user_id = ?"),
+            (draft_json, now_str, user_id)
+        )
+    else:
+        cur.execute(
+            _q("INSERT INTO user_drafts (user_id, draft_json, updated_at) VALUES (?, ?, ?)"),
+            (user_id, draft_json, now_str)
+        )
+    conn.commit()
+    conn.close()
+    return {"updated_at": now_str}
+
+
+def get_user_draft(user_id: int) -> Optional[Dict[str, Any]]:
+    """Retrieve user's saved multi-session draft."""
+    conn = get_conn()
+    cur = conn.cursor()
+    cur.execute(_q("SELECT draft_json, updated_at FROM user_drafts WHERE user_id = ?"), (user_id,))
+    row = cur.fetchone()
+    conn.close()
+    if not row:
+        return None
+    try:
+        data = json.loads(_row_val(row, "draft_json") or "{}")
+    except Exception:
+        data = {}
+    return {"draft": data, "updated_at": _row_val(row, "updated_at")}
+
+
+def save_user_output(user_id: int, service_type: str, title: str, summary: str, payload: Dict[str, Any]) -> int:
+    """Persist generated CV, ATS report, or Cover Letter in user's DB record."""
+    conn = get_conn()
+    cur = conn.cursor()
+    now_str = datetime.utcnow().strftime("%Y-%m-%d %H:%M")
+    payload_json = json.dumps(payload, ensure_ascii=False)
+    sql = "INSERT INTO user_outputs (user_id, service_type, title, summary, payload_json, created_at) VALUES (?, ?, ?, ?, ?, ?)"
+    if is_postgres():
+        sql += " RETURNING id"
+    cur.execute(_q(sql), (user_id, service_type, title, summary, payload_json, now_str))
+    new_id = _row_val(cur.fetchone(), 0) if is_postgres() else cur.lastrowid
+    conn.commit()
+    conn.close()
+    return int(new_id)
+
+
+def get_user_outputs(user_id: int, limit: int = 30) -> List[Dict[str, Any]]:
+    """List all saved outputs created by the user."""
+    conn = get_conn()
+    cur = conn.cursor()
+    cur.execute(
+        _q("SELECT id, service_type, title, summary, payload_json, created_at FROM user_outputs WHERE user_id = ? ORDER BY id DESC LIMIT ?"),
+        (user_id, limit)
+    )
+    items = []
+    for r in cur.fetchall():
+        d = dict(r)
+        try:
+            d["payload"] = json.loads(d.pop("payload_json", "{}") or "{}")
+        except Exception:
+            d["payload"] = {}
+        items.append(d)
+    conn.close()
+    return items

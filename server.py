@@ -133,6 +133,29 @@ def _require_admin(request: Request) -> Dict[str, Any]:
     return user
 
 
+def _require_service_quota(user: Dict[str, Any], service_type: str) -> None:
+    """Enforce admin approval + 1-task-per-service quota for non-admin users."""
+    if user.get("role_id") == "admin":
+        return
+    status = (user.get("subscription_status") or "").lower()
+    if status in ("pending", "suspended", "expired"):
+        raise HTTPException(
+            status_code=403,
+            detail="حسابك معطّل حالياً وبانتظار مراجعة وموافقة الإدارة. يرجى إتمام السداد عبر إنستاباي أو فودافون كاش (01064226523) ورفع صورة الإيصال، ثم انتظار تفعيل الصلاحيات."
+        )
+    quota_map = {
+        "cv": ("cv_quota", "إنشاء السيرة الذاتية"),
+        "ats": ("ats_quota", "فحص ATS العميق"),
+        "cover_letter": ("cl_quota", "خطاب التقديم التنفيذي"),
+    }
+    q_key, label_ar = quota_map.get(service_type, ("cv_quota", "الخدمة"))
+    if int(user.get(q_key) or 0) < 1:
+        raise HTTPException(
+            status_code=403,
+            detail=f"تم استهلاك الرصيد المتاح لخدمة ({label_ar}) — الحد المسموح مهمة واحدة لكل طلب. يرجى طلب الخدمة ورفع إيصال السداد لتفعيل مهمة جديدة."
+        )
+
+
 def _safe_save_upload(upload: UploadFile, dest_dir: str, prefix: str = "", max_bytes: int = MAX_UPLOAD_BYTES) -> str:
     raw_name = os.path.basename(upload.filename or "upload.bin")
     safe_name = re.sub(r"[^A-Za-z0-9._-]", "_", raw_name) or "upload.bin"
@@ -396,30 +419,34 @@ def confirm_payment_checkout(
     payload: Dict[str, Any] = Body(...),
     current_user: Dict[str, Any] = Depends(_require_user),
 ):
-    """Confirms payment, records transaction in Supabase/SQLite, and activates plan/service."""
+    """Submits payment receipt for Admin review (stays pending until Admin approves)."""
     _check_rate_limit(request, "pay", max_req=15, window_sec=60)
     item_code = (payload.get("item_code") or "").strip()
     order_ref = (payload.get("order_ref") or "").strip()
-    payment_method = (payload.get("payment_method") or "card").strip()
+    payment_method = (payload.get("payment_method") or "instapay").strip()
+    receipt_image = (payload.get("receipt_image") or "").strip()
 
     if item_code not in pay_gw.PRICING_CATALOG or not order_ref:
         raise HTTPException(status_code=400, detail="بيانات المعاملة غير مكتملة.")
 
+    if payment_method not in ("instapay", "wallet"):
+        raise HTTPException(status_code=400, detail="وسيلة الدفع المتاحة حالياً هي إنستاباي أو فودافون كاش ومحافظ (01064226523) فقط.")
+
+    if not receipt_image or not receipt_image.startswith("data:image/"):
+        raise HTTPException(status_code=400, detail="يرجى رفع صورة إيصال السداد أولاً قبل إرسال الطلب.")
+    if len(receipt_image) > 3_000_000:
+        raise HTTPException(status_code=413, detail="حجم صورة الإيصال كبير جداً. يرجى اختيار صورة أصغر.")
+
     pending = _PENDING_ORDERS.get(order_ref)
     if not pending or pending["item_code"] != item_code or pending.get("user_id") != current_user["id"]:
         raise HTTPException(status_code=400, detail="مرجع الطلب غير صالح أو منتهي الصلاحية.")
-
-    active_gw = pay_gw.get_gateway_status()
-    provider = active_gw["provider"]
-    if active_gw["is_live"] and (payload.get("provider") or "").strip() == "sandbox":
-        raise HTTPException(status_code=403, detail="Sandbox confirmation is disabled when a live gateway is active.")
 
     item = pay_gw.PRICING_CATALOG[item_code]
     amount_egp = float(item["amount_egp"])
     vat_egp = round(amount_egp * 0.14, 2)
     total_egp = round(amount_egp + vat_egp, 2)
 
-    res = db.record_payment_and_activate(
+    res = db.submit_payment_for_review(
         user_id=current_user["id"],
         order_ref=order_ref,
         item_code=item_code,
@@ -428,10 +455,78 @@ def confirm_payment_checkout(
         vat_egp=vat_egp,
         total_egp=total_egp,
         payment_method=payment_method,
-        provider=provider,
+        provider="manual_transfer",
+        receipt_image=receipt_image,
     )
     _PENDING_ORDERS.pop(order_ref, None)
+    return {"success": True, "pending_approval": True, **res}
+
+
+@app.get("/api/payments/pending")
+def get_pending_payments_api(_admin: Dict[str, Any] = Depends(_require_admin)):
+    """Admin only: list all pending payment receipts waiting for review."""
+    return {"pending_payments": db.get_pending_payments()}
+
+
+@app.post("/api/payments/{payment_id}/approve")
+def approve_payment_api(
+    payment_id: int,
+    _admin: Dict[str, Any] = Depends(_require_admin),
+):
+    """Admin only: approve receipt, activate user, and grant 1-task quota for the requested service."""
+    conn = db.get_conn()
+    cur = conn.cursor()
+    cur.execute(db._q("SELECT item_code FROM payments WHERE id = ?"), (payment_id,))
+    row = cur.fetchone()
+    conn.close()
+    if not row:
+        raise HTTPException(status_code=404, detail="طلب الدفع غير موجود.")
+    item_code = db._row_val(row, "item_code")
+    item = pay_gw.PRICING_CATALOG.get(item_code, {})
+    quotas = item.get("quotas", {"cv_quota": 1, "ats_quota": 0, "cl_quota": 0})
+
+    res = db.approve_payment(payment_id, _admin.get("full_name") or _admin.get("username") or "Admin", quotas)
+    if not res:
+        raise HTTPException(status_code=404, detail="طلب الدفع غير موجود.")
     return {"success": True, **res}
+
+
+@app.post("/api/payments/{payment_id}/reject")
+def reject_payment_api(
+    payment_id: int,
+    payload: Dict[str, Any] = Body(default={}),
+    _admin: Dict[str, Any] = Depends(_require_admin),
+):
+    """Admin only: reject a pending payment receipt."""
+    notes = (payload.get("notes") or "").strip()
+    res = db.reject_payment(payment_id, _admin.get("full_name") or _admin.get("username") or "Admin", notes)
+    if not res:
+        raise HTTPException(status_code=404, detail="طلب الدفع غير موجود.")
+    return {"success": True, **res}
+
+
+@app.get("/api/user/draft")
+def get_user_draft_api(current_user: Dict[str, Any] = Depends(_require_user)):
+    """Load saved multi-session draft for the logged-in user."""
+    res = db.get_user_draft(current_user["id"])
+    return {"success": True, "data": res}
+
+
+@app.put("/api/user/draft")
+def save_user_draft_api(
+    payload: Dict[str, Any] = Body(...),
+    current_user: Dict[str, Any] = Depends(_require_user),
+):
+    """Persist user's in-progress form/gap-fill draft across logins."""
+    draft_data = payload.get("draft") if isinstance(payload.get("draft"), dict) else payload
+    res = db.save_user_draft(current_user["id"], draft_data)
+    return {"success": True, **res}
+
+
+@app.get("/api/user/outputs")
+def get_user_outputs_api(current_user: Dict[str, Any] = Depends(_require_user)):
+    """Return all saved CVs, ATS reports, and Cover Letters for the logged-in user."""
+    return {"success": True, "outputs": db.get_user_outputs(current_user["id"])}
 
 
 @app.get("/api/payments/history")
@@ -523,6 +618,7 @@ def process_file_direct(
     Direct document processing (.docx, .doc, .pdf) -> Generates resumes immediately.
     """
     _check_rate_limit(request, "ai", max_req=25, window_sec=60)
+    _require_service_quota(_user, "cv")
     filename_lower = file.filename.lower()
     if not filename_lower.endswith((".docx", ".doc", ".pdf")):
         raise HTTPException(status_code=400, detail="Only .docx, .doc, and .pdf files are supported.")
@@ -550,7 +646,12 @@ def process_file_direct(
             generate_previews=True
         )
 
-        return _format_response(job_id, raw_results)
+        resp = _format_response(job_id, raw_results)
+        updated_user = db.consume_user_quota(_user["id"], "cv", "إنشاء سيرة ذاتية من ملف", f"ملف: {file.filename} (Job #{job_id})")
+        cand = next(iter(resp["results"].values()), {}).get("candidate_name") or file.filename
+        db.save_user_output(_user["id"], "cv", f"سيرة ذاتية — {cand}", f"Job #{job_id} ({languages})", resp)
+        resp["user"] = updated_user
+        return resp
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
@@ -569,6 +670,7 @@ async def extract_and_detect_gaps(
     Extracts text from Word or PDF, runs AI parsing, and computes the ATS Gap Report.
     """
     _check_rate_limit(request, "ai", max_req=25, window_sec=60)
+    _require_service_quota(_user, "cv")
     filename_lower = file.filename.lower()
     if not filename_lower.endswith((".docx", ".doc", ".pdf")):
         raise HTTPException(status_code=400, detail="Only .docx, .doc, and .pdf files are supported.")
@@ -630,6 +732,7 @@ def fill_gaps_and_generate(
     Accepts user answers to the mini-survey, merges with extracted data, and builds final resumes.
     """
     _check_rate_limit(request, "ai", max_req=25, window_sec=60)
+    _require_service_quota(_user, "cv")
     job_id = payload.get("job_id")
     gap_answers = payload.get("gap_answers", {})
     languages = payload.get("languages", "both")
@@ -665,7 +768,12 @@ def fill_gaps_and_generate(
             generate_previews=True
         )
 
-        return _format_response(job_id, raw_results)
+        resp = _format_response(job_id, raw_results)
+        updated_user = db.consume_user_quota(_user["id"], "cv", "إنشاء سيرة ذاتية (استكمال الفجوات)", f"Job #{job_id}")
+        cand = next(iter(resp["results"].values()), {}).get("candidate_name") or f"CV #{job_id}"
+        db.save_user_output(_user["id"], "cv", f"سيرة ذاتية — {cand}", f"Job #{job_id} ({languages})", resp)
+        resp["user"] = updated_user
+        return resp
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
@@ -680,6 +788,7 @@ def submit_survey(
     Submits a full standardized ATS career survey and creates pixel-perfect resumes.
     """
     _check_rate_limit(request, "ai", max_req=25, window_sec=60)
+    _require_service_quota(_user, "cv")
     survey_data = payload.get("survey_data", {})
     languages = payload.get("languages", "both")
     provider = payload.get("provider", "gemini")
@@ -709,7 +818,11 @@ def submit_survey(
             generate_previews=True
         )
 
-        return _format_response(job_id, raw_results)
+        resp = _format_response(job_id, raw_results)
+        updated_user = db.consume_user_quota(_user["id"], "cv", "إنشاء سيرة ذاتية (استمارة)", f"المرشح: {survey_data.get('full_name')} (Job #{job_id})")
+        db.save_user_output(_user["id"], "cv", f"سيرة ذاتية — {survey_data.get('full_name')}", f"Job #{job_id} ({languages})", resp)
+        resp["user"] = updated_user
+        return resp
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
@@ -723,6 +836,7 @@ async def process_demo(
     Run instant verification demo with golden Mahmoud Albarram data.
     """
     _check_rate_limit(request, "ai", max_req=25, window_sec=60)
+    _require_service_quota(_user, "cv")
     job_id = "demo_albarram"
     client_folder = os.path.join(OUTPUT_DIR, f"job_{job_id}")
     os.makedirs(client_folder, exist_ok=True)
@@ -834,6 +948,7 @@ def ats_score_from_text(
     If cv_text provided: uses it directly.
     """
     _check_rate_limit(request, "ai", max_req=25, window_sec=60)
+    _require_service_quota(_user, "ats")
     jd_text = payload.get("jd_text", "").strip()
     job_id = payload.get("job_id", "").strip()
     if job_id:
@@ -861,7 +976,9 @@ def ats_score_from_text(
         else:
             raise HTTPException(status_code=400, detail="Provide either job_id (for a cached CV) or cv_text (for direct analysis).")
 
-        return {"status": "success", "ats_result": result}
+        updated_user = db.consume_user_quota(_user["id"], "ats", "فحص توافق ATS (نص)", f"النتيجة: {result.get('overall_score', '—')}%")
+        db.save_user_output(_user["id"], "ats", f"تقرير ATS ({result.get('overall_score', '—')}%)", jd_text[:120], {"ats_result": result})
+        return {"status": "success", "ats_result": result, "user": updated_user}
     except FileNotFoundError as e:
         raise HTTPException(status_code=404, detail=str(e))
     except Exception as e:
@@ -884,6 +1001,7 @@ def ats_score_from_file(
     Extracts text from the uploaded JD file, then scores against CV.
     """
     _check_rate_limit(request, "ai", max_req=25, window_sec=60)
+    _require_service_quota(_user, "ats")
     if job_id and job_id.strip():
         job_id = _validate_job_id(job_id)
     filename_lower = file.filename.lower()
@@ -916,7 +1034,9 @@ def ats_score_from_file(
         else:
             raise HTTPException(status_code=400, detail="Provide either job_id or cv_text to compare against the JD.")
 
-        return {"status": "success", "ats_result": result, "jd_extracted_chars": len(jd_text)}
+        updated_user = db.consume_user_quota(_user["id"], "ats", "فحص توافق ATS (ملف)", f"ملف: {file.filename} • النتيجة: {result.get('overall_score', '—')}%")
+        db.save_user_output(_user["id"], "ats", f"تقرير ATS — {file.filename} ({result.get('overall_score', '—')}%)", jd_text[:120], {"ats_result": result})
+        return {"status": "success", "ats_result": result, "jd_extracted_chars": len(jd_text), "user": updated_user}
     except HTTPException:
         raise
     except FileNotFoundError as e:
@@ -944,6 +1064,7 @@ def ats_score_from_image(
     Uses Gemini Vision OCR to extract JD text, then scores against CV.
     """
     _check_rate_limit(request, "ai", max_req=25, window_sec=60)
+    _require_service_quota(_user, "ats")
     if job_id and job_id.strip():
         job_id = _validate_job_id(job_id)
     filename_lower = file.filename.lower()
@@ -977,7 +1098,9 @@ def ats_score_from_image(
         else:
             raise HTTPException(status_code=400, detail="Provide either job_id or cv_text to compare against the JD.")
 
-        return {"status": "success", "ats_result": result, "jd_ocr_chars": len(jd_text)}
+        updated_user = db.consume_user_quota(_user["id"], "ats", "فحص توافق ATS (صورة)", f"صورة: {file.filename} • النتيجة: {result.get('overall_score', '—')}%")
+        db.save_user_output(_user["id"], "ats", f"تقرير ATS — {file.filename} ({result.get('overall_score', '—')}%)", jd_text[:120], {"ats_result": result})
+        return {"status": "success", "ats_result": result, "jd_ocr_chars": len(jd_text), "user": updated_user}
     except HTTPException:
         raise
     except FileNotFoundError as e:
@@ -1063,6 +1186,7 @@ def api_generate_cover_letter(
     combining candidate facts and target job description with instant PDF export.
     """
     _check_rate_limit(request, "ai", max_req=25, window_sec=60)
+    _require_service_quota(_user, "cover_letter")
     from cv_agent.cover_letter_builder import CoverLetterBuilder
 
     job_id = payload.get("job_id")
@@ -1107,7 +1231,8 @@ def api_generate_cover_letter(
         output_dir=output_dir
     )
 
-    return {
+    updated_user = db.consume_user_quota(_user["id"], "cover_letter", "توليد خطاب تقديم تنفيذي", f"{company_name} — {target_role}")
+    cl_resp = {
         "status": "success",
         "ref_id": res["ref_id"],
         "language": res["language"],
@@ -1115,8 +1240,11 @@ def api_generate_cover_letter(
         "target_role": res["target_role"],
         "company_name": res["company_name"],
         "plain_text": res["plain_text"],
-        "pdf_url": res["pdf_url"]
+        "pdf_url": res["pdf_url"],
+        "user": updated_user,
     }
+    db.save_user_output(_user["id"], "cover_letter", f"خطاب تقديم — {company_name}", target_role, cl_resp)
+    return cl_resp
 
 
 if __name__ == "__main__":

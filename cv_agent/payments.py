@@ -13,28 +13,32 @@ from typing import Dict, Any, Optional
 
 PRICING_CATALOG: Dict[str, Dict[str, Any]] = {
     "tailor": {
-        "title_ar": "تخصيص سيرة ذاتية لوظيفة محددة",
-        "title_en": "Single Job CV Tailor",
+        "title_ar": "إنشاء سيرة ذاتية احترافية بالذكاء الاصطناعي",
+        "title_en": "AI Professional ATS Resume Creation",
         "amount_egp": 85.0,
         "type": "micro",
+        "quotas": {"cv_quota": 1, "ats_quota": 0, "cl_quota": 0},
     },
     "ats": {
         "title_ar": "فحص ATS عميق + تقرير شامل",
         "title_en": "Deep ATS Audit & PDF Report",
         "amount_egp": 45.0,
         "type": "micro",
+        "quotas": {"cv_quota": 0, "ats_quota": 1, "cl_quota": 0},
     },
     "cover_letter": {
         "title_ar": "خطاب تقديم تنفيذي مخصص",
         "title_en": "Executive Tailored Cover Letter",
         "amount_egp": 35.0,
         "type": "micro",
+        "quotas": {"cv_quota": 0, "ats_quota": 0, "cl_quota": 1},
     },
     "bundle": {
         "title_ar": "الحزمة الكاملة للتقديم الوظيفي",
         "title_en": "All-in-One Job Application Pack",
         "amount_egp": 125.0,
         "type": "micro",
+        "quotas": {"cv_quota": 1, "ats_quota": 1, "cl_quota": 1},
     },
     "sub_starter": {
         "title_ar": "اشتراك الباقة التمهيدية Starter",
