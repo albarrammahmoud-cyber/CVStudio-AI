@@ -566,8 +566,9 @@ async def serve_login():
     index_path = os.path.join(WEB_DIR, "index.html")
     if not os.path.exists(index_path):
         raise HTTPException(status_code=404, detail="Index HTML not found")
-    with open(index_path, "r", encoding="utf-8") as f:
-        return f.read()
+    with open(index_path, "r", encoding="utf-8-sig") as f:
+        content = f.read()
+    return HTMLResponse(content=content, media_type="text/html; charset=utf-8")
 
 
 @app.get("/", response_class=HTMLResponse)
@@ -575,8 +576,9 @@ async def serve_home():
     index_path = os.path.join(WEB_DIR, "index.html")
     if not os.path.exists(index_path):
         raise HTTPException(status_code=404, detail="Index HTML not found")
-    with open(index_path, "r", encoding="utf-8") as f:
-        return f.read()
+    with open(index_path, "r", encoding="utf-8-sig") as f:
+        content = f.read()
+    return HTMLResponse(content=content, media_type="text/html; charset=utf-8")
 
 
 @app.get("/api/health")
