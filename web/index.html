@@ -1609,6 +1609,31 @@
           </div>
 
           <div id="li-results-container" class="hidden space-y-5">
+            <!-- One-Step Apply Action Bar -->
+            <div class="glass-card rounded-2xl p-4 border border-emerald-500/35 bg-gradient-to-r from-emerald-950/30 via-sky-950/30 to-slate-900 flex flex-wrap items-center justify-between gap-3">
+              <div class="space-y-0.5">
+                <div class="text-xs font-black text-emerald-300 flex items-center gap-1.5">
+                  <i data-lucide="zap" class="w-4 h-4"></i>
+                  <span data-ar="التطبيق السريع على حساب LinkedIn" data-en="Quick-Apply to LinkedIn Profile">التطبيق السريع على حساب LinkedIn</span>
+                </div>
+                <p class="text-[11px] text-slate-400" data-ar="انسخ الحزمة المرتبة بالكامل أو افتح حسابك مع نسخ العنوان تلقائياً للصق الفوري" data-en="Copy the full ordered pack or open your profile with Headline auto-copied">انسخ الحزمة المرتبة بالكامل أو افتح حسابك مع نسخ العنوان تلقائياً للصق الفوري</p>
+              </div>
+              <div class="flex flex-wrap items-center gap-2">
+                <button type="button" onclick="copyFullLinkedInBlueprint()" class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-bold transition flex items-center gap-1.5 shadow-md">
+                  <i data-lucide="copy-check" class="w-3.5 h-3.5"></i>
+                  <span data-ar="نسخ الحزمة الكاملة" data-en="Copy Full Pack">نسخ الحزمة الكاملة</span>
+                </button>
+                <button type="button" onclick="downloadLinkedInBlueprintTxt()" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 text-[11px] font-bold transition flex items-center gap-1.5">
+                  <i data-lucide="file-down" class="w-3.5 h-3.5"></i>
+                  <span data-ar="تحميل ملف (.txt)" data-en="Download (.txt)">تحميل ملف (.txt)</span>
+                </button>
+                <button type="button" onclick="openLinkedInQuickEdit()" class="px-3 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-[11px] font-bold transition flex items-center gap-1.5 shadow-md">
+                  <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
+                  <span data-ar="فتح تعديل LinkedIn ↗" data-en="Open LinkedIn Edit ↗">فتح تعديل LinkedIn ↗</span>
+                </button>
+              </div>
+            </div>
+
             <!-- Score & Summary Card -->
             <div class="glass-card rounded-2xl p-5 border border-sky-500/30 space-y-4">
               <div class="flex flex-wrap items-center justify-between gap-4">
@@ -6098,6 +6123,67 @@
     function copyLiAllSkills() {
       const skills = lastLinkedInReport?.skills_seo || [];
       if (skills.length) copyLiText(skills.join(', '));
+    }
+
+    function buildFullLinkedInBlueprintText(r) {
+      if (!r) return '';
+      const lines = [
+        '============================================================',
+        'HirePath AI™ — Complete LinkedIn Optimization Pack',
+        `Score: ${r.profile_score || 0}% -> Expected Final: ${r.final_score || 95}% (${r.final_grade || 'A+'})`,
+        '============================================================',
+        '',
+        '1) HEADLINES (Choose One — <= 220 chars):',
+        ...(r.headlines || []).map((h, i) => `  [${i + 1}] (${h.angle || 'Option'}): ${h.text || ''}`),
+        '',
+        '2) ABOUT SECTION (ENGLISH):',
+        r.about_en || '',
+        '',
+        '3) ABOUT SECTION (ARABIC):',
+        r.about_ar || '',
+        '',
+        '4) EXPERIENCE UPGRADES:',
+        ...(r.experience_upgrades || []).map(ex => `  - ${ex.role || ''}:\n    ${ex.after || ''}`),
+        '',
+        '5) TOP 25 RECRUITER SEO SKILLS:',
+        (r.skills_seo || []).join(', '),
+        '',
+        '6) OUTREACH MESSAGES:',
+        `  - Connection Note (<=300 chars): ${(r.outreach_messages || {}).connection_note || ''}`,
+        `  - Recruiter DM: ${(r.outreach_messages || {}).recruiter_dm || ''}`,
+        `  - Hiring Manager DM: ${(r.outreach_messages || {}).hiring_manager_dm || ''}`,
+      ];
+      return lines.join('\n');
+    }
+
+    function copyFullLinkedInBlueprint() {
+      if (!lastLinkedInReport) return;
+      const txt = buildFullLinkedInBlueprintText(lastLinkedInReport);
+      copyLiText(txt);
+      showToast(currentUiLang === 'ar' ? '✅ تم نسخ الحزمة الكاملة بالترتيب وجاهزة للصق في LinkedIn!' : '✅ Full LinkedIn optimization pack copied!', 'success');
+    }
+
+    function downloadLinkedInBlueprintTxt() {
+      if (!lastLinkedInReport) return;
+      const txt = '\uFEFF' + buildFullLinkedInBlueprintText(lastLinkedInReport);
+      const blob = new Blob([txt], { type: 'text/plain;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'HirePath_LinkedIn_Optimization_Pack.txt';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    }
+
+    function openLinkedInQuickEdit() {
+      const firstHeadline = (lastLinkedInReport?.headlines || [])[0]?.text || '';
+      if (firstHeadline) {
+        copyLiText(firstHeadline);
+        showToast(currentUiLang === 'ar' ? '📋 تم نسخ العنوان الأول تلقائياً — جاري فتح حسابك على LinkedIn!' : '📋 Top Headline copied — opening LinkedIn!', 'success');
+      }
+      window.open('https://www.linkedin.com/in/me/', '_blank', 'noopener');
     }
 
     async function loadLinkedInPageContext() {
