@@ -1632,20 +1632,24 @@
               </div>
 
               <!-- Direct Per-Section LinkedIn Edit Buttons -->
-              <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-2 border-t border-slate-800/80">
-                <button type="button" onclick="applyLinkedInSection('headline')" class="px-2.5 py-2 rounded-xl bg-sky-600/25 hover:bg-sky-600/45 border border-sky-400/40 text-sky-200 text-[11px] font-bold transition flex items-center justify-center gap-1.5">
+              <div class="flex items-center justify-between text-[11px] text-slate-400 pt-1">
+                <span data-ar="تقدم التطبيق السريع (اضغط ← التبويب يفتح ← Ctrl+V ← حفظ):" data-en="Quick-Apply Progress (Click → Tab Opens → Ctrl+V → Save):">تقدم التطبيق السريع (اضغط ← التبويب يفتح ← Ctrl+V ← حفظ):</span>
+                <span id="li-apply-progress" class="font-black text-emerald-300">0 / 4</span>
+              </div>
+              <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1 border-t border-slate-800/80">
+                <button id="li-step-btn-headline" type="button" onclick="applyLinkedInSection('headline')" class="px-2.5 py-2 rounded-xl bg-sky-600/25 hover:bg-sky-600/45 border border-sky-400/40 text-sky-200 text-[11px] font-bold transition flex items-center justify-center gap-1.5">
                   <i data-lucide="award" class="w-3.5 h-3.5"></i>
                   <span data-ar="1. تعديل العنوان ↗" data-en="1. Edit Headline ↗">1. تعديل العنوان ↗</span>
                 </button>
-                <button type="button" onclick="applyLinkedInSection('about')" class="px-2.5 py-2 rounded-xl bg-indigo-600/25 hover:bg-indigo-600/45 border border-indigo-400/40 text-indigo-200 text-[11px] font-bold transition flex items-center justify-center gap-1.5">
+                <button id="li-step-btn-about" type="button" onclick="applyLinkedInSection('about')" class="px-2.5 py-2 rounded-xl bg-indigo-600/25 hover:bg-indigo-600/45 border border-indigo-400/40 text-indigo-200 text-[11px] font-bold transition flex items-center justify-center gap-1.5">
                   <i data-lucide="file-text" class="w-3.5 h-3.5"></i>
                   <span data-ar="2. تعديل النبذة ↗" data-en="2. Edit About ↗">2. تعديل النبذة ↗</span>
                 </button>
-                <button type="button" onclick="applyLinkedInSection('experience')" class="px-2.5 py-2 rounded-xl bg-amber-600/25 hover:bg-amber-600/45 border border-amber-400/40 text-amber-200 text-[11px] font-bold transition flex items-center justify-center gap-1.5">
+                <button id="li-step-btn-experience" type="button" onclick="applyLinkedInSection('experience')" class="px-2.5 py-2 rounded-xl bg-amber-600/25 hover:bg-amber-600/45 border border-amber-400/40 text-amber-200 text-[11px] font-bold transition flex items-center justify-center gap-1.5">
                   <i data-lucide="briefcase" class="w-3.5 h-3.5"></i>
                   <span data-ar="3. تعديل الخبرات ↗" data-en="3. Edit Experience ↗">3. تعديل الخبرات ↗</span>
                 </button>
-                <button type="button" onclick="applyLinkedInSection('skills')" class="px-2.5 py-2 rounded-xl bg-emerald-600/25 hover:bg-emerald-600/45 border border-emerald-400/40 text-emerald-200 text-[11px] font-bold transition flex items-center justify-center gap-1.5">
+                <button id="li-step-btn-skills" type="button" onclick="applyLinkedInSection('skills')" class="px-2.5 py-2 rounded-xl bg-emerald-600/25 hover:bg-emerald-600/45 border border-emerald-400/40 text-emerald-200 text-[11px] font-bold transition flex items-center justify-center gap-1.5">
                   <i data-lucide="tags" class="w-3.5 h-3.5"></i>
                   <span data-ar="4. إضافة المهارات ↗" data-en="4. Edit Skills ↗">4. إضافة المهارات ↗</span>
                 </button>
@@ -1690,16 +1694,22 @@
               <h4 class="text-sm font-bold text-indigo-300 flex items-center gap-2"><i data-lucide="file-text" class="w-4 h-4"></i> قسم «نبذة عني» الجاهز للنسخ (About Section)</h4>
               <div class="space-y-3">
                 <div class="bg-slate-900/90 border border-slate-700 rounded-xl p-3.5 space-y-2">
-                  <div class="flex items-center justify-between">
+                  <div class="flex items-center justify-between gap-2 flex-wrap">
                     <span class="text-xs font-bold text-white">English Executive About</span>
-                    <button type="button" onclick="copyLiElement('li-about-en')" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-sky-600 text-[10px] text-slate-200 font-bold transition">📋 نسخ</button>
+                    <div class="flex items-center gap-1.5">
+                      <button type="button" onclick="copyLiElement('li-about-en')" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-sky-600 text-[10px] text-slate-200 font-bold transition">📋 نسخ</button>
+                      <button type="button" onclick="copyAndOpenLinkedIn(document.getElementById('li-about-en')?.textContent, 'https://www.linkedin.com/in/me/edit/about/', 'قسم النبذة الإنجليزية (About)', 'about')" class="px-2.5 py-1 rounded-lg bg-indigo-600/40 hover:bg-indigo-600 border border-indigo-400/50 text-[10px] text-white font-bold transition">⚡ نسخ وفتح تعديل النبذة ↗</button>
+                    </div>
                   </div>
                   <p id="li-about-en" class="text-xs text-slate-300 whitespace-pre-line leading-relaxed" dir="ltr"></p>
                 </div>
                 <div class="bg-slate-900/90 border border-slate-700 rounded-xl p-3.5 space-y-2">
-                  <div class="flex items-center justify-between">
+                  <div class="flex items-center justify-between gap-2 flex-wrap">
                     <span class="text-xs font-bold text-white">النسخة العربية الاحترافية</span>
-                    <button type="button" onclick="copyLiElement('li-about-ar')" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-sky-600 text-[10px] text-slate-200 font-bold transition">📋 نسخ</button>
+                    <div class="flex items-center gap-1.5">
+                      <button type="button" onclick="copyLiElement('li-about-ar')" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-sky-600 text-[10px] text-slate-200 font-bold transition">📋 نسخ</button>
+                      <button type="button" onclick="copyAndOpenLinkedIn(document.getElementById('li-about-ar')?.textContent, 'https://www.linkedin.com/in/me/edit/about/', 'قسم النبذة العربية (About)', 'about')" class="px-2.5 py-1 rounded-lg bg-indigo-600/40 hover:bg-indigo-600 border border-indigo-400/50 text-[10px] text-white font-bold transition">⚡ نسخ وفتح تعديل النبذة ↗</button>
+                    </div>
                   </div>
                   <p id="li-about-ar" class="text-xs text-slate-300 whitespace-pre-line leading-relaxed"></p>
                 </div>
@@ -1708,9 +1718,12 @@
 
             <!-- Skills SEO -->
             <div class="glass-card rounded-2xl p-5 border border-slate-800 space-y-3">
-              <div class="flex items-center justify-between">
+              <div class="flex items-center justify-between gap-2 flex-wrap">
                 <h4 class="text-sm font-bold text-emerald-300 flex items-center gap-2"><i data-lucide="tags" class="w-4 h-4"></i> أفضل 25 مهارة وكلمة مفتاحية لـ LinkedIn SEO</h4>
-                <button type="button" onclick="copyLiAllSkills()" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-emerald-600 text-[10px] text-slate-200 font-bold transition">📋 نسخ الكل</button>
+                <div class="flex items-center gap-1.5">
+                  <button type="button" onclick="copyLiAllSkills()" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-emerald-600 text-[10px] text-slate-200 font-bold transition">📋 نسخ الكل</button>
+                  <button type="button" onclick="applyLinkedInSection('skills')" class="px-2.5 py-1 rounded-lg bg-emerald-600/40 hover:bg-emerald-600 border border-emerald-400/50 text-[10px] text-white font-bold transition">⚡ نسخ وفتح المهارات ↗</button>
+                </div>
               </div>
               <div id="li-skills-list" class="flex flex-wrap gap-1.5"></div>
             </div>
@@ -6126,11 +6139,88 @@
       lucide.createIcons();
     }
 
-    function copyLiText(txt) {
+    let liAppliedSteps = new Set();
+
+    function _syncCopyFallback(txt) {
+      if (!txt) return false;
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = txt;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.top = '-9999px';
+        ta.style.left = '-9999px';
+        document.body.appendChild(ta);
+        ta.select();
+        ta.setSelectionRange(0, txt.length);
+        const ok = document.execCommand('copy');
+        document.body.removeChild(ta);
+        return ok;
+      } catch (_) {
+        return false;
+      }
+    }
+
+    function copyLiText(txt, silent) {
       if (!txt) return;
-      navigator.clipboard.writeText(txt).then(() => {
+      const syncOk = _syncCopyFallback(txt);
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(txt).then(() => {
+          if (!silent) showToast(currentUiLang === 'ar' ? '📋 تم النسخ للحافظة بنجاح' : '📋 Copied to clipboard', 'success');
+        }).catch(() => {
+          if (!silent && syncOk) showToast(currentUiLang === 'ar' ? '📋 تم النسخ للحافظة بنجاح' : '📋 Copied to clipboard', 'success');
+        });
+      } else if (!silent && syncOk) {
         showToast(currentUiLang === 'ar' ? '📋 تم النسخ للحافظة بنجاح' : '📋 Copied to clipboard', 'success');
+      }
+    }
+
+    function markLinkedInStepDone(stepKey) {
+      if (!stepKey) return;
+      liAppliedSteps.add(stepKey);
+      const progEl = document.getElementById('li-apply-progress');
+      if (progEl) {
+        const count = liAppliedSteps.size;
+        progEl.textContent = count >= 4 ? `✅ ${count} / 4 (${currentUiLang === 'ar' ? 'مكتمل!' : 'Done!'})` : `${count} / 4`;
+      }
+      const btn = document.getElementById(`li-step-btn-${stepKey}`);
+      if (btn && !btn.dataset.done) {
+        btn.dataset.done = '1';
+        btn.classList.add('ring-2', 'ring-emerald-400', 'bg-emerald-500/25');
+        const sp = btn.querySelector('span');
+        if (sp && !sp.textContent.startsWith('✅')) {
+          sp.textContent = '✅ ' + sp.textContent;
+        }
+      }
+    }
+
+    function resetLinkedInApplyProgress() {
+      liAppliedSteps = new Set();
+      const progEl = document.getElementById('li-apply-progress');
+      if (progEl) progEl.textContent = '0 / 4';
+      ['headline', 'about', 'experience', 'skills'].forEach(k => {
+        const btn = document.getElementById(`li-step-btn-${k}`);
+        if (btn) {
+          delete btn.dataset.done;
+          btn.classList.remove('ring-2', 'ring-emerald-400', 'bg-emerald-500/25');
+          const sp = btn.querySelector('span');
+          if (sp) sp.textContent = sp.textContent.replace(/^✅\s*/, '');
+        }
       });
+    }
+
+    function copyAndOpenLinkedIn(textToCopy, targetUrl, label, stepKey) {
+      if (textToCopy) {
+        copyLiText(textToCopy, true);
+        showToast(
+          currentUiLang === 'ar'
+            ? `📋 تم نسخ ${label || 'المحتوى'} — افتح التبويب واضغط Ctrl+V ثم Save!`
+            : `📋 ${label || 'Content'} copied — press Ctrl+V & Save in the LinkedIn tab!`,
+          'success'
+        );
+      }
+      if (stepKey) markLinkedInStepDone(stepKey);
+      window.open(targetUrl || 'https://www.linkedin.com/in/me/', '_blank', 'noopener');
     }
 
     function copyLiElement(elId) {
@@ -6231,16 +6321,8 @@
         labelEn = '25 SEO Skills';
       }
 
-      if (textToCopy) {
-        copyLiText(textToCopy);
-        showToast(
-          currentUiLang === 'ar'
-            ? `📋 تم نسخ ${labelAr} تلقائياً — افتح التبويب واضغط Ctrl+V ثم حفظ!`
-            : `📋 ${labelEn} copied — press Ctrl+V & Save in the opened LinkedIn tab!`,
-          'success'
-        );
-      }
-      window.open(targetUrl, '_blank', 'noopener');
+      const label = currentUiLang === 'ar' ? labelAr : labelEn;
+      copyAndOpenLinkedIn(textToCopy, targetUrl, label, section);
     }
 
     async function loadLinkedInPageContext() {
@@ -6364,6 +6446,7 @@
     function renderLinkedInReport(r) {
       if (!r) return;
       lastLinkedInReport = r;
+      resetLinkedInApplyProgress();
       document.getElementById('li-empty-state')?.classList.add('hidden');
       const box = document.getElementById('li-results-container');
       if (box) box.classList.remove('hidden');
@@ -6423,15 +6506,21 @@
 
       const hlEl = document.getElementById('li-headlines-list');
       if (hlEl) {
-        hlEl.innerHTML = (r.headlines || []).map((h, i) => `
+        hlEl.innerHTML = (r.headlines || []).map((h, i) => {
+          const safeTxt = JSON.stringify(String(h.text || '')).replace(/"/g, '&quot;');
+          return `
           <div class="bg-slate-900/90 border border-slate-700 rounded-xl p-3 space-y-1.5">
-            <div class="flex items-center justify-between text-[11px]">
+            <div class="flex items-center justify-between gap-2 flex-wrap text-[11px]">
               <span class="text-sky-300 font-bold">${escapeHtml(h.angle || ('Option ' + (i + 1)))} (${Number(h.char_count || String(h.text || '').length)}/220)</span>
-              <button type="button" onclick="copyLiText(${JSON.stringify(String(h.text || '')).replace(/"/g, '&quot;')})" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-sky-600 text-slate-200 font-bold">📋 نسخ</button>
+              <div class="flex items-center gap-1.5">
+                <button type="button" onclick="copyLiText(${safeTxt})" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-sky-600 text-slate-200 font-bold">📋 نسخ</button>
+                <button type="button" onclick="copyAndOpenLinkedIn(${safeTxt}, 'https://www.linkedin.com/in/me/edit/intro/', 'العنوان المهني (Headline)', 'headline')" class="px-2 py-0.5 rounded bg-sky-600/40 hover:bg-sky-600 border border-sky-400/50 text-white font-bold">⚡ نسخ وفتح المقدمة ↗</button>
+              </div>
             </div>
             <div class="text-xs text-white font-semibold" dir="auto">${escapeHtml(h.text || '')}</div>
           </div>
-        `).join('');
+        `;
+        }).join('');
       }
 
       setTxt('li-about-en', r.about_en || '');
@@ -6446,16 +6535,22 @@
 
       const expEl = document.getElementById('li-exp-list');
       if (expEl) {
-        expEl.innerHTML = (r.experience_upgrades || []).map(ex => `
+        expEl.innerHTML = (r.experience_upgrades || []).map(ex => {
+          const safeAfter = JSON.stringify(String(ex.after || '')).replace(/"/g, '&quot;');
+          return `
           <div class="bg-slate-900/90 border border-slate-700 rounded-xl p-3 space-y-1.5 text-xs">
-            <div class="font-bold text-amber-300">${escapeHtml(ex.role || '')}</div>
-            ${ex.before ? `<div class="text-[11px] text-red-300/80 line-through">${escapeHtml(ex.before)}</div>` : ''}
-            <div class="flex items-start justify-between gap-2">
-              <div class="text-slate-200 leading-relaxed" dir="auto">${escapeHtml(ex.after || '')}</div>
-              <button type="button" onclick="copyLiText(${JSON.stringify(String(ex.after || '')).replace(/"/g, '&quot;')})" class="shrink-0 px-2 py-1 rounded bg-slate-800 hover:bg-amber-600 text-[10px] text-white font-bold">📋</button>
+            <div class="flex items-center justify-between gap-2 flex-wrap">
+              <div class="font-bold text-amber-300">${escapeHtml(ex.role || '')}</div>
+              <div class="flex items-center gap-1.5">
+                <button type="button" onclick="copyLiText(${safeAfter})" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-amber-600 text-[10px] text-white font-bold">📋 نسخ</button>
+                <button type="button" onclick="copyAndOpenLinkedIn(${safeAfter}, 'https://www.linkedin.com/in/me/details/experience/', 'نقاط الخبرة', 'experience')" class="px-2 py-0.5 rounded bg-amber-600/40 hover:bg-amber-600 border border-amber-400/50 text-[10px] text-white font-bold">⚡ نسخ وفتح الخبرات ↗</button>
+              </div>
             </div>
+            ${ex.before ? `<div class="text-[11px] text-red-300/80 line-through">${escapeHtml(ex.before)}</div>` : ''}
+            <div class="text-slate-200 leading-relaxed" dir="auto">${escapeHtml(ex.after || '')}</div>
           </div>
-        `).join('');
+        `;
+        }).join('');
       }
 
       const outEl = document.getElementById('li-outreach-list');
@@ -6479,15 +6574,21 @@
 
       const pEl = document.getElementById('li-posts-list');
       if (pEl) {
-        pEl.innerHTML = (r.starter_posts || []).map(p => `
+        pEl.innerHTML = (r.starter_posts || []).map(p => {
+          const safePost = JSON.stringify(String(p.content || '')).replace(/"/g, '&quot;');
+          return `
           <div class="bg-slate-900/90 border border-slate-700 rounded-xl p-3 space-y-1.5 text-xs">
-            <div class="flex items-center justify-between">
+            <div class="flex items-center justify-between gap-2 flex-wrap">
               <span class="font-bold text-cyan-300">${escapeHtml(p.topic || 'LinkedIn Post')}</span>
-              <button type="button" onclick="copyLiText(${JSON.stringify(String(p.content || '')).replace(/"/g, '&quot;')})" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-cyan-600 text-[10px] text-white font-bold">📋 نسخ</button>
+              <div class="flex items-center gap-1.5">
+                <button type="button" onclick="copyLiText(${safePost})" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-cyan-600 text-[10px] text-white font-bold">📋 نسخ</button>
+                <button type="button" onclick="copyAndOpenLinkedIn(${safePost}, 'https://www.linkedin.com/feed/?shareActive=true', 'المنشور الاحترافي', '')" class="px-2 py-0.5 rounded bg-cyan-600/40 hover:bg-cyan-600 border border-cyan-400/50 text-[10px] text-white font-bold">⚡ نسخ وفتح نافذة النشر ↗</button>
+              </div>
             </div>
             <div class="text-slate-300 whitespace-pre-line leading-relaxed" dir="auto">${escapeHtml(p.content || '')}</div>
           </div>
-        `).join('');
+        `;
+        }).join('');
       }
 
       box?.scrollIntoView({ behavior: 'smooth', block: 'start' });
