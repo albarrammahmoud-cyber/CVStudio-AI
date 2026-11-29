@@ -1632,9 +1632,15 @@
               </div>
 
               <!-- Direct Per-Section LinkedIn Edit Buttons -->
-              <div class="flex items-center justify-between text-[11px] text-slate-400 pt-1">
-                <span data-ar="تقدم التطبيق السريع (اضغط ← التبويب يفتح ← Ctrl+V ← حفظ):" data-en="Quick-Apply Progress (Click → Tab Opens → Ctrl+V → Save):">تقدم التطبيق السريع (اضغط ← التبويب يفتح ← Ctrl+V ← حفظ):</span>
-                <span id="li-apply-progress" class="font-black text-emerald-300">0 / 4</span>
+              <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400 pt-1">
+                <div class="flex flex-wrap items-center gap-2">
+                  <span data-ar="تقدم التطبيق السريع:" data-en="Quick-Apply Progress:">تقدم التطبيق السريع:</span>
+                  <span id="li-apply-progress" class="font-black text-emerald-300">0 / 4</span>
+                </div>
+                <div class="flex items-center gap-1.5">
+                  <label for="li-username-input" class="text-[10px] text-slate-400" data-ar="معرّف LinkedIn:" data-en="LinkedIn Handle:">معرّف LinkedIn:</label>
+                  <input id="li-username-input" type="text" dir="ltr" oninput="saveLinkedInHandle(this.value)" placeholder="mahmoud-elbaram-1b4894105" class="w-48 sm:w-56 px-2 py-1 rounded-lg bg-slate-950/80 border border-slate-700 text-[11px] text-sky-200 placeholder-slate-500 focus:outline-none focus:border-sky-400" />
+                </div>
               </div>
               <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1 border-t border-slate-800/80">
                 <button id="li-step-btn-headline" type="button" onclick="applyLinkedInSection('headline')" class="px-2.5 py-2 rounded-xl bg-sky-600/25 hover:bg-sky-600/45 border border-sky-400/40 text-sky-200 text-[11px] font-bold transition flex items-center justify-center gap-1.5">
@@ -1698,7 +1704,7 @@
                     <span class="text-xs font-bold text-white">English Executive About</span>
                     <div class="flex items-center gap-1.5">
                       <button type="button" onclick="copyLiElement('li-about-en')" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-sky-600 text-[10px] text-slate-200 font-bold transition">📋 نسخ</button>
-                      <button type="button" onclick="copyAndOpenLinkedIn(document.getElementById('li-about-en')?.textContent, 'https://www.linkedin.com/in/me/#about', 'قسم النبذة الإنجليزية (About) — اضغط ✏️ في قسم About ثم Ctrl+V', 'about')" class="px-2.5 py-1 rounded-lg bg-indigo-600/40 hover:bg-indigo-600 border border-indigo-400/50 text-[10px] text-white font-bold transition">⚡ نسخ وفتح قسم النبذة ↗</button>
+                      <button type="button" onclick="copyAndOpenLinkedIn(document.getElementById('li-about-en')?.textContent, getLinkedInUrl('about'), 'قسم النبذة الإنجليزية (About) — اضغط ✏️ في قسم About ثم Ctrl+V', 'about')" class="px-2.5 py-1 rounded-lg bg-indigo-600/40 hover:bg-indigo-600 border border-indigo-400/50 text-[10px] text-white font-bold transition">⚡ نسخ وفتح قسم النبذة ↗</button>
                     </div>
                   </div>
                   <p id="li-about-en" class="text-xs text-slate-300 whitespace-pre-line leading-relaxed" dir="ltr"></p>
@@ -1708,7 +1714,7 @@
                     <span class="text-xs font-bold text-white">النسخة العربية الاحترافية</span>
                     <div class="flex items-center gap-1.5">
                       <button type="button" onclick="copyLiElement('li-about-ar')" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-sky-600 text-[10px] text-slate-200 font-bold transition">📋 نسخ</button>
-                      <button type="button" onclick="copyAndOpenLinkedIn(document.getElementById('li-about-ar')?.textContent, 'https://www.linkedin.com/in/me/#about', 'قسم النبذة العربية (About) — اضغط ✏️ في قسم About ثم Ctrl+V', 'about')" class="px-2.5 py-1 rounded-lg bg-indigo-600/40 hover:bg-indigo-600 border border-indigo-400/50 text-[10px] text-white font-bold transition">⚡ نسخ وفتح قسم النبذة ↗</button>
+                      <button type="button" onclick="copyAndOpenLinkedIn(document.getElementById('li-about-ar')?.textContent, getLinkedInUrl('about'), 'قسم النبذة العربية (About) — اضغط ✏️ في قسم About ثم Ctrl+V', 'about')" class="px-2.5 py-1 rounded-lg bg-indigo-600/40 hover:bg-indigo-600 border border-indigo-400/50 text-[10px] text-white font-bold transition">⚡ نسخ وفتح قسم النبذة ↗</button>
                     </div>
                   </div>
                   <p id="li-about-ar" class="text-xs text-slate-300 whitespace-pre-line leading-relaxed"></p>
@@ -6306,25 +6312,54 @@
       URL.revokeObjectURL(url);
     }
 
+    function extractLinkedInSlug(raw) {
+      if (!raw) return '';
+      const s = String(raw).trim();
+      const m = s.match(/linkedin\.com\/in\/([A-Za-z0-9\-_%]+)/i);
+      const slug = (m ? m[1] : s).replace(/^\/+|\/+$/g, '').split(/[?#]/)[0];
+      if (!slug || slug.toLowerCase() === 'me') return '';
+      return slug;
+    }
+
+    function saveLinkedInHandle(val) {
+      const slug = extractLinkedInSlug(val);
+      try {
+        if (slug) localStorage.setItem('hirepath_li_username', slug);
+        else localStorage.removeItem('hirepath_li_username');
+      } catch (_) {}
+    }
+
+    function getLinkedInUrl(section) {
+      const inp = document.getElementById('li-username-input');
+      let slug = extractLinkedInSlug(inp ? inp.value : '');
+      if (!slug) {
+        try { slug = extractLinkedInSlug(localStorage.getItem('hirepath_li_username') || ''); } catch (_) {}
+      }
+      const base = slug ? `https://www.linkedin.com/in/${slug}` : 'https://www.linkedin.com/in/me';
+      if (section === 'headline') return `${base}/edit/intro/`;
+      if (section === 'about') return `${base}/#about`;
+      if (section === 'experience') return `${base}/details/experience/`;
+      if (section === 'skills') return slug ? `${base}/skills/edit/forms/new/` : 'https://www.linkedin.com/in/me/details/skills/';
+      return `${base}/`;
+    }
+
     function applyLinkedInSection(section) {
       if (!lastLinkedInReport) return;
       const r = lastLinkedInReport;
       const langPref = document.getElementById('li-lang-select')?.value || 'both';
       let textToCopy = '';
-      let targetUrl = 'https://www.linkedin.com/in/me/';
+      let targetUrl = getLinkedInUrl(section);
       let labelAr = '';
       let labelEn = '';
 
       if (section === 'headline') {
         textToCopy = (r.headlines || [])[0]?.text || '';
-        targetUrl = 'https://www.linkedin.com/in/me/edit/intro/';
         labelAr = 'العنوان المهني (Headline)';
         labelEn = 'Headline';
       } else if (section === 'about') {
         textToCopy = langPref === 'ar'
           ? (r.about_ar || r.about_en || '')
           : (r.about_en || r.about_ar || '');
-        targetUrl = 'https://www.linkedin.com/in/me/#about';
         labelAr = 'قسم النبذة (About) — اضغط أيقونة القلم ✏️ في قسم About ثم Ctrl+V';
         labelEn = 'About section — click the ✏️ icon on About then Ctrl+V';
       } else if (section === 'experience') {
@@ -6332,13 +6367,11 @@
           .map(ex => `${ex.role || ''}\n${ex.after || ''}`.trim())
           .filter(Boolean)
           .join('\n\n');
-        targetUrl = 'https://www.linkedin.com/in/me/details/experience/';
         labelAr = 'نقاط الخبرة المرقّاة';
         labelEn = 'Upgraded Experience';
       } else if (section === 'skills') {
         const firstSkill = String((r.skills_seo || [])[0] || '').slice(0, 100);
         textToCopy = firstSkill;
-        targetUrl = 'https://www.linkedin.com/in/me/details/skills/';
         labelAr = `المهارة الأولى (${firstSkill}) — أضفها ثم اضغط باقي المهارات بالأسفل واحدة تلو الأخرى`;
         labelEn = `First skill (${firstSkill}) — add it then click the next skills below one by one`;
       }
@@ -6469,6 +6502,16 @@
       if (!r) return;
       lastLinkedInReport = r;
       resetLinkedInApplyProgress();
+      const handleInp = document.getElementById('li-username-input');
+      if (handleInp) {
+        const detectedSlug = extractLinkedInSlug(r.linkedin_username || '');
+        if (detectedSlug) {
+          handleInp.value = detectedSlug;
+          saveLinkedInHandle(detectedSlug);
+        } else if (!handleInp.value) {
+          try { handleInp.value = localStorage.getItem('hirepath_li_username') || ''; } catch (_) {}
+        }
+      }
       document.getElementById('li-empty-state')?.classList.add('hidden');
       const box = document.getElementById('li-results-container');
       if (box) box.classList.remove('hidden');
@@ -6536,7 +6579,7 @@
               <span class="text-sky-300 font-bold">${escapeHtml(h.angle || ('Option ' + (i + 1)))} (${Number(h.char_count || String(h.text || '').length)}/220)</span>
               <div class="flex items-center gap-1.5">
                 <button type="button" onclick="copyLiText(${safeTxt})" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-sky-600 text-slate-200 font-bold">📋 نسخ</button>
-                <button type="button" onclick="copyAndOpenLinkedIn(${safeTxt}, 'https://www.linkedin.com/in/me/edit/intro/', 'العنوان المهني (Headline)', 'headline')" class="px-2 py-0.5 rounded bg-sky-600/40 hover:bg-sky-600 border border-sky-400/50 text-white font-bold">⚡ نسخ وفتح المقدمة ↗</button>
+                <button type="button" onclick="copyAndOpenLinkedIn(${safeTxt}, getLinkedInUrl('headline'), 'العنوان المهني (Headline)', 'headline')" class="px-2 py-0.5 rounded bg-sky-600/40 hover:bg-sky-600 border border-sky-400/50 text-white font-bold">⚡ نسخ وفتح المقدمة ↗</button>
               </div>
             </div>
             <div class="text-xs text-white font-semibold" dir="auto">${escapeHtml(h.text || '')}</div>
@@ -6571,7 +6614,7 @@
               <div class="font-bold text-amber-300">${escapeHtml(ex.role || '')}</div>
               <div class="flex items-center gap-1.5">
                 <button type="button" onclick="copyLiText(${safeAfter})" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-amber-600 text-[10px] text-white font-bold">📋 نسخ</button>
-                <button type="button" onclick="copyAndOpenLinkedIn(${safeAfter}, 'https://www.linkedin.com/in/me/details/experience/', 'نقاط الخبرة', 'experience')" class="px-2 py-0.5 rounded bg-amber-600/40 hover:bg-amber-600 border border-amber-400/50 text-[10px] text-white font-bold">⚡ نسخ وفتح الخبرات ↗</button>
+                <button type="button" onclick="copyAndOpenLinkedIn(${safeAfter}, getLinkedInUrl('experience'), 'نقاط الخبرة', 'experience')" class="px-2 py-0.5 rounded bg-amber-600/40 hover:bg-amber-600 border border-amber-400/50 text-[10px] text-white font-bold">⚡ نسخ وفتح الخبرات ↗</button>
               </div>
             </div>
             ${ex.before ? `<div class="text-[11px] text-red-300/80 line-through">${escapeHtml(ex.before)}</div>` : ''}

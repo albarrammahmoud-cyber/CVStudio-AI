@@ -1456,9 +1456,19 @@ async def api_linkedin_optimize(
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"خطأ في تحديث الرصيد: {e}")
 
+    li_username = ""
+    m_li = re.search(r"linkedin\.com/in/([A-Za-z0-9\-_%]+)", combined_text, re.I)
+    if m_li:
+        cand = m_li.group(1).strip("/.,;:")
+        if cand.lower() not in ("me", "in", "pub"):
+            li_username = cand
+    if isinstance(report, dict) and li_username and not report.get("linkedin_username"):
+        report["linkedin_username"] = li_username
+
     resp = {
         "status": "success",
         "report": report,
+        "linkedin_username": li_username,
         "user": updated_user,
     }
     try:
