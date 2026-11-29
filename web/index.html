@@ -1698,7 +1698,7 @@
                     <span class="text-xs font-bold text-white">English Executive About</span>
                     <div class="flex items-center gap-1.5">
                       <button type="button" onclick="copyLiElement('li-about-en')" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-sky-600 text-[10px] text-slate-200 font-bold transition">📋 نسخ</button>
-                      <button type="button" onclick="copyAndOpenLinkedIn(document.getElementById('li-about-en')?.textContent, 'https://www.linkedin.com/in/me/edit/about/', 'قسم النبذة الإنجليزية (About)', 'about')" class="px-2.5 py-1 rounded-lg bg-indigo-600/40 hover:bg-indigo-600 border border-indigo-400/50 text-[10px] text-white font-bold transition">⚡ نسخ وفتح تعديل النبذة ↗</button>
+                      <button type="button" onclick="copyAndOpenLinkedIn(document.getElementById('li-about-en')?.textContent, 'https://www.linkedin.com/in/me/#about', 'قسم النبذة الإنجليزية (About) — اضغط ✏️ في قسم About ثم Ctrl+V', 'about')" class="px-2.5 py-1 rounded-lg bg-indigo-600/40 hover:bg-indigo-600 border border-indigo-400/50 text-[10px] text-white font-bold transition">⚡ نسخ وفتح قسم النبذة ↗</button>
                     </div>
                   </div>
                   <p id="li-about-en" class="text-xs text-slate-300 whitespace-pre-line leading-relaxed" dir="ltr"></p>
@@ -1708,7 +1708,7 @@
                     <span class="text-xs font-bold text-white">النسخة العربية الاحترافية</span>
                     <div class="flex items-center gap-1.5">
                       <button type="button" onclick="copyLiElement('li-about-ar')" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-sky-600 text-[10px] text-slate-200 font-bold transition">📋 نسخ</button>
-                      <button type="button" onclick="copyAndOpenLinkedIn(document.getElementById('li-about-ar')?.textContent, 'https://www.linkedin.com/in/me/edit/about/', 'قسم النبذة العربية (About)', 'about')" class="px-2.5 py-1 rounded-lg bg-indigo-600/40 hover:bg-indigo-600 border border-indigo-400/50 text-[10px] text-white font-bold transition">⚡ نسخ وفتح تعديل النبذة ↗</button>
+                      <button type="button" onclick="copyAndOpenLinkedIn(document.getElementById('li-about-ar')?.textContent, 'https://www.linkedin.com/in/me/#about', 'قسم النبذة العربية (About) — اضغط ✏️ في قسم About ثم Ctrl+V', 'about')" class="px-2.5 py-1 rounded-lg bg-indigo-600/40 hover:bg-indigo-600 border border-indigo-400/50 text-[10px] text-white font-bold transition">⚡ نسخ وفتح قسم النبذة ↗</button>
                     </div>
                   </div>
                   <p id="li-about-ar" class="text-xs text-slate-300 whitespace-pre-line leading-relaxed"></p>
@@ -1722,9 +1722,10 @@
                 <h4 class="text-sm font-bold text-emerald-300 flex items-center gap-2"><i data-lucide="tags" class="w-4 h-4"></i> أفضل 25 مهارة وكلمة مفتاحية لـ LinkedIn SEO</h4>
                 <div class="flex items-center gap-1.5">
                   <button type="button" onclick="copyLiAllSkills()" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-emerald-600 text-[10px] text-slate-200 font-bold transition">📋 نسخ الكل</button>
-                  <button type="button" onclick="applyLinkedInSection('skills')" class="px-2.5 py-1 rounded-lg bg-emerald-600/40 hover:bg-emerald-600 border border-emerald-400/50 text-[10px] text-white font-bold transition">⚡ نسخ وفتح المهارات ↗</button>
+                  <button type="button" onclick="applyLinkedInSection('skills')" class="px-2.5 py-1 rounded-lg bg-emerald-600/40 hover:bg-emerald-600 border border-emerald-400/50 text-[10px] text-white font-bold transition">⚡ نسخ أول مهارة وفتح المهارات ↗</button>
                 </div>
               </div>
+              <p class="text-[11px] text-slate-400" data-ar="💡 LinkedIn يقبل مهارة واحدة في كل مرة (بحد أقصى 100 حرف) — اضغط على أي مهارة بالأسفل لنسخها مفردة وتمييزها بـ ✅:" data-en="💡 LinkedIn accepts 1 skill at a time (max 100 chars) — click any skill below to copy it individually & mark ✅:">💡 LinkedIn يقبل مهارة واحدة في كل مرة (بحد أقصى 100 حرف) — اضغط على أي مهارة بالأسفل لنسخها مفردة وتمييزها بـ ✅:</p>
               <div id="li-skills-list" class="flex flex-wrap gap-1.5"></div>
             </div>
 
@@ -6233,6 +6234,26 @@
       if (skills.length) copyLiText(skills.join(', '));
     }
 
+    function copySingleSkillChip(btn, skillTxt) {
+      if (!skillTxt) return;
+      copyLiText(skillTxt, true);
+      if (btn && !btn.dataset.copied) {
+        btn.dataset.copied = '1';
+        btn.classList.remove('bg-emerald-500/10', 'border-emerald-500/30', 'text-emerald-200');
+        btn.classList.add('bg-emerald-600/35', 'border-emerald-400', 'text-white');
+        const sp = btn.querySelector('span');
+        if (sp && !sp.textContent.startsWith('✅')) {
+          sp.textContent = '✅ ' + sp.textContent;
+        }
+      }
+      showToast(
+        currentUiLang === 'ar'
+          ? `📋 تم نسخ "${skillTxt}" — الصقها في Add skill (Ctrl+V)`
+          : `📋 Copied "${skillTxt}" — paste in Add skill (Ctrl+V)`,
+        'success'
+      );
+    }
+
     function buildFullLinkedInBlueprintText(r) {
       if (!r) return '';
       const lines = [
@@ -6303,9 +6324,9 @@
         textToCopy = langPref === 'ar'
           ? (r.about_ar || r.about_en || '')
           : (r.about_en || r.about_ar || '');
-        targetUrl = 'https://www.linkedin.com/in/me/edit/about/';
-        labelAr = 'قسم النبذة (About)';
-        labelEn = 'About section';
+        targetUrl = 'https://www.linkedin.com/in/me/#about';
+        labelAr = 'قسم النبذة (About) — اضغط أيقونة القلم ✏️ في قسم About ثم Ctrl+V';
+        labelEn = 'About section — click the ✏️ icon on About then Ctrl+V';
       } else if (section === 'experience') {
         textToCopy = (r.experience_upgrades || [])
           .map(ex => `${ex.role || ''}\n${ex.after || ''}`.trim())
@@ -6315,10 +6336,11 @@
         labelAr = 'نقاط الخبرة المرقّاة';
         labelEn = 'Upgraded Experience';
       } else if (section === 'skills') {
-        textToCopy = (r.skills_seo || []).join(', ');
+        const firstSkill = String((r.skills_seo || [])[0] || '').slice(0, 100);
+        textToCopy = firstSkill;
         targetUrl = 'https://www.linkedin.com/in/me/details/skills/';
-        labelAr = 'قائمة المهارات (25 مهارة)';
-        labelEn = '25 SEO Skills';
+        labelAr = `المهارة الأولى (${firstSkill}) — أضفها ثم اضغط باقي المهارات بالأسفل واحدة تلو الأخرى`;
+        labelEn = `First skill (${firstSkill}) — add it then click the next skills below one by one`;
       }
 
       const label = currentUiLang === 'ar' ? labelAr : labelEn;
@@ -6528,9 +6550,15 @@
 
       const skEl = document.getElementById('li-skills-list');
       if (skEl) {
-        skEl.innerHTML = (r.skills_seo || []).map(sk => `
-          <span onclick="copyLiText(${JSON.stringify(String(sk)).replace(/"/g, '&quot;')})" title="انقر للنسخ" class="cursor-pointer px-2.5 py-1 rounded-lg bg-emerald-500/10 hover:bg-emerald-500/25 border border-emerald-500/30 text-emerald-200 text-[11px] font-semibold">${escapeHtml(sk)}</span>
-        `).join('');
+        skEl.innerHTML = (r.skills_seo || []).map((sk, idx) => {
+          const cleanSk = String(sk).slice(0, 100);
+          const safeSk = JSON.stringify(cleanSk).replace(/"/g, '&quot;');
+          return `
+          <button type="button" onclick="copySingleSkillChip(this, ${safeSk})" title="انقر لنسخ هذه المهارة مفردة" class="cursor-pointer px-2.5 py-1 rounded-lg bg-emerald-500/10 hover:bg-emerald-500/25 border border-emerald-500/30 text-emerald-200 text-[11px] font-semibold transition flex items-center gap-1">
+            <span>${idx + 1}. ${escapeHtml(sk)}</span>
+          </button>
+        `;
+        }).join('');
       }
 
       const expEl = document.getElementById('li-exp-list');
