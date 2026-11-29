@@ -114,9 +114,34 @@ class LinkedInOptimizer:
         self.api_key = api_key or os.environ.get("GEMINI_API_KEY") or os.environ.get("GOOGLE_API_KEY")
         self.model = model or "gemini-3.5-flash"
 
-    def _get_client(self):
-        from google import genai
-        return genai.Client(api_key=self.api_key)
+    def _generate_with_model(self, model_name: str, prompt: str) -> str:
+        if not self.api_key:
+            raise RuntimeError("يرجى إدخال مفتاح Gemini API في إعدادات الذكاء الاصطناعي أو متغيرات البيئة.")
+        try:
+            from google import genai
+            client = genai.Client(api_key=self.api_key)
+            response = client.models.generate_content(
+                model=model_name,
+                contents=prompt,
+            )
+            return (response.text or "").strip()
+        except ImportError:
+            import httpx
+            url = f"https://generativelanguage.googleapis.com/v1beta/models/{model_name}:generateContent"
+            r = httpx.post(
+                url,
+                params={"key": self.api_key},
+                json={"contents": [{"parts": [{"text": prompt}]}]},
+                timeout=90.0,
+            )
+            if r.status_code >= 400:
+                raise RuntimeError(f"{r.status_code} {r.text[:300]}")
+            payload = r.json()
+            candidates = payload.get("candidates") or []
+            if not candidates:
+                return ""
+            parts = (candidates[0].get("content") or {}).get("parts") or []
+            return "".join(str(p.get("text") or "") for p in parts).strip()
 
     def extract_text_from_file(self, file_path: str) -> str:
         ext = os.path.splitext(file_path)[1].lower()
@@ -143,18 +168,13 @@ class LinkedInOptimizer:
             language=language,
         )
 
-        client = self._get_client()
         models_to_try = [self.model] + [m for m in self.FALLBACK_MODELS if m != self.model]
         last_error = None
         raw_text = ""
 
         for model_name in models_to_try:
             try:
-                response = client.models.generate_content(
-                    model=model_name,
-                    contents=prompt,
-                )
-                raw_text = (response.text or "").strip()
+                raw_text = self._generate_with_model(model_name, prompt)
                 if raw_text:
                     break
             except Exception as e:
