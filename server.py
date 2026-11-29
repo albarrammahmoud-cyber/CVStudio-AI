@@ -1408,9 +1408,28 @@ async def api_linkedin_optimize(
         combined_text = (combined_text + "\n\n=== PLATFORM CV DATA ===\n" + cv_imported_text).strip()
 
     temp_path = None
+    pdf_li_username = ""
     if file and file.filename:
         try:
             temp_path = _safe_save_upload(file, UPLOADS_DIR, prefix=f"li_{uuid.uuid4().hex[:8]}_")
+            if temp_path.lower().endswith(".pdf"):
+                try:
+                    import fitz
+                    doc = fitz.open(temp_path)
+                    for page in doc:
+                        for lnk in page.get_links():
+                            uri = lnk.get("uri") or ""
+                            m_u = re.search(r"linkedin\.com/in/([A-Za-z0-9\-_%]+)", uri, re.I)
+                            if m_u:
+                                cand_u = m_u.group(1).strip("/.,;:")
+                                if cand_u and not cand_u.endswith("-") and cand_u.lower() not in ("me", "in", "pub"):
+                                    pdf_li_username = cand_u
+                                    break
+                        if pdf_li_username:
+                            break
+                    doc.close()
+                except Exception:
+                    pass
             extracted = optimizer.extract_text_from_file(temp_path)
             if extracted and extracted.strip():
                 combined_text = (extracted.strip() + "\n\n" + combined_text).strip()
@@ -1456,12 +1475,19 @@ async def api_linkedin_optimize(
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"خطأ في تحديث الرصيد: {e}")
 
-    li_username = ""
-    m_li = re.search(r"linkedin\.com/in/([A-Za-z0-9\-_%]+)", combined_text, re.I)
-    if m_li:
-        cand = m_li.group(1).strip("/.,;:")
-        if cand.lower() not in ("me", "in", "pub"):
-            li_username = cand
+    li_username = pdf_li_username
+    if not li_username:
+        unwrapped_text = re.sub(
+            r"(linkedin\.com/in/[A-Za-z0-9\-_%]*-)\s*\r?\n\s*([A-Za-z0-9\-_%]+)",
+            r"\1\2",
+            combined_text,
+            flags=re.I,
+        )
+        m_li = re.search(r"linkedin\.com/in/([A-Za-z0-9\-_%]+)", unwrapped_text, re.I)
+        if m_li:
+            cand = m_li.group(1).strip("/.,;:")
+            if cand and not cand.endswith("-") and cand.lower() not in ("me", "in", "pub"):
+                li_username = cand
     if isinstance(report, dict) and li_username and not report.get("linkedin_username"):
         report["linkedin_username"] = li_username
 

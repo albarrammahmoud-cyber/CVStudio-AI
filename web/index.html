@@ -6317,7 +6317,7 @@
       const s = String(raw).trim();
       const m = s.match(/linkedin\.com\/in\/([A-Za-z0-9\-_%]+)/i);
       const slug = (m ? m[1] : s).replace(/^\/+|\/+$/g, '').split(/[?#]/)[0];
-      if (!slug || slug.toLowerCase() === 'me') return '';
+      if (!slug || slug.toLowerCase() === 'me' || slug.endsWith('-')) return '';
       return slug;
     }
 
@@ -6508,8 +6508,14 @@
         if (detectedSlug) {
           handleInp.value = detectedSlug;
           saveLinkedInHandle(detectedSlug);
-        } else if (!handleInp.value) {
-          try { handleInp.value = localStorage.getItem('hirepath_li_username') || ''; } catch (_) {}
+        } else {
+          const curClean = extractLinkedInSlug(handleInp.value);
+          if (!curClean) {
+            let stored = '';
+            try { stored = extractLinkedInSlug(localStorage.getItem('hirepath_li_username') || ''); } catch (_) {}
+            handleInp.value = stored;
+            if (!stored) { try { localStorage.removeItem('hirepath_li_username'); } catch (_) {} }
+          }
         }
       }
       document.getElementById('li-empty-state')?.classList.add('hidden');
