@@ -1356,6 +1356,8 @@ async def api_linkedin_optimize(
     target_role: str = Form(""),
     target_industry: str = Form(""),
     language: str = Form("both"),
+    output_id: str = Form(""),
+    job_id: str = Form(""),
     api_key: str = Form(""),
     model: str = Form("gemini-3.5-flash"),
     file: Optional[UploadFile] = File(None),
@@ -1363,7 +1365,7 @@ async def api_linkedin_optimize(
 ):
     """
     20-Year LinkedIn Strategist & Recruiter SEO Engine:
-    Accepts LinkedIn PDF ('Save to PDF') and/or pasted profile text, returns full optimization blueprint.
+    Accepts LinkedIn PDF ('Save to PDF'), saved platform CV (output_id/job_id), and/or pasted profile text, returns full optimization blueprint.
     """
     _check_rate_limit(request, "ai", max_req=25, window_sec=60)
     _require_service_quota(_user, "linkedin")
@@ -1376,6 +1378,35 @@ async def api_linkedin_optimize(
     )
 
     combined_text = (profile_text or "").strip()
+
+    # Optional: Import from saved platform CV (output_id) or active studio session (job_id)
+    cv_imported_text = ""
+    if output_id and output_id.strip():
+        try:
+            oid = int(output_id.strip())
+            outputs = db.get_user_outputs(_user["id"], limit=50)
+            matched_out = next((o for o in outputs if o.get("id") == oid), None)
+            if matched_out:
+                p = matched_out.get("payload") or {}
+                cv_json = p.get("tailored_cv") or p.get("cv_data") or p
+                cv_imported_text = json.dumps(cv_json, ensure_ascii=False)
+                if not target_role and matched_out.get("summary"):
+                    target_role = str(matched_out.get("summary"))[:120]
+        except Exception:
+            pass
+    elif job_id and job_id.strip() and job_id.strip() != "demo":
+        try:
+            clean_jid = _validate_job_id(job_id.strip())
+            cache_path = os.path.join(CACHE_DIR, f"{clean_jid}.json")
+            if os.path.exists(cache_path):
+                with open(cache_path, "r", encoding="utf-8") as cf:
+                    cv_imported_text = cf.read()
+        except Exception:
+            pass
+
+    if cv_imported_text:
+        combined_text = (combined_text + "\n\n=== PLATFORM CV DATA ===\n" + cv_imported_text).strip()
+
     temp_path = None
     if file and file.filename:
         temp_path = _safe_save_upload(file, UPLOAD_DIR, prefix="li_")
@@ -1393,7 +1424,7 @@ async def api_linkedin_optimize(
     if not combined_text:
         raise HTTPException(
             status_code=400,
-            detail="يرجى رفع ملف LinkedIn PDF أو لصق نبذة/خبرات حسابك أولاً."
+            detail="يرجى رفع ملف LinkedIn PDF أو اختيار سيرة ذاتية من المنصة أو لصق نبذة/خبرات حسابك أولاً."
         )
 
     try:
