@@ -2485,16 +2485,19 @@
   <!-- ============================================================ -->
   <!-- SUBSCRIBER DETAILED DOSSIER MODAL (INDIVIDUAL PROFILE)       -->
   <!-- ============================================================ -->
-  <div id="subscriber-detail-modal" class="fixed inset-0 bg-black/80 backdrop-blur-md z-50 hidden flex items-center justify-center p-3 sm:p-5 overflow-y-auto">
-    <div class="glass-card w-full max-w-4xl rounded-3xl p-6 sm:p-8 border border-emerald-500/30 my-8 shadow-2xl relative space-y-6">
+  <div id="subscriber-detail-modal" class="fixed inset-0 bg-black/80 backdrop-blur-md z-50 hidden flex flex-col items-center p-3 sm:p-5 overflow-y-auto">
+
+    <!-- Sticky Back Button Bar (always visible at top of scroll) -->
+    <div class="sticky top-0 z-10 w-full max-w-4xl mb-3">
+      <button onclick="closeSubscriberDetailModal()" class="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-emerald-500/40 text-emerald-300 hover:text-white text-xs font-bold transition shadow-lg w-full sm:w-auto">
+        <i data-lucide="arrow-right" class="w-4 h-4"></i>
+        <span data-ar="← العودة للقائمة الرئيسية" data-en="← Back to Main List">← العودة للقائمة الرئيسية</span>
+      </button>
+    </div>
+
+    <div class="glass-card w-full max-w-4xl rounded-3xl p-6 sm:p-8 border border-emerald-500/30 mb-8 shadow-2xl relative space-y-6">
       <button onclick="closeSubscriberDetailModal()" class="absolute top-5 end-5 p-2 rounded-xl bg-slate-800/80 hover:bg-slate-700 text-slate-400 hover:text-white transition">
         <i data-lucide="x" class="w-5 h-5"></i>
-      </button>
-
-      <!-- Back Button -->
-      <button onclick="closeSubscriberDetailModal()" class="flex items-center gap-2 px-4 py-2 rounded-xl bg-slate-800/80 hover:bg-slate-700 border border-slate-700 text-slate-300 hover:text-white text-xs font-bold transition mb-1">
-        <i data-lucide="arrow-right" class="w-4 h-4"></i>
-        <span data-ar="العودة للقائمة الرئيسية" data-en="Back to Main List">العودة للقائمة الرئيسية</span>
       </button>
 
       <!-- Header -->
