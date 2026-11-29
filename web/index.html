@@ -4422,6 +4422,11 @@
     // UNIVERSAL BUTTON LOADING STATE HELPER
     // Usage: const restore = setBtn('btn-id', 'Loading...');  ...  restore();
     // ============================================================
+    function setTxt(id, val) {
+      const el = document.getElementById(id);
+      if (el) el.textContent = val;
+    }
+
     function setBtn(id, loadingLabel) {
       const btn = document.getElementById(id);
       if (!btn) return () => {};
