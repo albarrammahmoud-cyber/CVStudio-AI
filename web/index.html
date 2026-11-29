@@ -1610,26 +1610,44 @@
 
           <div id="li-results-container" class="hidden space-y-5">
             <!-- One-Step Apply Action Bar -->
-            <div class="glass-card rounded-2xl p-4 border border-emerald-500/35 bg-gradient-to-r from-emerald-950/30 via-sky-950/30 to-slate-900 flex flex-wrap items-center justify-between gap-3">
-              <div class="space-y-0.5">
-                <div class="text-xs font-black text-emerald-300 flex items-center gap-1.5">
-                  <i data-lucide="zap" class="w-4 h-4"></i>
-                  <span data-ar="التطبيق السريع على حساب LinkedIn" data-en="Quick-Apply to LinkedIn Profile">التطبيق السريع على حساب LinkedIn</span>
+            <div class="glass-card rounded-2xl p-4 border border-emerald-500/35 bg-gradient-to-r from-emerald-950/30 via-sky-950/30 to-slate-900 space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="space-y-0.5">
+                  <div class="text-xs font-black text-emerald-300 flex items-center gap-1.5">
+                    <i data-lucide="zap" class="w-4 h-4"></i>
+                    <span data-ar="التطبيق السريع على حساب LinkedIn (نسخ تلقائي + فتح القسم مباشرة)" data-en="Quick-Apply to LinkedIn (Auto-Copy + Direct Section Edit)">التطبيق السريع على حساب LinkedIn (نسخ تلقائي + فتح القسم مباشرة)</span>
+                  </div>
+                  <p class="text-[11px] text-slate-400" data-ar="اضغط أي قسم ليتم نسخ النص المحسّن تلقائياً وفتح نافذة التعديل في LinkedIn — فقط اضغط Ctrl+V واحفظ" data-en="Click any section to auto-copy its optimized text and open LinkedIn's edit modal — just press Ctrl+V & Save">اضغط أي قسم ليتم نسخ النص المحسّن تلقائياً وفتح نافذة التعديل في LinkedIn — فقط اضغط Ctrl+V واحفظ</p>
                 </div>
-                <p class="text-[11px] text-slate-400" data-ar="انسخ الحزمة المرتبة بالكامل أو افتح حسابك مع نسخ العنوان تلقائياً للصق الفوري" data-en="Copy the full ordered pack or open your profile with Headline auto-copied">انسخ الحزمة المرتبة بالكامل أو افتح حسابك مع نسخ العنوان تلقائياً للصق الفوري</p>
+                <div class="flex flex-wrap items-center gap-2">
+                  <button type="button" onclick="copyFullLinkedInBlueprint()" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-bold transition flex items-center gap-1.5 shadow-md">
+                    <i data-lucide="copy-check" class="w-3.5 h-3.5"></i>
+                    <span data-ar="نسخ الحزمة الكاملة" data-en="Copy Full Pack">نسخ الحزمة الكاملة</span>
+                  </button>
+                  <button type="button" onclick="downloadLinkedInBlueprintTxt()" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 text-[11px] font-bold transition flex items-center gap-1.5">
+                    <i data-lucide="file-down" class="w-3.5 h-3.5"></i>
+                    <span data-ar="تحميل (.txt)" data-en="Download (.txt)">تحميل (.txt)</span>
+                  </button>
+                </div>
               </div>
-              <div class="flex flex-wrap items-center gap-2">
-                <button type="button" onclick="copyFullLinkedInBlueprint()" class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-bold transition flex items-center gap-1.5 shadow-md">
-                  <i data-lucide="copy-check" class="w-3.5 h-3.5"></i>
-                  <span data-ar="نسخ الحزمة الكاملة" data-en="Copy Full Pack">نسخ الحزمة الكاملة</span>
+
+              <!-- Direct Per-Section LinkedIn Edit Buttons -->
+              <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-2 border-t border-slate-800/80">
+                <button type="button" onclick="applyLinkedInSection('headline')" class="px-2.5 py-2 rounded-xl bg-sky-600/25 hover:bg-sky-600/45 border border-sky-400/40 text-sky-200 text-[11px] font-bold transition flex items-center justify-center gap-1.5">
+                  <i data-lucide="award" class="w-3.5 h-3.5"></i>
+                  <span data-ar="1. تعديل العنوان ↗" data-en="1. Edit Headline ↗">1. تعديل العنوان ↗</span>
                 </button>
-                <button type="button" onclick="downloadLinkedInBlueprintTxt()" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 text-[11px] font-bold transition flex items-center gap-1.5">
-                  <i data-lucide="file-down" class="w-3.5 h-3.5"></i>
-                  <span data-ar="تحميل ملف (.txt)" data-en="Download (.txt)">تحميل ملف (.txt)</span>
+                <button type="button" onclick="applyLinkedInSection('about')" class="px-2.5 py-2 rounded-xl bg-indigo-600/25 hover:bg-indigo-600/45 border border-indigo-400/40 text-indigo-200 text-[11px] font-bold transition flex items-center justify-center gap-1.5">
+                  <i data-lucide="file-text" class="w-3.5 h-3.5"></i>
+                  <span data-ar="2. تعديل النبذة ↗" data-en="2. Edit About ↗">2. تعديل النبذة ↗</span>
                 </button>
-                <button type="button" onclick="openLinkedInQuickEdit()" class="px-3 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-[11px] font-bold transition flex items-center gap-1.5 shadow-md">
-                  <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
-                  <span data-ar="فتح تعديل LinkedIn ↗" data-en="Open LinkedIn Edit ↗">فتح تعديل LinkedIn ↗</span>
+                <button type="button" onclick="applyLinkedInSection('experience')" class="px-2.5 py-2 rounded-xl bg-amber-600/25 hover:bg-amber-600/45 border border-amber-400/40 text-amber-200 text-[11px] font-bold transition flex items-center justify-center gap-1.5">
+                  <i data-lucide="briefcase" class="w-3.5 h-3.5"></i>
+                  <span data-ar="3. تعديل الخبرات ↗" data-en="3. Edit Experience ↗">3. تعديل الخبرات ↗</span>
+                </button>
+                <button type="button" onclick="applyLinkedInSection('skills')" class="px-2.5 py-2 rounded-xl bg-emerald-600/25 hover:bg-emerald-600/45 border border-emerald-400/40 text-emerald-200 text-[11px] font-bold transition flex items-center justify-center gap-1.5">
+                  <i data-lucide="tags" class="w-3.5 h-3.5"></i>
+                  <span data-ar="4. إضافة المهارات ↗" data-en="4. Edit Skills ↗">4. إضافة المهارات ↗</span>
                 </button>
               </div>
             </div>
@@ -6177,13 +6195,52 @@
       URL.revokeObjectURL(url);
     }
 
-    function openLinkedInQuickEdit() {
-      const firstHeadline = (lastLinkedInReport?.headlines || [])[0]?.text || '';
-      if (firstHeadline) {
-        copyLiText(firstHeadline);
-        showToast(currentUiLang === 'ar' ? '📋 تم نسخ العنوان الأول تلقائياً — جاري فتح حسابك على LinkedIn!' : '📋 Top Headline copied — opening LinkedIn!', 'success');
+    function applyLinkedInSection(section) {
+      if (!lastLinkedInReport) return;
+      const r = lastLinkedInReport;
+      const langPref = document.getElementById('li-lang-select')?.value || 'both';
+      let textToCopy = '';
+      let targetUrl = 'https://www.linkedin.com/in/me/';
+      let labelAr = '';
+      let labelEn = '';
+
+      if (section === 'headline') {
+        textToCopy = (r.headlines || [])[0]?.text || '';
+        targetUrl = 'https://www.linkedin.com/in/me/edit/intro/';
+        labelAr = 'العنوان المهني (Headline)';
+        labelEn = 'Headline';
+      } else if (section === 'about') {
+        textToCopy = langPref === 'ar'
+          ? (r.about_ar || r.about_en || '')
+          : (r.about_en || r.about_ar || '');
+        targetUrl = 'https://www.linkedin.com/in/me/edit/about/';
+        labelAr = 'قسم النبذة (About)';
+        labelEn = 'About section';
+      } else if (section === 'experience') {
+        textToCopy = (r.experience_upgrades || [])
+          .map(ex => `${ex.role || ''}\n${ex.after || ''}`.trim())
+          .filter(Boolean)
+          .join('\n\n');
+        targetUrl = 'https://www.linkedin.com/in/me/details/experience/';
+        labelAr = 'نقاط الخبرة المرقّاة';
+        labelEn = 'Upgraded Experience';
+      } else if (section === 'skills') {
+        textToCopy = (r.skills_seo || []).join(', ');
+        targetUrl = 'https://www.linkedin.com/in/me/details/skills/';
+        labelAr = 'قائمة المهارات (25 مهارة)';
+        labelEn = '25 SEO Skills';
       }
-      window.open('https://www.linkedin.com/in/me/', '_blank', 'noopener');
+
+      if (textToCopy) {
+        copyLiText(textToCopy);
+        showToast(
+          currentUiLang === 'ar'
+            ? `📋 تم نسخ ${labelAr} تلقائياً — افتح التبويب واضغط Ctrl+V ثم حفظ!`
+            : `📋 ${labelEn} copied — press Ctrl+V & Save in the opened LinkedIn tab!`,
+          'success'
+        );
+      }
+      window.open(targetUrl, '_blank', 'noopener');
     }
 
     async function loadLinkedInPageContext() {
