@@ -1410,7 +1410,7 @@ async def api_linkedin_optimize(
     temp_path = None
     if file and file.filename:
         try:
-            temp_path = _safe_save_upload(file, UPLOAD_DIR, prefix="li_")
+            temp_path = _safe_save_upload(file, UPLOADS_DIR, prefix=f"li_{uuid.uuid4().hex[:8]}_")
             extracted = optimizer.extract_text_from_file(temp_path)
             if extracted and extracted.strip():
                 combined_text = (extracted.strip() + "\n\n" + combined_text).strip()
