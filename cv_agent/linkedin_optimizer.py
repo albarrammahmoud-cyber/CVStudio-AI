@@ -119,6 +119,10 @@ class LinkedInOptimizer:
         return genai.Client(api_key=self.api_key)
 
     def extract_text_from_file(self, file_path: str) -> str:
+        ext = os.path.splitext(file_path)[1].lower()
+        if ext == ".txt":
+            with open(file_path, "r", encoding="utf-8", errors="ignore") as f:
+                return f.read()
         from cv_agent.extractor import DocumentExtractor
         return DocumentExtractor.extract_text(file_path)
 

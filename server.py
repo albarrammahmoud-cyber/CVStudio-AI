@@ -1409,11 +1409,18 @@ async def api_linkedin_optimize(
 
     temp_path = None
     if file and file.filename:
-        temp_path = _safe_save_upload(file, UPLOAD_DIR, prefix="li_")
         try:
+            temp_path = _safe_save_upload(file, UPLOAD_DIR, prefix="li_")
             extracted = optimizer.extract_text_from_file(temp_path)
             if extracted and extracted.strip():
                 combined_text = (extracted.strip() + "\n\n" + combined_text).strip()
+        except HTTPException:
+            raise
+        except Exception as e:
+            raise HTTPException(
+                status_code=400,
+                detail=f"تعذر قراءة الملف المرفوع ({file.filename}): {e}"
+            )
         finally:
             if temp_path and os.path.exists(temp_path):
                 try:
@@ -1434,27 +1441,36 @@ async def api_linkedin_optimize(
             target_industry=target_industry,
             language=language,
         )
+    except HTTPException:
+        raise
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
-    updated_user = db.consume_user_quota(
-        _user["id"],
-        "linkedin",
-        "تحسين ملف LinkedIn الشامل",
-        f"الوظيفة المستهدفة: {target_role or 'عام'} (النتيجة: {report.get('profile_score', 0)}%)",
-    )
+    try:
+        updated_user = db.consume_user_quota(
+            _user["id"],
+            "linkedin",
+            "تحسين ملف LinkedIn الشامل",
+            f"الوظيفة المستهدفة: {target_role or 'عام'} (النتيجة: {report.get('profile_score', 0)}%)",
+        )
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"خطأ في تحديث الرصيد: {e}")
+
     resp = {
         "status": "success",
         "report": report,
         "user": updated_user,
     }
-    db.save_user_output(
-        _user["id"],
-        "linkedin",
-        f"تحسين LinkedIn — {target_role or 'ملف مهني'}",
-        f"النتيجة: {report.get('profile_score', 0)}%",
-        resp,
-    )
+    try:
+        db.save_user_output(
+            _user["id"],
+            "linkedin",
+            f"تحسين LinkedIn — {target_role or 'ملف مهني'}",
+            f"النتيجة: {report.get('profile_score', 0)}%",
+            {"report": report},
+        )
+    except Exception as save_err:
+        print(f"⚠️ LinkedIn save_user_output warning: {save_err}")
     return resp
 
 
