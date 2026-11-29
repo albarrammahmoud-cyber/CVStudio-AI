@@ -218,30 +218,16 @@
         <!-- PANEL 2: SELF-SERVICE SIGN UP -->
         <div id="auth-signup-panel" class="hidden space-y-4">
           <form id="register-form" onsubmit="handleRegisterSubmit(event)" autocomplete="off" class="space-y-3.5">
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div>
-                <label id="lbl-reg-fullname" class="block text-xs font-semibold text-slate-300 mb-1">الاسم الكامل *</label>
-                <input type="text" id="reg-full-name" required autocomplete="off" data-ph-ar="الاسم الكامل" data-ph-en="Full Name" placeholder="الاسم الكامل"
-                  class="w-full bg-slate-900/90 border border-slate-700 rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-emerald-500 transition">
-              </div>
-              <div>
-                <label id="lbl-reg-company" class="block text-xs font-semibold text-slate-300 mb-1">الشركة / المسمى (اختياري)</label>
-                <input type="text" id="reg-company" autocomplete="off" data-ph-ar="الشركة / المسمى الوظيفي" data-ph-en="Company / Job Title" placeholder="الشركة / المسمى الوظيفي"
-                  class="w-full bg-slate-900/90 border border-slate-700 rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-emerald-500 transition">
-              </div>
+            <div>
+              <label id="lbl-reg-fullname" class="block text-xs font-semibold text-slate-300 mb-1">الاسم الكامل *</label>
+              <input type="text" id="reg-full-name" required autocomplete="off" data-ph-ar="الاسم الكامل" data-ph-en="Full Name" placeholder="الاسم الكامل"
+                class="w-full bg-slate-900/90 border border-slate-700 rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-emerald-500 transition">
             </div>
 
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div>
-                <label id="lbl-reg-email" class="block text-xs font-semibold text-slate-300 mb-1">البريد الإلكتروني *</label>
-                <input type="email" id="reg-email" required autocomplete="off" data-ph-ar="name@example.com" data-ph-en="name@example.com" placeholder="name@example.com" dir="ltr"
-                  class="w-full bg-slate-900/90 border border-slate-700 rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-emerald-500 transition font-en">
-              </div>
-              <div>
-                <label id="lbl-reg-phone" class="block text-xs font-semibold text-slate-300 mb-1">رقم الهاتف (اختياري)</label>
-                <input type="text" id="reg-phone" autocomplete="off" data-ph-ar="+20 10..." data-ph-en="+1 / +20 ..." placeholder="+20 10..." dir="ltr"
-                  class="w-full bg-slate-900/90 border border-slate-700 rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-emerald-500 transition font-en">
-              </div>
+            <div>
+              <label id="lbl-reg-email" class="block text-xs font-semibold text-slate-300 mb-1">البريد الإلكتروني *</label>
+              <input type="email" id="reg-email" required autocomplete="off" data-ph-ar="name@example.com" data-ph-en="name@example.com" placeholder="name@example.com" dir="ltr"
+                class="w-full bg-slate-900/90 border border-slate-700 rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-emerald-500 transition font-en">
             </div>
 
             <div>
@@ -255,63 +241,6 @@
               </div>
             </div>
 
-            <!-- ROLE SELECTOR CARDS -->
-            <div class="space-y-2 pt-1">
-              <div class="flex items-center justify-between">
-                <label id="lbl-reg-role" class="block text-xs font-bold text-slate-200">اختر نوع العضوية والدور الوظيفي:</label>
-                <span id="t-reg-role-hint" class="text-[10px] text-emerald-400 font-semibold">تفعيل فوري</span>
-              </div>
-              <input type="hidden" id="reg-role-id" value="basic">
-              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                <button type="button" onclick="selectSignupRole('basic')" id="role-card-basic"
-                  class="signup-role-card text-start p-3 rounded-2xl border-2 border-emerald-500 bg-emerald-500/10 transition space-y-1">
-                  <div class="flex items-center justify-between">
-                    <span class="text-xs font-black text-white flex items-center gap-1.5">
-                      <i data-lucide="user" class="w-3.5 h-3.5 text-emerald-400"></i>
-                      <span id="t-role-basic-title">مشترك أساسي (Basic)</span>
-                    </span>
-                    <span class="text-[9px] px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-bold font-en">Free</span>
-                  </div>
-                  <p id="t-role-basic-desc" class="text-[10px] text-slate-400 leading-snug">إنشاء السيرة الذاتية وتصدير Word & PDF</p>
-                </button>
-
-                <button type="button" onclick="selectSignupRole('pro')" id="role-card-pro"
-                  class="signup-role-card text-start p-3 rounded-2xl border border-slate-700/80 bg-slate-900/70 hover:border-blue-500/50 transition space-y-1">
-                  <div class="flex items-center justify-between">
-                    <span class="text-xs font-black text-white flex items-center gap-1.5">
-                      <i data-lucide="sparkles" class="w-3.5 h-3.5 text-blue-400"></i>
-                      <span id="t-role-pro-title">مشترك احترافي (PRO)</span>
-                    </span>
-                    <span class="text-[9px] px-1.5 py-0.5 rounded bg-blue-500/20 text-blue-300 font-bold font-en">PRO</span>
-                  </div>
-                  <p id="t-role-pro-desc" class="text-[10px] text-slate-400 leading-snug">CV + محلل ATS + خطابات التقديم + PDF</p>
-                </button>
-
-                <button type="button" onclick="selectSignupRole('enterprise')" id="role-card-enterprise"
-                  class="signup-role-card text-start p-3 rounded-2xl border border-slate-700/80 bg-slate-900/70 hover:border-indigo-500/50 transition space-y-1">
-                  <div class="flex items-center justify-between">
-                    <span class="text-xs font-black text-white flex items-center gap-1.5">
-                      <i data-lucide="building-2" class="w-3.5 h-3.5 text-indigo-400"></i>
-                      <span id="t-role-ent-title">مشترك مؤسسات (Enterprise)</span>
-                    </span>
-                    <span class="text-[9px] px-1.5 py-0.5 rounded bg-indigo-500/20 text-indigo-300 font-bold font-en">B2B</span>
-                  </div>
-                  <p id="t-role-ent-desc" class="text-[10px] text-slate-400 leading-snug">كافة أدوات الذكاء الاصطناعي وإعدادات المحرك</p>
-                </button>
-
-                <button type="button" onclick="selectSignupRole('recruiter')" id="role-card-recruiter"
-                  class="signup-role-card text-start p-3 rounded-2xl border border-slate-700/80 bg-slate-900/70 hover:border-amber-500/50 transition space-y-1">
-                  <div class="flex items-center justify-between">
-                    <span class="text-xs font-black text-white flex items-center gap-1.5">
-                      <i data-lucide="briefcase" class="w-3.5 h-3.5 text-amber-400"></i>
-                      <span id="t-role-rec-title">أخصائي توظيف / محرر تنفيذي</span>
-                    </span>
-                    <span class="text-[9px] px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 font-bold font-en">HR</span>
-                  </div>
-                  <p id="t-role-rec-desc" class="text-[10px] text-slate-400 leading-snug">الاستوديو + تدقيق ATS + إدارة المشتركين CRM</p>
-                </button>
-              </div>
-            </div>
 
             <button type="submit" id="btn-register-submit"
               class="w-full py-3.5 px-4 rounded-xl font-bold text-sm bg-gradient-to-r from-emerald-600 via-teal-600 to-cyan-600 hover:from-emerald-500 hover:to-cyan-500 text-white flex items-center justify-center gap-2 transition shadow-xl shadow-emerald-600/25">
@@ -3020,20 +2949,8 @@
         switchToRegister: 'ليس لديك حساب؟ أنشئ حسابك الآن مجاناً',
         switchToLogin: 'لديك حساب بالفعل؟ سجّل الدخول الآن',
         lblRegFullname: 'الاسم الكامل *',
-        lblRegCompany: 'الشركة / المسمى (اختياري)',
         lblRegEmail: 'البريد الإلكتروني *',
-        lblRegPhone: 'رقم الهاتف (اختياري)',
         lblRegPassword: 'كلمة المرور (6 أحرف فأكثر) *',
-        lblRegRole: 'اختر نوع العضوية والدور الوظيفي:',
-        regRoleHint: 'تفعيل فوري',
-        roleBasicTitle: 'مشترك أساسي (Basic)',
-        roleBasicDesc: 'إنشاء السيرة الذاتية وتصدير Word & PDF',
-        roleProTitle: 'مشترك احترافي (PRO)',
-        roleProDesc: 'CV + محلل ATS + خطابات التقديم + PDF',
-        roleEntTitle: 'مشترك مؤسسات (Enterprise)',
-        roleEntDesc: 'كافة أدوات الذكاء الاصطناعي وإعدادات المحرك',
-        roleRecTitle: 'أخصائي توظيف / محرر تنفيذي',
-        roleRecDesc: 'الاستوديو + تدقيق ATS + إدارة المشتركين CRM',
         btnRegisterSubmit: 'إنشاء الحساب والدخول للمنصة',
         loginFooterNote: 'منظومة إدارة الكفاءات ومطابقة المعايير العالمية — اتصال مشفر وآمن',
         userNameDisplay: 'المهندس المسؤول (Admin)',
@@ -3272,20 +3189,8 @@
         switchToRegister: "Don't have an account? Sign up now for free",
         switchToLogin: 'Already have an account? Sign in now',
         lblRegFullname: 'Full Name *',
-        lblRegCompany: 'Company / Title (Optional)',
         lblRegEmail: 'Email Address *',
-        lblRegPhone: 'Phone Number (Optional)',
         lblRegPassword: 'Password (min 6 chars) *',
-        lblRegRole: 'Select Membership & Role:',
-        regRoleHint: 'Instant Activation',
-        roleBasicTitle: 'Basic Member',
-        roleBasicDesc: 'Create CVs & export Word / PDF',
-        roleProTitle: 'PRO Subscriber',
-        roleProDesc: 'CV + ATS Analyzer + Cover Letter + PDF',
-        roleEntTitle: 'Enterprise Subscriber',
-        roleEntDesc: 'All AI tools + AI Engine Settings',
-        roleRecTitle: 'Executive Recruiter / Editor',
-        roleRecDesc: 'Studio + ATS Audit + Subscribers CRM',
         btnRegisterSubmit: 'Create Account & Enter',
         loginFooterNote: 'Global Executive ATS & Talent Governance — Encrypted & Secure',
         userNameDisplay: 'Lead Admin Engineer',
@@ -3575,11 +3480,10 @@
       const idleCls = 'py-2.5 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition text-slate-400 hover:text-white hover:bg-slate-800/60';
 
       if (mode === 'register') {
-        ['reg-full-name', 'reg-company', 'reg-email', 'reg-phone', 'reg-password'].forEach(id => {
+        ['reg-full-name', 'reg-email', 'reg-password'].forEach(id => {
           const inp = document.getElementById(id);
           if (inp) inp.value = '';
         });
-        selectSignupRole('basic');
         if (signinPanel) signinPanel.classList.add('hidden');
         if (signupPanel) signupPanel.classList.remove('hidden');
         if (tabLogin) tabLogin.className = idleCls;
@@ -3593,37 +3497,14 @@
       lucide.createIcons();
     }
 
-    function selectSignupRole(roleId) {
-      const hiddenInput = document.getElementById('reg-role-id');
-      if (hiddenInput) hiddenInput.value = roleId;
-
-      const colorMap = {
-        basic: 'border-2 border-emerald-500 bg-emerald-500/10',
-        pro: 'border-2 border-blue-500 bg-blue-500/10',
-        enterprise: 'border-2 border-indigo-500 bg-indigo-500/10',
-        recruiter: 'border-2 border-amber-500 bg-amber-500/10'
-      };
-      const idleCardCls = 'signup-role-card text-start p-3 rounded-2xl border border-slate-700/80 bg-slate-900/70 hover:border-slate-500 transition space-y-1';
-
-      ['basic', 'pro', 'enterprise', 'recruiter'].forEach(id => {
-        const el = document.getElementById(`role-card-${id}`);
-        if (!el) return;
-        if (id === roleId) {
-          el.className = `signup-role-card text-start p-3 rounded-2xl ${colorMap[id]} transition space-y-1`;
-        } else {
-          el.className = idleCardCls;
-        }
-      });
-    }
-
     async function handleRegisterSubmit(e) {
       if (e) e.preventDefault();
       const full_name = document.getElementById('reg-full-name')?.value.trim() || '';
-      const company = document.getElementById('reg-company')?.value.trim() || '';
+      const company = '';
       const email = document.getElementById('reg-email')?.value.trim() || '';
-      const phone = document.getElementById('reg-phone')?.value.trim() || '';
+      const phone = '';
       const password = document.getElementById('reg-password')?.value || '';
-      const role_id = document.getElementById('reg-role-id')?.value || 'basic';
+      const role_id = 'basic';
 
       const errorAlert = document.getElementById('login-error-alert');
       const errorText = document.getElementById('login-error-text');
@@ -4016,20 +3897,8 @@
         't-switch-to-register': strings.switchToRegister,
         't-switch-to-login': strings.switchToLogin,
         'lbl-reg-fullname': strings.lblRegFullname,
-        'lbl-reg-company': strings.lblRegCompany,
         'lbl-reg-email': strings.lblRegEmail,
-        'lbl-reg-phone': strings.lblRegPhone,
         'lbl-reg-password': strings.lblRegPassword,
-        'lbl-reg-role': strings.lblRegRole,
-        't-reg-role-hint': strings.regRoleHint,
-        't-role-basic-title': strings.roleBasicTitle,
-        't-role-basic-desc': strings.roleBasicDesc,
-        't-role-pro-title': strings.roleProTitle,
-        't-role-pro-desc': strings.roleProDesc,
-        't-role-ent-title': strings.roleEntTitle,
-        't-role-ent-desc': strings.roleEntDesc,
-        't-role-rec-title': strings.roleRecTitle,
-        't-role-rec-desc': strings.roleRecDesc,
         't-btn-register-submit': strings.btnRegisterSubmit,
         't-login-footer-note': strings.loginFooterNote,
         // user-name-display & user-badge-display handled by updateUserProfileUI
