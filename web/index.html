@@ -1737,7 +1737,11 @@
 
             <!-- Experience Upgrades -->
             <div class="glass-card rounded-2xl p-5 border border-slate-800 space-y-3">
-              <h4 class="text-sm font-bold text-amber-300 flex items-center gap-2"><i data-lucide="trending-up" class="w-4 h-4"></i> ترقية صياغة الخبرات (Impact Bullets)</h4>
+              <div class="flex items-center justify-between gap-2 flex-wrap">
+                <h4 class="text-sm font-bold text-amber-300 flex items-center gap-2"><i data-lucide="trending-up" class="w-4 h-4"></i> ترقية صياغة الخبرات (Impact Bullets)</h4>
+                <button type="button" onclick="window.open(getLinkedInUrl('experience_new'), '_blank', 'noopener')" class="px-2.5 py-1 rounded-lg bg-amber-600/25 hover:bg-amber-600/45 border border-amber-400/40 text-[10px] text-amber-200 font-bold transition">➕ إضافة خبرة جديدة ↗</button>
+              </div>
+              <p class="text-[11px] text-slate-400" data-ar="💡 بعد فتح صفحة الخبرات في LinkedIn، اضغط أيقونة القلم ✏️ بجانب الوظيفة المطلوبة ثم انزل لحقل الوصف (Description) واضغط Ctrl+V ثم Save." data-en="💡 In LinkedIn's Experience page, click the ✏️ icon next to the role, scroll down to Description, press Ctrl+V & Save.">💡 بعد فتح صفحة الخبرات في LinkedIn، اضغط أيقونة القلم ✏️ بجانب الوظيفة المطلوبة ثم انزل لحقل الوصف (Description) واضغط Ctrl+V ثم Save.</p>
               <div id="li-exp-list" class="space-y-2.5"></div>
             </div>
 
@@ -6339,6 +6343,7 @@
       if (section === 'headline') return `${base}/edit/intro/`;
       if (section === 'about') return `${base}/edit/forms/summary/new/`;
       if (section === 'experience') return `${base}/details/experience/`;
+      if (section === 'experience_new') return `${base}/details/experience/edit/forms/new/`;
       if (section === 'skills') return slug ? `${base}/skills/edit/forms/new/` : 'https://www.linkedin.com/in/me/details/skills/';
       return `${base}/`;
     }
@@ -6367,8 +6372,8 @@
           .map(ex => `${ex.role || ''}\n${ex.after || ''}`.trim())
           .filter(Boolean)
           .join('\n\n');
-        labelAr = 'نقاط الخبرة المرقّاة';
-        labelEn = 'Upgraded Experience';
+        labelAr = 'نقاط الخبرة — اضغط ✏️ بجانب الوظيفة في LinkedIn وانزل لحقل Description ثم Ctrl+V';
+        labelEn = 'Experience bullets — click ✏️ next to your role, scroll to Description & Ctrl+V';
       } else if (section === 'skills') {
         const firstSkill = String((r.skills_seo || [])[0] || '').slice(0, 100);
         textToCopy = firstSkill;
