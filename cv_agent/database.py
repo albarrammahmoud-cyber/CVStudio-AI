@@ -1047,6 +1047,56 @@ def consume_user_quota(user_id: int, service_type: str, action_title: str = "", 
     return updated
 
 
+def consume_jobs_search(
+    user_id: int,
+    jobs_count: int = 0,
+    used_free_tier: bool = False,
+    action_title: str = "",
+    details: str = "",
+) -> Optional[Dict[str, Any]]:
+    """Decrement jobs_quota for paid searches (admin exempt) and increment jobs_searches counter."""
+    conn = get_conn()
+    cur = conn.cursor()
+    cur.execute(_q("SELECT role_id FROM users WHERE id = ?"), (user_id,))
+    r = cur.fetchone()
+    if not r:
+        conn.close()
+        return None
+
+    role_id = _row_val(r, "role_id")
+    if role_id == "admin":
+        # Admin: only increment counter, never decrement quota
+        cur.execute(
+            _q("UPDATE users SET jobs_searches = COALESCE(jobs_searches, 0) + 1 WHERE id = ?"),
+            (user_id,)
+        )
+    elif used_free_tier:
+        # Free tier: just log usage, quota not consumed
+        cur.execute(
+            _q("UPDATE users SET jobs_searches = COALESCE(jobs_searches, 0) + 1 WHERE id = ?"),
+            (user_id,)
+        )
+    else:
+        # Paid quota: decrement jobs_quota (floor at 0) and increment counter
+        cur.execute(
+            _q("UPDATE users SET jobs_quota = CASE WHEN COALESCE(jobs_quota, 0) > 0 THEN jobs_quota - 1 ELSE 0 END, jobs_searches = COALESCE(jobs_searches, 0) + 1 WHERE id = ?"),
+            (user_id,)
+        )
+
+    if action_title:
+        now_str = datetime.utcnow().strftime("%Y-%m-%d %H:%M")
+        cur.execute(
+            _q("INSERT INTO activity_logs (user_id, action_type, title, details, created_at) VALUES (?, ?, ?, ?, ?)"),
+            (user_id, "jobs_search", action_title, details, now_str)
+        )
+
+    conn.commit()
+    cur.execute(_q("SELECT * FROM users WHERE id = ?"), (user_id,))
+    updated = _resolve_user_dict(cur.fetchone(), conn)
+    conn.close()
+    return updated
+
+
 def consume_cv_preview(user_id: int, max_previews: int = 3) -> Dict[str, Any]:
     """Check and increment the CV pre-generation preview counter (max 3 per CV session for clients)."""
     conn = get_conn()
