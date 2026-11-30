@@ -412,6 +412,16 @@
             </span>
             <span class="text-[9px] px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 font-mono">RBAC</span>
           </button>
+
+          <!-- Admin My Sessions button (admin-only) -->
+          <button onclick="switchPage('page-admin-sessions')" id="nav-page-admin-sessions"
+            class="sidebar-nav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-semibold transition text-slate-400 hover:text-white hover:bg-slate-800/70 border border-transparent">
+            <span class="flex items-center gap-2.5">
+              <i data-lucide="history" class="w-4 h-4 text-violet-400"></i>
+              <span id="t-sb-admin-sessions">جلساتي (مخرجات المدير)</span>
+            </span>
+            <span class="text-[9px] px-1.5 py-0.5 rounded bg-violet-500/20 text-violet-300 font-mono">LOG</span>
+          </button>
         </div>
 
         <!-- Group 3: Billing & Plans -->
@@ -2041,6 +2051,65 @@
         <!-- Populated dynamically via /api/roles-permissions -->
       </div>
     </div>
+
+    <!-- ============================================================ -->
+    <!-- PAGE 6: ADMIN MY SESSIONS (Admin Tool Outputs History)       -->
+    <!-- ============================================================ -->
+    <div id="page-admin-sessions" class="app-page hidden max-w-7xl mx-auto space-y-6">
+      <!-- Header -->
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div>
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-violet-500/10 border border-violet-500/20 text-violet-400 text-[11px] font-bold mb-2">
+            <i data-lucide="history" class="w-3.5 h-3.5"></i>
+            <span>سجل جلسات مدير المنصة — مخرجات الأدوات الذكية</span>
+          </div>
+          <h2 class="text-2xl font-black text-white">جلساتي (مخرجات مدير المشروع)</h2>
+          <p class="text-xs text-slate-400 mt-1">جميع السير الذاتية وتقارير ATS وخطابات التقديم وتحسينات LinkedIn التي أجراها المدير — محفوظة تلقائياً في قاعدة البيانات</p>
+        </div>
+        <div class="flex items-center gap-2.5">
+          <button onclick="loadAdminSessions()" class="px-3.5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-slate-200 flex items-center gap-1.5 transition">
+            <i data-lucide="refresh-cw" class="w-3.5 h-3.5 text-violet-400"></i>
+            تحديث الجلسات
+          </button>
+          <select id="admin-sessions-filter" onchange="loadAdminSessions()" class="bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-xs text-white focus:outline-none focus:border-violet-500">
+            <option value="">كل الخدمات</option>
+            <option value="cv">سيرة ذاتية (CV)</option>
+            <option value="ats">فحص ATS</option>
+            <option value="cover_letter">خطاب تقديم</option>
+            <option value="linkedin">تحسين LinkedIn</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Stats Row -->
+      <div id="admin-sessions-stats" class="grid grid-cols-2 md:grid-cols-4 gap-3"></div>
+
+      <!-- Sessions List -->
+      <div class="glass-card rounded-2xl border border-slate-700/60 overflow-hidden">
+        <div id="admin-sessions-list" class="divide-y divide-slate-800">
+          <div class="p-8 text-center text-slate-500 text-sm">
+            <i data-lucide="history" class="w-8 h-8 mx-auto mb-3 text-violet-400/40"></i>
+            <p>اضغط على <strong>تحديث الجلسات</strong> لعرض مخرجاتك</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Output Detail Modal (inline) -->
+      <div id="admin-session-detail-modal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="glass-card w-full max-w-3xl rounded-2xl border border-violet-500/30 max-h-[85vh] overflow-hidden flex flex-col">
+          <div class="flex items-center justify-between p-5 border-b border-slate-700">
+            <div>
+              <h3 id="admin-session-modal-title" class="text-base font-bold text-white">تفاصيل الجلسة</h3>
+              <p id="admin-session-modal-meta" class="text-xs text-slate-400 mt-0.5"></p>
+            </div>
+            <button onclick="document.getElementById('admin-session-detail-modal').classList.add('hidden')" class="text-slate-400 hover:text-white p-1.5 rounded-lg hover:bg-slate-800 transition">
+              <i data-lucide="x" class="w-4 h-4"></i>
+            </button>
+          </div>
+          <div id="admin-session-modal-body" class="p-5 overflow-y-auto flex-1 text-xs font-mono text-slate-300 whitespace-pre-wrap leading-relaxed bg-slate-950/50"></div>
+        </div>
+      </div>
+    </div> <!-- END #page-admin-sessions -->
 
   </main>
   </div> <!-- END sidebar + main flex -->
@@ -6964,6 +7033,8 @@
         loadPendingPayments();
       } else if (pageId === 'page-permissions') {
         loadRolesPermissions();
+      } else if (pageId === 'page-admin-sessions') {
+        loadAdminSessions();
       } else if (pageId === 'page-jobs') {
         loadJobsPageContext();
       } else if (pageId === 'page-linkedin') {
@@ -7549,6 +7620,141 @@
       } finally {
         restore();
       }
+    }
+
+    // ── ADMIN MY SESSIONS ──────────────────────────────────────────────
+    const SERVICE_LABELS = { cv: 'سيرة ذاتية', ats: 'فحص ATS', cover_letter: 'خطاب تقديم', linkedin: 'تحسين LinkedIn' };
+    const SERVICE_COLORS = { cv: 'emerald', ats: 'cyan', cover_letter: 'amber', linkedin: 'blue' };
+
+    async function loadAdminSessions() {
+      const listEl    = document.getElementById('admin-sessions-list');
+      const statsEl   = document.getElementById('admin-sessions-stats');
+      const filterVal = (document.getElementById('admin-sessions-filter')?.value || '').trim();
+      if (!listEl) return;
+
+      listEl.innerHTML = `<div class="p-6 text-center text-slate-400 text-xs animate-pulse">⏳ جاري تحميل الجلسات...</div>`;
+
+      try {
+        const res = await fetch('/api/user/outputs', { headers: getAuthHeaders() });
+        if (!res.ok) throw new Error('فشل تحميل الجلسات — ' + res.status);
+        const data = await res.json();
+        let outputs = data.outputs || [];
+
+        // Filter by service type if selected
+        if (filterVal) outputs = outputs.filter(o => o.service_type === filterVal);
+
+        // Stats
+        if (statsEl) {
+          const counts = {};
+          (data.outputs || []).forEach(o => { counts[o.service_type] = (counts[o.service_type] || 0) + 1; });
+          const statCards = [
+            { label: 'إجمالي الجلسات', value: (data.outputs || []).length, color: 'violet', icon: 'history' },
+            { label: 'سيرة ذاتية', value: counts.cv || 0, color: 'emerald', icon: 'file-text' },
+            { label: 'فحص ATS', value: counts.ats || 0, color: 'cyan', icon: 'bar-chart-2' },
+            { label: 'خطابات + LinkedIn', value: (counts.cover_letter || 0) + (counts.linkedin || 0), color: 'amber', icon: 'send' },
+          ];
+          statsEl.innerHTML = statCards.map(s => `
+            <div class="glass-card rounded-xl p-4 border border-${s.color}-500/20 flex items-center gap-3">
+              <div class="p-2 rounded-lg bg-${s.color}-500/10">
+                <i data-lucide="${s.icon}" class="w-4 h-4 text-${s.color}-400"></i>
+              </div>
+              <div>
+                <div class="text-xl font-black text-white">${s.value}</div>
+                <div class="text-[10px] text-slate-400">${s.label}</div>
+              </div>
+            </div>`).join('');
+          lucide.createIcons();
+        }
+
+        if (!outputs.length) {
+          listEl.innerHTML = `<div class="p-10 text-center text-slate-500 text-sm">
+            <i data-lucide="inbox" class="w-10 h-10 mx-auto mb-3 text-slate-600"></i>
+            <p>لا توجد جلسات محفوظة${filterVal ? ' لهذه الخدمة' : ''} حتى الآن</p>
+            <p class="text-xs mt-1 text-slate-600">استخدم أي خدمة (CV / ATS / Cover Letter / LinkedIn) وستظهر هنا تلقائياً</p>
+          </div>`;
+          lucide.createIcons();
+          return;
+        }
+
+        listEl.innerHTML = outputs.map(o => {
+          const svc   = SERVICE_LABELS[o.service_type] || o.service_type;
+          const color = SERVICE_COLORS[o.service_type] || 'slate';
+          const date  = (o.created_at || '').replace('T', ' ').slice(0, 16);
+          return `<div class="flex items-center justify-between gap-4 px-5 py-4 hover:bg-slate-800/40 transition cursor-pointer" onclick="showAdminSessionDetail(${o.id})">
+            <div class="flex items-center gap-3 min-w-0">
+              <span class="shrink-0 px-2 py-0.5 rounded-full text-[10px] font-bold bg-${color}-500/15 text-${color}-300 border border-${color}-500/20">${escapeHtml(svc)}</span>
+              <div class="min-w-0">
+                <div class="text-xs font-semibold text-white truncate">${escapeHtml(o.title || '—')}</div>
+                <div class="text-[10px] text-slate-500 truncate">${escapeHtml(o.summary || '')} ${date ? '· ' + date : ''}</div>
+              </div>
+            </div>
+            <button onclick="event.stopPropagation(); showAdminSessionDetail(${o.id})" class="shrink-0 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[10px] font-bold text-slate-300 transition">
+              عرض ↗
+            </button>
+          </div>`;
+        }).join('');
+        lucide.createIcons();
+
+        // Cache outputs for detail modal
+        window._adminSessionsCache = outputs;
+      } catch (err) {
+        listEl.innerHTML = `<div class="p-6 text-center text-red-400 text-xs">⚠️ ${escapeHtml(err.message || String(err))}</div>`;
+      }
+    }
+
+    function showAdminSessionDetail(outputId) {
+      const outputs = window._adminSessionsCache || [];
+      const o = outputs.find(x => x.id === outputId);
+      if (!o) return;
+
+      const modal = document.getElementById('admin-session-detail-modal');
+      const titleEl = document.getElementById('admin-session-modal-title');
+      const metaEl  = document.getElementById('admin-session-modal-meta');
+      const bodyEl  = document.getElementById('admin-session-modal-body');
+      if (!modal || !titleEl || !bodyEl) return;
+
+      titleEl.textContent = o.title || 'جلسة #' + o.id;
+      metaEl.textContent  = [SERVICE_LABELS[o.service_type] || o.service_type, o.summary, (o.created_at || '').slice(0, 16)].filter(Boolean).join(' · ');
+
+      // Render readable payload
+      let payloadText = '';
+      try {
+        const p = typeof o.payload_json === 'string' ? JSON.parse(o.payload_json) : (o.payload_json || {});
+        // Try to extract meaningful text from known structures
+        const results = p.results || {};
+        const parts = [];
+        Object.entries(results).forEach(([lang, cv]) => {
+          if (!cv || typeof cv !== 'object') return;
+          parts.push(`=== ${lang.toUpperCase()} ===`);
+          if (cv.candidate_name) parts.push(`الاسم: ${cv.candidate_name}`);
+          if (cv.target_title) parts.push(`المسمى الوظيفي: ${cv.target_title}`);
+          if (cv.summary || cv.professional_summary) parts.push(`\nالملخص:\n${cv.summary || cv.professional_summary}`);
+          if (cv.experience && Array.isArray(cv.experience)) {
+            parts.push(`\nالخبرات (${cv.experience.length}):`);
+            cv.experience.forEach((e, i) => parts.push(`  ${i+1}. ${e.title || ''} @ ${e.company || ''} (${e.duration || ''})\n     ${e.description || ''}`));
+          }
+          if (cv.skills) parts.push(`\nالمهارات: ${Array.isArray(cv.skills) ? cv.skills.join(', ') : cv.skills}`);
+          if (cv.about || cv.about_section) parts.push(`\nNبذة LinkedIn:\n${cv.about || cv.about_section}`);
+        });
+        // ATS / Cover Letter / LinkedIn fallback
+        if (!parts.length) {
+          if (p.overall_score !== undefined) parts.push(`نتيجة ATS: ${p.overall_score}%\n\n${JSON.stringify(p, null, 2)}`);
+          else if (p.cover_letter) parts.push(p.cover_letter);
+          else if (p.about || p.headline) {
+            if (p.headline) parts.push(`Headline:\n${p.headline}`);
+            if (p.about) parts.push(`\nAbout:\n${p.about}`);
+            if (p.skills) parts.push(`\nSkills:\n${Array.isArray(p.skills) ? p.skills.join(', ') : p.skills}`);
+          } else {
+            parts.push(JSON.stringify(p, null, 2));
+          }
+        }
+        payloadText = parts.join('\n') || '(لا توجد بيانات قابلة للعرض)';
+      } catch (e) {
+        payloadText = String(o.payload_json || '');
+      }
+      bodyEl.textContent = payloadText;
+      modal.classList.remove('hidden');
+      lucide.createIcons();
     }
 
   </script>
