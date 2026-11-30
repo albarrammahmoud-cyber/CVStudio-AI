@@ -19,11 +19,20 @@ from dotenv import load_dotenv
 load_dotenv()
 
 
-def _build_platform_apply_url(platform: str, title: str, location: str) -> str:
-    """Build a reliable, direct search/apply URL on major global & MENA job platforms."""
-    q = urllib.parse.quote_plus((title or "").strip())
+def _build_platform_apply_url(platform: str, title: str, location: str, company: str = "") -> str:
+    """Build a reliable, direct search/apply URL on major global & MENA job platforms.
+    Includes company name in search query to maximise result relevance.
+    """
+    # Build a combined query: "Job Title at Company" for best matching
+    if company and company not in ("Leading Enterprise", "Top Company", ""):
+        combined = f"{title.strip()} {company.strip()}"
+    else:
+        combined = title.strip()
+    q   = urllib.parse.quote_plus(combined)
+    qt  = urllib.parse.quote_plus((title or "").strip())
     loc = urllib.parse.quote_plus((location or "Egypt").strip())
-    p = (platform or "").lower()
+    p   = (platform or "").lower()
+
     if "wuzzuf" in p:
         return f"https://wuzzuf.net/search/jobs/?q={q}&a=hpb"
     if "bayt" in p:
@@ -32,7 +41,7 @@ def _build_platform_apply_url(platform: str, title: str, location: str) -> str:
         return f"https://eg.indeed.com/jobs?q={q}&l={loc}"
     if "glassdoor" in p:
         return f"https://www.glassdoor.com/Job/jobs.htm?sc.keyword={q}"
-    # Default to LinkedIn Jobs
+    # Default: LinkedIn Jobs search with both title + company
     return f"https://www.linkedin.com/jobs/search/?keywords={q}&location={loc}"
 
 
@@ -111,7 +120,7 @@ Return ONLY a valid JSON object (no markdown fences, no commentary) with EXACTLY
       "match_score": <integer between 74 and 98>,
       "source_platform": "<One of: LinkedIn, Wuzzuf, Bayt, Indeed, Glassdoor>",
       "posted_date": "<e.g. منذ يومين / 2 days ago>",
-      "apply_url": "<Direct valid URL if from live snapshot, otherwise leave empty string so backend generates exact platform search URL>",
+      "apply_url": "<IMPORTANT: Build a REAL platform search URL for this exact job title + company. Examples: LinkedIn='https://www.linkedin.com/jobs/search/?keywords=Senior+Manager+Vodafone+Egypt&location=Cairo', Wuzzuf='https://wuzzuf.net/search/jobs/?q=Senior+Manager+Vodafone', Bayt='https://www.bayt.com/en/egypt/jobs/?q=Senior+Manager'. NEVER leave empty.>",
       "key_requirements_matched": ["Matched Skill 1", "Matched Skill 2", "Matched Skill 3"],
       "missing_skills_tip": "<1 short actionable tip on what to highlight or add to win this role>",
       "why_fit_ar": "<1 concise Arabic sentence explaining why this CV is a strong match>",
@@ -208,14 +217,15 @@ class JobMatcherEngine:
             title = str(job.get("title") or target_role or "Specialist").strip()
             loc = str(job.get("location") or location or "Egypt").strip()
             platform = str(job.get("source_platform") or "LinkedIn").strip()
+            company = str(job.get("company") or "").strip()
             apply_url = str(job.get("apply_url") or "").strip()
             if not apply_url.startswith("http"):
-                apply_url = _build_platform_apply_url(platform, title, loc)
+                apply_url = _build_platform_apply_url(platform, title, loc, company)
             score = int(job.get("match_score") or max(75, 95 - idx * 2))
             score = max(50, min(99, score))
             normalized_jobs.append({
                 "title": title,
-                "company": str(job.get("company") or "Leading Enterprise").strip(),
+                "company": company or str(job.get("company") or "Leading Enterprise").strip(),
                 "location": loc,
                 "work_mode": str(job.get("work_mode") or "Hybrid").strip(),
                 "salary_range": str(job.get("salary_range") or "Competitive").strip(),
