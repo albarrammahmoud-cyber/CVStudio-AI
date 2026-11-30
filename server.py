@@ -582,6 +582,16 @@ def get_user_outputs_api(current_user: Dict[str, Any] = Depends(_require_user)):
     return {"success": True, "outputs": db.get_user_outputs(current_user["id"])}
 
 
+@app.get("/api/user/outputs/{output_id}")
+def get_user_output_detail_api(output_id: int, current_user: Dict[str, Any] = Depends(_require_user)):
+    """Return full payload for a single saved output (for resume/restore to studio)."""
+    outputs = db.get_user_outputs(current_user["id"], limit=200)
+    for o in outputs:
+        if o.get("id") == output_id:
+            return {"success": True, "output": o}
+    raise HTTPException(status_code=404, detail="الجلسة غير موجودة أو لا تخصك.")
+
+
 @app.get("/api/payments/history")
 def get_payments_history_api(request: Request, token: str = ""):
     tok = _extract_token(request) or token.strip()

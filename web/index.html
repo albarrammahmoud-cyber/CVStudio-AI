@@ -2097,6 +2097,7 @@
       <!-- Output Detail Modal (inline) -->
       <div id="admin-session-detail-modal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
         <div class="glass-card w-full max-w-3xl rounded-2xl border border-violet-500/30 max-h-[85vh] overflow-hidden flex flex-col">
+          <!-- Header -->
           <div class="flex items-center justify-between p-5 border-b border-slate-700">
             <div>
               <h3 id="admin-session-modal-title" class="text-base font-bold text-white">تفاصيل الجلسة</h3>
@@ -2106,7 +2107,10 @@
               <i data-lucide="x" class="w-4 h-4"></i>
             </button>
           </div>
-          <div id="admin-session-modal-body" class="p-5 overflow-y-auto flex-1 text-xs font-mono text-slate-300 whitespace-pre-wrap leading-relaxed bg-slate-950/50"></div>
+          <!-- Body: structured content -->
+          <div id="admin-session-modal-body" class="p-5 overflow-y-auto flex-1 text-xs text-slate-300 leading-relaxed bg-slate-950/30 space-y-1"></div>
+          <!-- Footer: action buttons -->
+          <div id="admin-session-modal-footer" class="p-4 border-t border-slate-700/60 flex items-center gap-3 bg-slate-900/60"></div>
         </div>
       </div>
     </div> <!-- END #page-admin-sessions -->
@@ -7718,59 +7722,155 @@
       }
     }
 
-    function showAdminSessionDetail(outputId) {
-      const outputs = window._adminSessionsCache || [];
-      const o = outputs.find(x => x.id === outputId);
-      if (!o) return;
-
-      const modal = document.getElementById('admin-session-detail-modal');
+    async function showAdminSessionDetail(outputId) {
+      const modal  = document.getElementById('admin-session-detail-modal');
       const titleEl = document.getElementById('admin-session-modal-title');
       const metaEl  = document.getElementById('admin-session-modal-meta');
       const bodyEl  = document.getElementById('admin-session-modal-body');
       if (!modal || !titleEl || !bodyEl) return;
 
-      titleEl.textContent = o.title || 'جلسة #' + o.id;
-      metaEl.textContent  = [SERVICE_LABELS[o.service_type] || o.service_type, o.summary, (o.created_at || '').slice(0, 16)].filter(Boolean).join(' · ');
+      // Show modal immediately with loading state
+      titleEl.textContent = 'جارٍ تحميل الجلسة...';
+      metaEl.textContent  = '';
+      bodyEl.innerHTML = `<div class="text-center py-8 text-slate-400 animate-pulse">⏳ جاري استرجاع بيانات الجلسة...</div>`;
+      modal.classList.remove('hidden');
 
-      // Render readable payload
-      let payloadText = '';
       try {
-        const p = typeof o.payload_json === 'string' ? JSON.parse(o.payload_json) : (o.payload_json || {});
-        // Try to extract meaningful text from known structures
-        const results = p.results || {};
-        const parts = [];
-        Object.entries(results).forEach(([lang, cv]) => {
-          if (!cv || typeof cv !== 'object') return;
-          parts.push(`=== ${lang.toUpperCase()} ===`);
-          if (cv.candidate_name) parts.push(`الاسم: ${cv.candidate_name}`);
-          if (cv.target_title) parts.push(`المسمى الوظيفي: ${cv.target_title}`);
-          if (cv.summary || cv.professional_summary) parts.push(`\nالملخص:\n${cv.summary || cv.professional_summary}`);
-          if (cv.experience && Array.isArray(cv.experience)) {
-            parts.push(`\nالخبرات (${cv.experience.length}):`);
-            cv.experience.forEach((e, i) => parts.push(`  ${i+1}. ${e.title || ''} @ ${e.company || ''} (${e.duration || ''})\n     ${e.description || ''}`));
+        // Fetch full payload from server (guarantees complete data)
+        const res  = await fetch(`/api/user/outputs/${outputId}`, { headers: getAuthHeaders() });
+        const data = await safeJson(res);
+        if (!data.success || !data.output) throw new Error(data.detail || 'جلسة غير موجودة');
+        const o = data.output;
+
+        titleEl.textContent = o.title || 'جلسة #' + o.id;
+        metaEl.textContent  = [SERVICE_LABELS[o.service_type] || o.service_type, o.summary, (o.created_at || '').slice(0, 16)].filter(Boolean).join(' · ');
+
+        // ── Parse payload ──────────────────────────────────────────────
+        // API returns o.payload as a parsed dict already
+        const p = (o.payload && typeof o.payload === 'object') ? o.payload : (() => {
+          try { return JSON.parse(o.payload || '{}'); } catch(_) { return {}; }
+        })();
+
+        // ── Build human-readable display ───────────────────────────────
+        const svc = o.service_type;
+        let html  = '';
+
+        if (svc === 'cv' && p.results && Object.keys(p.results).length) {
+          // CV: show each language section with full structured content
+          Object.entries(p.results).forEach(([lang, cv]) => {
+            if (!cv || typeof cv !== 'object') return;
+            const langLabel = lang === 'en' ? '🇬🇧 English CV' : lang === 'ar' ? '🇦🇪 السيرة الذاتية العربية' : lang.toUpperCase();
+            html += `<div class="mb-6 pb-6 border-b border-slate-700/50 last:border-0">
+              <div class="text-violet-400 font-bold text-xs mb-3 uppercase tracking-wider">${langLabel}</div>`;
+            if (cv.candidate_name) html += `<div class="mb-1"><span class="text-slate-500 text-xs">الاسم:</span> <span class="text-white font-semibold">${escapeHtml(cv.candidate_name)}</span></div>`;
+            if (cv.target_title)   html += `<div class="mb-1"><span class="text-slate-500 text-xs">المسمى:</span> <span class="text-cyan-300">${escapeHtml(cv.target_title)}</span></div>`;
+            if (cv.email)          html += `<div class="mb-1"><span class="text-slate-500 text-xs">البريد:</span> ${escapeHtml(cv.email)}</div>`;
+            if (cv.phone)          html += `<div class="mb-1"><span class="text-slate-500 text-xs">الهاتف:</span> ${escapeHtml(cv.phone)}</div>`;
+            const summ = cv.summary || cv.professional_summary || '';
+            if (summ) html += `<div class="mt-3 mb-2"><div class="text-slate-400 text-xs mb-1 font-semibold">الملخص المهني:</div><div class="text-slate-200 text-xs leading-relaxed bg-slate-900/60 rounded-lg p-3">${escapeHtml(summ)}</div></div>`;
+            if (cv.experience && cv.experience.length) {
+              html += `<div class="mt-3"><div class="text-slate-400 text-xs mb-2 font-semibold">الخبرات (${cv.experience.length}):</div>`;
+              cv.experience.forEach((e, i) => {
+                html += `<div class="mb-2 pl-3 border-l-2 border-violet-500/40">
+                  <div class="text-white text-xs font-semibold">${i+1}. ${escapeHtml(e.title||'')} @ ${escapeHtml(e.company||'')} <span class="text-slate-500">(${escapeHtml(e.duration||'')})</span></div>
+                  ${e.description ? `<div class="text-slate-400 text-[11px] mt-0.5 leading-relaxed">${escapeHtml(e.description)}</div>` : ''}
+                </div>`;
+              });
+              html += `</div>`;
+            }
+            if (cv.education && cv.education.length) {
+              html += `<div class="mt-3"><div class="text-slate-400 text-xs mb-2 font-semibold">التعليم:</div>`;
+              cv.education.forEach(e => { html += `<div class="text-xs text-slate-300 mb-1">${escapeHtml(e.degree||'')} — ${escapeHtml(e.institution||'')} ${e.year ? '('+e.year+')':''}</div>`; });
+              html += `</div>`;
+            }
+            const skills = cv.skills || cv.core_skills || [];
+            if (skills && skills.length) {
+              const skillArr = Array.isArray(skills) ? skills : String(skills).split(',');
+              html += `<div class="mt-3"><div class="text-slate-400 text-xs mb-2 font-semibold">المهارات:</div>
+                <div class="flex flex-wrap gap-1.5">${skillArr.map(s => `<span class="px-2 py-0.5 bg-slate-800 rounded-md text-[11px] text-slate-200 border border-slate-700">${escapeHtml(String(s).trim())}</span>`).join('')}</div></div>`;
+            }
+            if (cv.about || cv.about_section) {
+              html += `<div class="mt-3"><div class="text-slate-400 text-xs mb-1 font-semibold">نبذة LinkedIn:</div><div class="text-slate-200 text-xs leading-relaxed bg-slate-900/60 rounded-lg p-3">${escapeHtml(cv.about || cv.about_section)}</div></div>`;
+            }
+            html += `</div>`;
+          });
+        } else if (svc === 'ats') {
+          const score = p.overall_score ?? p.score ?? '—';
+          html += `<div class="text-center mb-5"><div class="text-5xl font-black text-cyan-400">${score}%</div><div class="text-xs text-slate-400 mt-1">نتيجة ATS</div></div>`;
+          if (p.matched_keywords && p.matched_keywords.length) {
+            html += `<div class="mb-3"><div class="text-slate-400 text-xs mb-2 font-semibold">✅ كلمات مطابقة (${p.matched_keywords.length}):</div>
+              <div class="flex flex-wrap gap-1.5">${p.matched_keywords.map(k=>`<span class="px-2 py-0.5 bg-emerald-900/40 border border-emerald-500/30 rounded text-[11px] text-emerald-300">${escapeHtml(k)}</span>`).join('')}</div></div>`;
           }
-          if (cv.skills) parts.push(`\nالمهارات: ${Array.isArray(cv.skills) ? cv.skills.join(', ') : cv.skills}`);
-          if (cv.about || cv.about_section) parts.push(`\nNبذة LinkedIn:\n${cv.about || cv.about_section}`);
-        });
-        // ATS / Cover Letter / LinkedIn fallback
-        if (!parts.length) {
-          if (p.overall_score !== undefined) parts.push(`نتيجة ATS: ${p.overall_score}%\n\n${JSON.stringify(p, null, 2)}`);
-          else if (p.cover_letter) parts.push(p.cover_letter);
-          else if (p.about || p.headline) {
-            if (p.headline) parts.push(`Headline:\n${p.headline}`);
-            if (p.about) parts.push(`\nAbout:\n${p.about}`);
-            if (p.skills) parts.push(`\nSkills:\n${Array.isArray(p.skills) ? p.skills.join(', ') : p.skills}`);
-          } else {
-            parts.push(JSON.stringify(p, null, 2));
+          if (p.missing_keywords && p.missing_keywords.length) {
+            html += `<div class="mb-3"><div class="text-slate-400 text-xs mb-2 font-semibold">❌ كلمات ناقصة (${p.missing_keywords.length}):</div>
+              <div class="flex flex-wrap gap-1.5">${p.missing_keywords.map(k=>`<span class="px-2 py-0.5 bg-red-900/40 border border-red-500/30 rounded text-[11px] text-red-300">${escapeHtml(k)}</span>`).join('')}</div></div>`;
+          }
+          if (p.recommendations && p.recommendations.length) {
+            html += `<div class="mt-3"><div class="text-slate-400 text-xs mb-2 font-semibold">💡 التوصيات:</div>
+              <ul class="space-y-1">${p.recommendations.map(r=>`<li class="text-xs text-slate-300 leading-relaxed">• ${escapeHtml(r)}</li>`).join('')}</ul></div>`;
+          }
+        } else if (svc === 'cover_letter') {
+          const cl = p.cover_letter || p.text || p.content || JSON.stringify(p, null, 2);
+          html += `<div class="text-slate-200 text-xs leading-relaxed whitespace-pre-wrap bg-slate-900/40 rounded-xl p-4">${escapeHtml(cl)}</div>`;
+        } else if (svc === 'linkedin') {
+          if (p.headline) html += `<div class="mb-3"><div class="text-slate-400 text-xs mb-1 font-semibold">Headline:</div><div class="text-cyan-300 font-semibold">${escapeHtml(p.headline)}</div></div>`;
+          if (p.about) html += `<div class="mb-3"><div class="text-slate-400 text-xs mb-1 font-semibold">About:</div><div class="text-slate-200 text-xs leading-relaxed bg-slate-900/40 rounded-lg p-3">${escapeHtml(p.about)}</div></div>`;
+          if (p.skills) {
+            const skillArr = Array.isArray(p.skills) ? p.skills : [p.skills];
+            html += `<div><div class="text-slate-400 text-xs mb-2 font-semibold">Skills:</div><div class="flex flex-wrap gap-1.5">${skillArr.map(s=>`<span class="px-2 py-0.5 bg-blue-900/40 border border-blue-500/30 rounded text-[11px] text-blue-300">${escapeHtml(String(s).trim())}</span>`).join('')}</div></div>`;
+          }
+        } else {
+          // Generic fallback: pretty JSON
+          html += `<pre class="text-slate-300 text-[11px] whitespace-pre-wrap leading-relaxed">${escapeHtml(JSON.stringify(p, null, 2))}</pre>`;
+        }
+
+        bodyEl.innerHTML = html || `<div class="text-slate-500 text-sm text-center py-6">لا توجد بيانات للعرض</div>`;
+
+        // ── Restore-to-Studio button (CV only) ────────────────────────
+        const footerEl = document.getElementById('admin-session-modal-footer');
+        if (footerEl) {
+          footerEl.innerHTML = '';
+          if (svc === 'cv' && p.results) {
+            footerEl.innerHTML = `
+              <button onclick="restoreSessionToStudio(${o.id})" class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-violet-600 to-indigo-600 hover:from-violet-500 hover:to-indigo-500 text-white text-xs font-bold flex items-center gap-2 shadow-lg transition">
+                <i data-lucide="play-circle" class="w-4 h-4"></i>
+                استكمال هذه الجلسة في الاستوديو ↗
+              </button>`;
+            lucide.createIcons();
           }
         }
-        payloadText = parts.join('\n') || '(لا توجد بيانات قابلة للعرض)';
-      } catch (e) {
-        payloadText = String(o.payload_json || '');
+
+        // Store current output for restoreSessionToStudio
+        window._currentAdminSessionOutput = o;
+        lucide.createIcons();
+      } catch (err) {
+        bodyEl.innerHTML = `<div class="text-red-400 text-xs text-center py-6">⚠️ ${escapeHtml(String(err.message || err))}</div>`;
       }
-      bodyEl.textContent = payloadText;
-      modal.classList.remove('hidden');
-      lucide.createIcons();
+    }
+
+    function restoreSessionToStudio(outputId) {
+      const o = window._currentAdminSessionOutput;
+      if (!o || !o.payload || !o.payload.results) {
+        showToast('⚠️ لا يمكن استعادة هذه الجلسة — البيانات غير كاملة', 'error');
+        return;
+      }
+      // Restore results into studio state
+      currentResults = o.payload.results;
+      currentJobId   = (o.summary || '').match(/#?([a-f0-9]{8})/i)?.[1] || null;
+
+      // Close modal and switch to studio
+      document.getElementById('admin-session-detail-modal')?.classList.add('hidden');
+      switchPage('page-cv-studio');
+
+      // Render results (reuse existing renderResults if available)
+      if (typeof renderResults === 'function') {
+        renderResults(o.payload.results);
+      } else if (typeof displayResults === 'function') {
+        displayResults(o.payload.results);
+      } else {
+        showToast('✅ تم استعادة الجلسة — ابحث عن النتائج في استوديو السيرة الذاتية', 'success');
+      }
+      showToast('✅ تم استعادة الجلسة #' + o.id + ' — يمكنك الآن التحرير والتنزيل', 'success');
     }
 
   </script>
