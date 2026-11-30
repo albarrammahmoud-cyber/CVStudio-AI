@@ -3503,7 +3503,7 @@
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ token })
         });
-        const data = await res.json();
+        const data = await safeJson(res);
         if (res.ok && (data.valid || data.status === 'valid') && data.user) {
           currentUserSession = { token, user: data.user };
           updateUserProfileUI(data.user);
@@ -3598,7 +3598,7 @@
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ username, password })
         });
-        const data = await res.json();
+        const data = await safeJson(res);
 
         if (res.ok && (data.success || data.status === 'success') && data.token) {
           if (remember) {
@@ -3693,7 +3693,7 @@
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ full_name, company, email, phone, password, role_id })
         });
-        const data = await res.json();
+        const data = await safeJson(res);
         if (res.ok && data.success && data.token) {
           localStorage.setItem('cvstudio_auth_token', data.token);
           sessionStorage.removeItem('cvstudio_auth_token');
@@ -3786,7 +3786,7 @@
           headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
           body: JSON.stringify({ current_password: cur, new_password: nw })
         });
-        const data = await res.json().catch(() => ({}));
+        const data = await safeJson(res).catch(() => ({}));
         if (res.ok && data.success) {
           closeChangePasswordModal();
           showToast(currentUiLang === 'ar' ? '✅ تم تغيير كلمة المرور بنجاح!' : '✅ Password changed successfully!', 'success');
@@ -4219,7 +4219,7 @@
       try {
         const res = await fetch('/api/survey-schema');
         if (res.ok) {
-          const data = await res.json();
+          const data = await safeJson(res);
           goldenData = data.golden_sample;
         }
       } catch (e) {
@@ -4718,7 +4718,7 @@
             api_key: apiKey
           })
         });
-        const data = await res.json();
+        const data = await safeJson(res);
         if (!res.ok) throw new Error(data.detail || 'Preview failed');
         openCvPreviewModal(data.preview_html, data.preview_count, data.max_previews, 'survey');
       } catch (err) {
@@ -4751,7 +4751,7 @@
             api_key: localStorage.getItem('cvstudio_apikey') || ''
           })
         });
-        const data = await res.json();
+        const data = await safeJson(res);
         if (!res.ok) throw new Error(data.detail || 'Preview failed');
         openCvPreviewModal(data.preview_html, data.preview_count, data.max_previews, 'gap_fill');
       } catch (err) {
@@ -4787,11 +4787,11 @@
         });
 
         if (!res.ok) {
-          const err = await res.json();
+          const err = await safeJson(res);
           throw new Error(err.detail || 'Error processing survey');
         }
 
-        const data = await res.json();
+        const data = await safeJson(res);
         if (data.user && currentUserSession) {
           currentUserSession.user = data.user;
           updateUserProfileUI(data.user);
@@ -4883,11 +4883,11 @@
           });
 
           if (!res.ok) {
-            const err = await res.json();
+            const err = await safeJson(res);
             throw new Error(err.detail || 'Error extracting and auditing document.');
           }
 
-          const auditData = await res.json();
+          const auditData = await safeJson(res);
           stopPipelineAnimation();
 
           // ALWAYS display the interactive gap review panel so user has full visibility and control!
@@ -4920,11 +4920,11 @@
           });
 
           if (!res.ok) {
-            const err = await res.json();
+            const err = await safeJson(res);
             throw new Error(err.detail || 'Error processing document');
           }
 
-          const data = await res.json();
+          const data = await safeJson(res);
           finishPipelineAnimation(data.results);
         } catch (err) {
           showErrorAlert(err);
@@ -5032,11 +5032,11 @@
         });
 
         if (!res.ok) {
-          const err = await res.json();
+          const err = await safeJson(res);
           throw new Error(err.detail || 'Error finalizing resume');
         }
 
-        const data = await res.json();
+        const data = await safeJson(res);
         if (data.user && currentUserSession) {
           currentUserSession.user = data.user;
           updateUserProfileUI(data.user);
@@ -5073,11 +5073,11 @@
         });
 
         if (!res.ok) {
-          const err = await res.json();
+          const err = await safeJson(res);
           throw new Error(err.detail || 'Error finalizing resume');
         }
 
-        const data = await res.json();
+        const data = await safeJson(res);
         if (data.user && currentUserSession) {
           currentUserSession.user = data.user;
           updateUserProfileUI(data.user);
@@ -5252,7 +5252,7 @@
       startPipelineAnimation();
       try {
         const res = await fetch('/api/demo', { method: 'POST', headers: getAuthHeaders() });
-        const data = await res.json();
+        const data = await safeJson(res);
         if (data.user && currentUserSession) {
           currentUserSession.user = data.user;
           updateUserProfileUI(data.user);
@@ -5716,10 +5716,10 @@
           body: JSON.stringify(payload)
         });
         if (!res.ok) {
-          const errData = await res.json().catch(() => ({}));
+          const errData = await safeJson(res).catch(() => ({}));
           throw new Error(errData.detail || `Server error ${res.status}`);
         }
-        const data = await res.json();
+        const data = await safeJson(res);
         if (data.pdf_url) {
           window.open(data.pdf_url, '_blank');
         } else {
@@ -6010,11 +6010,11 @@
         });
 
         if (!res.ok) {
-          const errData = await res.json().catch(() => ({}));
+          const errData = await safeJson(res).catch(() => ({}));
           throw new Error(errData.detail || `Server error ${res.status}`);
         }
 
-        const data = await res.json();
+        const data = await safeJson(res);
         generatedCoverLetterData = data;
 
         // Show result card
@@ -6098,7 +6098,7 @@
       try {
         const res = await fetch('/api/user/outputs', { headers: getAuthHeaders() });
         if (!res.ok) return;
-        const data = await res.json();
+        const data = await safeJson(res);
         const cvOutputs = (data.outputs || []).filter(o => o.service_type === 'cv');
         const defaultOpt = currentUiLang === 'ar'
           ? '<option value="">-- اختر سيرة ذاتية محفوظة أو الصق النص بالأسفل --</option>'
@@ -6138,7 +6138,7 @@
             api_key: localStorage.getItem('cvstudio_apikey') || ''
           })
         });
-        const data = await res.json();
+        const data = await safeJson(res);
         if (!res.ok) throw new Error(data.detail || 'Job matching failed');
 
         if (data.user && currentUserSession) {
@@ -6460,7 +6460,7 @@
       try {
         const res = await fetch('/api/user/outputs', { headers: getAuthHeaders() });
         if (!res.ok) return;
-        const data = await res.json();
+        const data = await safeJson(res);
         const cvOutputs = (data.outputs || []).filter(o => o.service_type === 'cv');
         const defaultOpt = currentUiLang === 'ar'
           ? '<option value="">-- بدون استيراد (اعتماداً على الملف أو النص بالأسفل) --</option>'
@@ -7106,7 +7106,7 @@
       try {
         const res = await fetch('/api/payments/pending', { headers: getAuthHeaders() });
         if (!res.ok) { listEl.innerHTML = '<p class="text-center py-4 text-red-400">تعذر تحميل البيانات</p>'; return; }
-        const data = await res.json();
+        const data = await safeJson(res);
         const payments = data.pending_payments || data.payments || [];
         if (payments.length === 0) {
           listEl.innerHTML = '<p class="text-center py-4 text-emerald-400">✅ لا توجد مدفوعات معلقة حالياً</p>';
@@ -7150,7 +7150,7 @@
           headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
           body: JSON.stringify({})
         });
-        const data = await res.json();
+        const data = await safeJson(res);
         if (!res.ok) throw new Error(data.detail || 'فشل التفعيل');
         showToast('✅ تم التفعيل ومنح الصلاحيات للمستخدم', 'success');
         loadPendingPayments();
@@ -7169,7 +7169,7 @@
           headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
           body: JSON.stringify({ notes })
         });
-        const data = await res.json();
+        const data = await safeJson(res);
         if (!res.ok) throw new Error(data.detail || 'فشل الرفض');
         showToast('❌ تم رفض الإيصال وإخطار المستخدم', 'info');
         loadPendingPayments();
@@ -7205,7 +7205,7 @@
       try {
         const res = await fetch('/api/user/draft', { headers: getAuthHeaders() });
         if (!res.ok) return null;
-        const data = await res.json();
+        const data = await safeJson(res);
         return data.draft_data || null;
       } catch (e) { return null; }
     }
@@ -7234,6 +7234,22 @@
       return h;
     }
 
+    /**
+     * safeJson(response) — safely parse JSON from a fetch Response.
+     * If the server returns plain text (e.g. Railway "upstream error"),
+     * wraps it in {success:false, detail:"..."} instead of throwing a SyntaxError.
+     */
+    async function safeJson(res) {
+      const text = await res.text();
+      try {
+        return JSON.parse(text);
+      } catch (_) {
+        // Server returned non-JSON (nginx/Railway upstream error, HTML 502, etc.)
+        const snippet = text.slice(0, 200).trim();
+        return { success: false, detail: snippet || `HTTP ${res.status}` };
+      }
+    }
+
     async function loadSubscribersDashboard() {
       const search = document.getElementById('sub-search-input')?.value || '';
       const plan = document.getElementById('sub-plan-filter')?.value || 'all';
@@ -7243,7 +7259,7 @@
         const params = new URLSearchParams({ search, plan, status });
         const res = await fetch(`/api/subscribers?${params.toString()}`, { headers: getAuthHeaders() });
         if (!res.ok) throw new Error('Failed to load subscribers');
-        const data = await res.json();
+        const data = await safeJson(res);
 
         // Update KPIs
         const k = data.kpis || {};
@@ -7333,7 +7349,7 @@
 
         const res = await fetch(`/api/subscribers/${userId}`, { headers: getAuthHeaders() });
         if (!res.ok) throw new Error('Subscriber not found');
-        const data = await res.json();
+        const data = await safeJson(res);
         const s = data.subscriber;
         currentDossierData = s;
 
@@ -7410,7 +7426,7 @@
           headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
           body: JSON.stringify({ service_type: serviceType, count: 1, notes })
         });
-        const data = await res.json();
+        const data = await safeJson(res);
         if (!res.ok) throw new Error(data.detail || 'فشل منح المهمة المجانية');
         if (notesEl) notesEl.value = '';
         showToast('✅ تم منح المهمة المجانية وتفعيل حساب المستخدم بنجاح!', 'success');
@@ -7529,7 +7545,7 @@
           headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
           body: JSON.stringify(payload)
         });
-        const data = await res.json();
+        const data = await safeJson(res);
         if (!res.ok) throw new Error(data.detail || 'Error adding subscriber');
 
         closeAddSubscriberModal();
@@ -7552,7 +7568,7 @@
       try {
         const res = await fetch('/api/roles-permissions', { headers: getAuthHeaders() });
         if (!res.ok) throw new Error('Failed to load roles');
-        const data = await res.json();
+        const data = await safeJson(res);
         const catalog = data.permissions_catalog || [];
         permissionsCatalogCache = catalog;
         const roles = data.roles || [];
@@ -7637,7 +7653,7 @@
       try {
         const res = await fetch('/api/user/outputs', { headers: getAuthHeaders() });
         if (!res.ok) throw new Error('فشل تحميل الجلسات — ' + res.status);
-        const data = await res.json();
+        const data = await safeJson(res);
         let outputs = data.outputs || [];
 
         // Filter by service type if selected
