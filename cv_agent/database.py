@@ -1351,3 +1351,37 @@ def get_user_outputs(user_id: int, limit: int = 30) -> List[Dict[str, Any]]:
         items.append(d)
     conn.close()
     return items
+
+
+def delete_user_output(user_id: int, output_id: int) -> bool:
+    """Delete a single saved output belonging to user_id."""
+    conn = get_conn()
+    cur = conn.cursor()
+    cur.execute(
+        _q("DELETE FROM user_outputs WHERE id = ? AND user_id = ?"),
+        (output_id, user_id),
+    )
+    deleted = (cur.rowcount or 0) > 0
+    conn.commit()
+    conn.close()
+    return deleted
+
+
+def delete_all_user_outputs(user_id: int, service_type: Optional[str] = None) -> int:
+    """Delete all saved outputs for user_id (optionally filtered by service_type)."""
+    conn = get_conn()
+    cur = conn.cursor()
+    if service_type and service_type.strip():
+        cur.execute(
+            _q("DELETE FROM user_outputs WHERE user_id = ? AND service_type = ?"),
+            (user_id, service_type.strip()),
+        )
+    else:
+        cur.execute(
+            _q("DELETE FROM user_outputs WHERE user_id = ?"),
+            (user_id,),
+        )
+    deleted_count = int(cur.rowcount or 0)
+    conn.commit()
+    conn.close()
+    return deleted_count

@@ -2066,7 +2066,7 @@
           <h2 class="text-2xl font-black text-white">جلساتي (مخرجات مدير المشروع)</h2>
           <p class="text-xs text-slate-400 mt-1">جميع السير الذاتية وتقارير ATS وخطابات التقديم وتحسينات LinkedIn التي أجراها المدير — محفوظة تلقائياً في قاعدة البيانات</p>
         </div>
-        <div class="flex items-center gap-2.5">
+        <div class="flex flex-wrap items-center gap-2.5">
           <button onclick="loadAdminSessions()" class="px-3.5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-slate-200 flex items-center gap-1.5 transition">
             <i data-lucide="refresh-cw" class="w-3.5 h-3.5 text-violet-400"></i>
             تحديث الجلسات
@@ -2079,6 +2079,10 @@
             <option value="linkedin">تحسين LinkedIn</option>
             <option value="jobs">فرص العمل (Jobs)</option>
           </select>
+          <button onclick="deleteAllAdminSessions()" id="btn-delete-all-admin-sessions" class="px-3.5 py-2.5 rounded-xl bg-red-600/20 hover:bg-red-600/35 border border-red-500/30 text-xs font-bold text-red-300 flex items-center gap-1.5 transition">
+            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+            مسح الكل
+          </button>
         </div>
       </div>
 
@@ -7762,6 +7766,10 @@
                 <i data-lucide="download" class="w-3 h-3"></i>
                 تحميل
               </button>
+              <button onclick="event.stopPropagation(); deleteAdminSession(${o.id})" class="px-3 py-1.5 rounded-lg bg-red-600/15 hover:bg-red-600/30 border border-red-500/30 text-[10px] font-bold text-red-300 flex items-center gap-1 transition" title="حذف هذا المخرج">
+                <i data-lucide="trash-2" class="w-3 h-3"></i>
+                حذف
+              </button>
             </div>
           </div>`;
         }).join('');
@@ -7983,6 +7991,7 @@
           btns.push(`<button onclick="downloadCurrentAdminSession('html')" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-bold flex items-center gap-1.5 transition">⬇ تحميل التقرير (HTML)</button>`);
           btns.push(`<button onclick="downloadCurrentAdminSession('print')" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-bold flex items-center gap-1.5 transition">🖨️ طباعة / PDF</button>`);
           btns.push(`<button onclick="downloadCurrentAdminSession('json')" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 text-xs font-bold flex items-center gap-1.5 transition">📦 JSON</button>`);
+          btns.push(`<button onclick="deleteAdminSession(${o.id}, true)" class="px-3.5 py-2 rounded-xl bg-red-600/20 hover:bg-red-600/35 border border-red-500/30 text-red-300 text-xs font-bold flex items-center gap-1.5 transition ms-auto">🗑️ حذف</button>`);
           footerEl.innerHTML = `<div class="flex flex-wrap items-center gap-2 w-full">${btns.join('')}</div>`;
         }
 
@@ -8099,6 +8108,53 @@
         showToast('✅ تم استعادة الجلسة — ابحث عن النتائج في استوديو السيرة الذاتية', 'success');
       }
       showToast('✅ تم استعادة الجلسة #' + o.id + ' — يمكنك الآن التحرير والتنزيل', 'success');
+    }
+
+    async function deleteAdminSession(outputId, closeModal = false) {
+      if (!confirm('هل أنت متأكد من حذف هذا المخرج نهائياً؟')) return;
+      try {
+        const res = await fetch(`/api/user/outputs/${outputId}`, {
+          method: 'DELETE',
+          headers: getAuthHeaders(),
+        });
+        const data = await safeJson(res);
+        if (!res.ok || !data.success) throw new Error(data.detail || 'تعذر حذف المخرج');
+        if (closeModal) {
+          document.getElementById('admin-session-detail-modal')?.classList.add('hidden');
+        }
+        showToast('🗑️ تم حذف المخرج بنجاح', 'success');
+        await loadAdminSessions();
+      } catch (err) {
+        showToast('⚠️ ' + (err.message || String(err)), 'error');
+      }
+    }
+
+    async function deleteAllAdminSessions() {
+      const filterVal = (document.getElementById('admin-sessions-filter')?.value || '').trim();
+      const filterLabel = filterVal ? (SERVICE_LABELS[filterVal] || filterVal) : 'كل المخرجات';
+      const msg = filterVal
+        ? `هل أنت متأكد من مسح جميع مخرجات (${filterLabel}) نهائياً؟`
+        : 'هل أنت متأكد من مسح كل مخرجات مدير المشروع نهائياً بضغطة واحدة؟';
+      if (!confirm(msg)) return;
+
+      const btn = document.getElementById('btn-delete-all-admin-sessions');
+      if (btn) btn.disabled = true;
+      try {
+        const qs = filterVal ? `?service_type=${encodeURIComponent(filterVal)}` : '';
+        const res = await fetch(`/api/user/outputs${qs}`, {
+          method: 'DELETE',
+          headers: getAuthHeaders(),
+        });
+        const data = await safeJson(res);
+        if (!res.ok || !data.success) throw new Error(data.detail || 'تعذر مسح المخرجات');
+        document.getElementById('admin-session-detail-modal')?.classList.add('hidden');
+        showToast(`🗑️ تم مسح ${data.deleted_count ?? 0} مخرج بنجاح`, 'success');
+        await loadAdminSessions();
+      } catch (err) {
+        showToast('⚠️ ' + (err.message || String(err)), 'error');
+      } finally {
+        if (btn) btn.disabled = false;
+      }
     }
 
   </script>

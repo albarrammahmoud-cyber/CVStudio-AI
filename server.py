@@ -592,6 +592,25 @@ def get_user_output_detail_api(output_id: int, current_user: Dict[str, Any] = De
     raise HTTPException(status_code=404, detail="الجلسة غير موجودة أو لا تخصك.")
 
 
+@app.delete("/api/user/outputs/{output_id}")
+def delete_user_output_api(output_id: int, current_user: Dict[str, Any] = Depends(_require_user)):
+    """Delete a single saved output belonging to the logged-in user."""
+    deleted = db.delete_user_output(current_user["id"], output_id)
+    if not deleted:
+        raise HTTPException(status_code=404, detail="المخرج غير موجود أو تم حذفه بالفعل.")
+    return {"success": True, "deleted_id": output_id}
+
+
+@app.delete("/api/user/outputs")
+def delete_all_user_outputs_api(
+    service_type: Optional[str] = None,
+    current_user: Dict[str, Any] = Depends(_require_user),
+):
+    """Delete all saved outputs for the logged-in user (optionally filtered by service_type)."""
+    count = db.delete_all_user_outputs(current_user["id"], service_type=service_type)
+    return {"success": True, "deleted_count": count}
+
+
 @app.get("/api/payments/history")
 def get_payments_history_api(request: Request, token: str = ""):
     tok = _extract_token(request) or token.strip()
