@@ -2077,6 +2077,7 @@
             <option value="ats">فحص ATS</option>
             <option value="cover_letter">خطاب تقديم</option>
             <option value="linkedin">تحسين LinkedIn</option>
+            <option value="jobs">فرص العمل (Jobs)</option>
           </select>
         </div>
       </div>
@@ -7655,8 +7656,42 @@
     }
 
     // ── ADMIN MY SESSIONS ──────────────────────────────────────────────
-    const SERVICE_LABELS = { cv: 'سيرة ذاتية', ats: 'فحص ATS', cover_letter: 'خطاب تقديم', linkedin: 'تحسين LinkedIn' };
-    const SERVICE_COLORS = { cv: 'emerald', ats: 'cyan', cover_letter: 'amber', linkedin: 'blue' };
+    const SERVICE_LABELS = { cv: 'سيرة ذاتية', ats: 'فحص ATS', cover_letter: 'خطاب تقديم', linkedin: 'تحسين LinkedIn', jobs: 'فرص عمل' };
+    const SERVICE_COLORS = { cv: 'emerald', ats: 'cyan', cover_letter: 'amber', linkedin: 'blue', jobs: 'orange' };
+
+    function _downloadBlobFile(filename, content, mimeType) {
+      const blob = new Blob([content], { type: mimeType });
+      const url  = URL.createObjectURL(blob);
+      const a    = document.createElement('a');
+      a.href     = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 1500);
+    }
+
+    function _triggerUrlDownload(url, filename) {
+      if (!url) return;
+      const a = document.createElement('a');
+      a.href = url;
+      if (filename) a.download = filename;
+      a.target = '_blank';
+      a.rel = 'noopener noreferrer';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+    }
+
+    function _safeFileSlug(str, fallback = 'hirepath-output') {
+      const cleaned = String(str || '').replace(/[^\w\u0600-\u06FF-]+/g, '_').replace(/^_+|_+$/g, '');
+      return (cleaned || fallback).slice(0, 60);
+    }
+
+    function _parseSessionPayload(o) {
+      if (o && o.payload && typeof o.payload === 'object') return o.payload;
+      try { return JSON.parse((o && o.payload) || '{}'); } catch (_) { return {}; }
+    }
 
     async function loadAdminSessions() {
       const listEl    = document.getElementById('admin-sessions-list');
@@ -7672,10 +7707,8 @@
         const data = await safeJson(res);
         let outputs = data.outputs || [];
 
-        // Filter by service type if selected
         if (filterVal) outputs = outputs.filter(o => o.service_type === filterVal);
 
-        // Stats
         if (statsEl) {
           const counts = {};
           (data.outputs || []).forEach(o => { counts[o.service_type] = (counts[o.service_type] || 0) + 1; });
@@ -7683,7 +7716,7 @@
             { label: 'إجمالي الجلسات', value: (data.outputs || []).length, color: 'violet', icon: 'history' },
             { label: 'سيرة ذاتية', value: counts.cv || 0, color: 'emerald', icon: 'file-text' },
             { label: 'فحص ATS', value: counts.ats || 0, color: 'cyan', icon: 'bar-chart-2' },
-            { label: 'خطابات + LinkedIn', value: (counts.cover_letter || 0) + (counts.linkedin || 0), color: 'amber', icon: 'send' },
+            { label: 'LinkedIn + خطابات + وظائف', value: (counts.cover_letter || 0) + (counts.linkedin || 0) + (counts.jobs || 0), color: 'amber', icon: 'send' },
           ];
           statsEl.innerHTML = statCards.map(s => `
             <div class="glass-card rounded-xl p-4 border border-${s.color}-500/20 flex items-center gap-3">
@@ -7702,7 +7735,7 @@
           listEl.innerHTML = `<div class="p-10 text-center text-slate-500 text-sm">
             <i data-lucide="inbox" class="w-10 h-10 mx-auto mb-3 text-slate-600"></i>
             <p>لا توجد جلسات محفوظة${filterVal ? ' لهذه الخدمة' : ''} حتى الآن</p>
-            <p class="text-xs mt-1 text-slate-600">استخدم أي خدمة (CV / ATS / Cover Letter / LinkedIn) وستظهر هنا تلقائياً</p>
+            <p class="text-xs mt-1 text-slate-600">استخدم أي خدمة (CV / ATS / Cover Letter / LinkedIn / Jobs) وستظهر هنا تلقائياً</p>
           </div>`;
           lucide.createIcons();
           return;
@@ -7712,7 +7745,7 @@
           const svc   = SERVICE_LABELS[o.service_type] || o.service_type;
           const color = SERVICE_COLORS[o.service_type] || 'slate';
           const date  = (o.created_at || '').replace('T', ' ').slice(0, 16);
-          return `<div class="flex items-center justify-between gap-4 px-5 py-4 hover:bg-slate-800/40 transition cursor-pointer" onclick="showAdminSessionDetail(${o.id})">
+          return `<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-5 py-4 hover:bg-slate-800/40 transition cursor-pointer" onclick="showAdminSessionDetail(${o.id})">
             <div class="flex items-center gap-3 min-w-0">
               <span class="shrink-0 px-2 py-0.5 rounded-full text-[10px] font-bold bg-${color}-500/15 text-${color}-300 border border-${color}-500/20">${escapeHtml(svc)}</span>
               <div class="min-w-0">
@@ -7720,143 +7753,329 @@
                 <div class="text-[10px] text-slate-500 truncate">${escapeHtml(o.summary || '')} ${date ? '· ' + date : ''}</div>
               </div>
             </div>
-            <button onclick="event.stopPropagation(); showAdminSessionDetail(${o.id})" class="shrink-0 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[10px] font-bold text-slate-300 transition">
-              عرض ↗
-            </button>
+            <div class="flex items-center gap-2 shrink-0 self-end sm:self-auto">
+              <button onclick="event.stopPropagation(); showAdminSessionDetail(${o.id})" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[10px] font-bold text-slate-200 flex items-center gap-1 transition">
+                <i data-lucide="eye" class="w-3 h-3 text-violet-400"></i>
+                معاينة
+              </button>
+              <button onclick="event.stopPropagation(); downloadAdminSession(${o.id})" class="px-3 py-1.5 rounded-lg bg-emerald-600/20 hover:bg-emerald-600/35 border border-emerald-500/30 text-[10px] font-bold text-emerald-300 flex items-center gap-1 transition">
+                <i data-lucide="download" class="w-3 h-3"></i>
+                تحميل
+              </button>
+            </div>
           </div>`;
         }).join('');
         lucide.createIcons();
 
-        // Cache outputs for detail modal
         window._adminSessionsCache = outputs;
       } catch (err) {
         listEl.innerHTML = `<div class="p-6 text-center text-red-400 text-xs">⚠️ ${escapeHtml(err.message || String(err))}</div>`;
       }
     }
 
+    function _renderSessionContentHtml(o, p) {
+      const svc = o.service_type;
+      let html = '';
+
+      if (svc === 'cv' && p.results && Object.keys(p.results).length) {
+        Object.entries(p.results).forEach(([lang, cv]) => {
+          if (!cv || typeof cv !== 'object') return;
+          const langLabel = lang === 'en' ? '🇬🇧 English CV' : lang === 'ar' ? '🇦🇪 السيرة الذاتية العربية' : lang.toUpperCase();
+          const previews = Array.isArray(cv.previews) ? cv.previews : [];
+          html += `<div class="mb-6 pb-6 border-b border-slate-700/50 last:border-0 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="text-violet-400 font-bold text-xs uppercase tracking-wider">${langLabel} ${cv.page_count ? `(${cv.page_count} صفحات)` : ''}</div>
+              <div class="flex flex-wrap items-center gap-1.5">
+                ${cv.pdf_url ? `<a href="${escapeHtml(cv.pdf_url)}" target="_blank" download class="px-2.5 py-1 rounded-lg bg-emerald-600/20 hover:bg-emerald-600/35 border border-emerald-500/30 text-emerald-300 text-[10px] font-bold transition">📄 PDF</a>` : ''}
+                ${cv.pdf_1page_url ? `<a href="${escapeHtml(cv.pdf_1page_url)}" target="_blank" download class="px-2.5 py-1 rounded-lg bg-teal-600/20 hover:bg-teal-600/35 border border-teal-500/30 text-teal-300 text-[10px] font-bold transition">📄 1-Page PDF</a>` : ''}
+                ${cv.docx_url ? `<a href="${escapeHtml(cv.docx_url)}" target="_blank" download class="px-2.5 py-1 rounded-lg bg-sky-600/20 hover:bg-sky-600/35 border border-sky-500/30 text-sky-300 text-[10px] font-bold transition">📝 Word (.docx)</a>` : ''}
+                ${cv.html_url ? `<a href="${escapeHtml(cv.html_url)}" target="_blank" rel="noopener" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-[10px] font-bold transition">👁️ معاينة HTML ↗</a>` : ''}
+                ${cv.json_url ? `<a href="${escapeHtml(cv.json_url)}" target="_blank" download class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 text-[10px] font-bold transition">📦 JSON</a>` : ''}
+              </div>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs bg-slate-900/50 rounded-xl p-3 border border-slate-800">
+              ${cv.candidate_name ? `<div><span class="text-slate-500">الاسم:</span> <span class="text-white font-semibold">${escapeHtml(cv.candidate_name)}</span></div>` : ''}
+              ${cv.target_title ? `<div><span class="text-slate-500">المسمى:</span> <span class="text-cyan-300 font-semibold">${escapeHtml(cv.target_title)}</span></div>` : ''}
+            </div>
+            ${previews.length ? `
+              <div class="space-y-2">
+                <div class="text-[11px] font-bold text-slate-400">معاينة الصفحات (${previews.length}):</div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  ${previews.map((imgUrl, idx) => `
+                    <a href="${escapeHtml(imgUrl)}" target="_blank" class="block rounded-xl overflow-hidden border border-slate-700 bg-white/5 hover:border-violet-400 transition">
+                      <img src="${escapeHtml(imgUrl)}" alt="CV Page ${idx + 1}" class="w-full h-auto object-contain"
+                           onerror="this.parentElement.innerHTML='<div class=\\'p-4 text-center text-[11px] text-slate-500\\'>⚠️ ملف المعاينة غير متوفر على الخادم المؤقت — استخدم زر استكمال الجلسة لإعادة التوليد</div>'" />
+                    </a>`).join('')}
+                </div>
+              </div>` : ''}
+          </div>`;
+        });
+      } else if (svc === 'ats') {
+        const ats = p.ats_result || p;
+        const score = ats.overall_score ?? ats.score ?? '—';
+        html += `<div class="text-center mb-5 bg-slate-900/50 rounded-2xl p-4 border border-cyan-500/20">
+          <div class="text-5xl font-black text-cyan-400">${escapeHtml(String(score))}%</div>
+          <div class="text-xs text-slate-400 mt-1">نتيجة التوافق مع أنظمة التوظيف (ATS)</div>
+          ${ats.summary_ar || ats.summary ? `<p class="text-xs text-slate-300 mt-2 max-w-xl mx-auto">${escapeHtml(ats.summary_ar || ats.summary)}</p>` : ''}
+        </div>`;
+        const matched = ats.matched_keywords || ats.present_keywords || [];
+        if (matched.length) {
+          html += `<div class="mb-4"><div class="text-slate-300 text-xs mb-2 font-bold">✅ كلمات مفتاحية مطابقة (${matched.length}):</div>
+            <div class="flex flex-wrap gap-1.5">${matched.map(k=>`<span class="px-2 py-0.5 bg-emerald-900/40 border border-emerald-500/30 rounded text-[11px] text-emerald-300">${escapeHtml(String(k))}</span>`).join('')}</div></div>`;
+        }
+        const missing = ats.missing_keywords || [];
+        if (missing.length) {
+          html += `<div class="mb-4"><div class="text-slate-300 text-xs mb-2 font-bold">❌ كلمات مفتاحية ناقصة (${missing.length}):</div>
+            <div class="flex flex-wrap gap-1.5">${missing.map(k=>`<span class="px-2 py-0.5 bg-red-900/40 border border-red-500/30 rounded text-[11px] text-red-300">${escapeHtml(String(k))}</span>`).join('')}</div></div>`;
+        }
+        const recs = ats.recommendations || ats.action_items || [];
+        if (recs.length) {
+          html += `<div class="mt-3"><div class="text-slate-300 text-xs mb-2 font-bold">💡 التوصيات (${recs.length}):</div>
+            <ul class="space-y-1.5 bg-slate-900/50 rounded-xl p-3 border border-slate-800">${recs.map(r=>`<li class="text-xs text-slate-300 leading-relaxed">• ${escapeHtml(typeof r === 'object' ? (r.text || r.tip || JSON.stringify(r)) : String(r))}</li>`).join('')}</ul></div>`;
+        }
+      } else if (svc === 'cover_letter') {
+        const cl = p.plain_text || p.cover_letter || p.text || p.content || '';
+        if (p.candidate_name || p.company_name || p.target_role) {
+          html += `<div class="flex flex-wrap gap-3 text-xs bg-slate-900/50 rounded-xl p-3 border border-slate-800 mb-3">
+            ${p.candidate_name ? `<div><span class="text-slate-500">المرشح:</span> <span class="text-white font-semibold">${escapeHtml(p.candidate_name)}</span></div>` : ''}
+            ${p.company_name ? `<div><span class="text-slate-500">الشركة:</span> <span class="text-amber-300 font-semibold">${escapeHtml(p.company_name)}</span></div>` : ''}
+            ${p.target_role ? `<div><span class="text-slate-500">الوظيفة:</span> <span class="text-cyan-300">${escapeHtml(p.target_role)}</span></div>` : ''}
+          </div>`;
+        }
+        html += `<div class="text-slate-200 text-xs leading-relaxed whitespace-pre-wrap bg-slate-900/60 rounded-xl p-4 border border-slate-800">${escapeHtml(cl || JSON.stringify(p, null, 2))}</div>`;
+      } else if (svc === 'linkedin') {
+        const rep = p.report || p;
+        if (rep.profile_score !== undefined) {
+          html += `<div class="text-center mb-4 bg-slate-900/50 rounded-xl p-3 border border-blue-500/20">
+            <span class="text-3xl font-black text-blue-400">${escapeHtml(String(rep.profile_score))}%</span>
+            <div class="text-[11px] text-slate-400">تقييم ملف LinkedIn</div>
+          </div>`;
+        }
+        const headlines = rep.headlines || (rep.headline ? [rep.headline] : []);
+        if (headlines.length) {
+          html += `<div class="mb-4"><div class="text-slate-300 text-xs mb-1.5 font-bold">العناوين المقترحة (Headlines):</div>
+            <div class="space-y-1.5">${headlines.map(h => `<div class="text-cyan-300 font-semibold text-xs bg-slate-900/60 rounded-lg p-2.5 border border-slate-800">${escapeHtml(typeof h === 'object' ? (h.text || h.headline || JSON.stringify(h)) : String(h))}</div>`).join('')}</div></div>`;
+        }
+        const about = rep.about_section || rep.about || '';
+        if (about) {
+          html += `<div class="mb-4"><div class="text-slate-300 text-xs mb-1.5 font-bold">قسم النبذة (About):</div>
+            <div class="text-slate-200 text-xs leading-relaxed whitespace-pre-wrap bg-slate-900/60 rounded-xl p-3.5 border border-slate-800">${escapeHtml(about)}</div></div>`;
+        }
+        const bullets = rep.experience_bullets || rep.impact_bullets || [];
+        if (bullets.length) {
+          html += `<div class="mb-4"><div class="text-slate-300 text-xs mb-1.5 font-bold">نقاط الإنجاز للخبرات:</div>
+            <ul class="space-y-1.5 bg-slate-900/50 rounded-xl p-3 border border-slate-800">${bullets.map(b => `<li class="text-xs text-slate-300">• ${escapeHtml(typeof b === 'object' ? (b.bullet || b.text || JSON.stringify(b)) : String(b))}</li>`).join('')}</ul></div>`;
+        }
+        const skills = rep.skills || rep.top_skills || [];
+        if (skills.length) {
+          const skillArr = Array.isArray(skills) ? skills : String(skills).split(',');
+          html += `<div class="mb-4"><div class="text-slate-300 text-xs mb-1.5 font-bold">المهارات (${skillArr.length}):</div>
+            <div class="flex flex-wrap gap-1.5">${skillArr.map(s=>`<span class="px-2 py-0.5 bg-blue-900/40 border border-blue-500/30 rounded text-[11px] text-blue-300">${escapeHtml(String(s).trim())}</span>`).join('')}</div></div>`;
+        }
+      } else if (svc === 'jobs') {
+        const res = p.result || p;
+        const jobs = res.jobs || [];
+        if (res.detected_role || res.candidate_profile_summary_ar) {
+          html += `<div class="bg-slate-900/60 rounded-xl p-3.5 border border-orange-500/20 mb-4 space-y-1">
+            <div class="text-xs font-bold text-orange-300">${escapeHtml(res.detected_role || '')} ${res.detected_seniority ? '• ' + escapeHtml(res.detected_seniority) : ''}</div>
+            ${res.candidate_profile_summary_ar ? `<p class="text-xs text-slate-300">${escapeHtml(res.candidate_profile_summary_ar)}</p>` : ''}
+          </div>`;
+        }
+        if (jobs.length) {
+          html += `<div class="space-y-2.5">${jobs.map(j => `
+            <div class="bg-slate-900/60 rounded-xl p-3.5 border border-slate-800 space-y-1.5">
+              <div class="flex items-start justify-between gap-2">
+                <div>
+                  <div class="text-xs font-bold text-white">${escapeHtml(j.title || '')}</div>
+                  <div class="text-[11px] text-slate-400">${escapeHtml(j.company || '')} • ${escapeHtml(j.location || '')} (${escapeHtml(j.source_platform || '')})</div>
+                </div>
+                <span class="shrink-0 px-2 py-0.5 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-[10px] font-bold">${escapeHtml(String(j.match_score || 85))}% توافق</span>
+              </div>
+              ${j.why_fit_ar ? `<div class="text-[11px] text-slate-300">${escapeHtml(j.why_fit_ar)}</div>` : ''}
+              <div class="flex items-center justify-between pt-1">
+                <span class="text-[10px] text-amber-300 font-semibold">${escapeHtml(j.salary_range || '')}</span>
+                ${j.apply_url ? `<a href="${escapeHtml(j.apply_url)}" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1 rounded-lg bg-orange-500 hover:bg-orange-400 text-slate-950 text-[10px] font-black transition">تقديم الآن ↗</a>` : ''}
+              </div>
+            </div>`).join('')}</div>`;
+        } else {
+          html += `<div class="text-slate-400 text-xs text-center py-4">لا توجد وظائف مسجلة في هذه الجلسة</div>`;
+        }
+      } else {
+        html += `<pre class="text-slate-300 text-[11px] whitespace-pre-wrap leading-relaxed">${escapeHtml(JSON.stringify(p, null, 2))}</pre>`;
+      }
+
+      return html;
+    }
+
+    function _buildPrintableHtmlReport(o, p) {
+      const title = escapeHtml(o.title || 'مخرج HirePath AI');
+      const meta  = escapeHtml([SERVICE_LABELS[o.service_type] || o.service_type, o.summary, (o.created_at || '').slice(0, 16)].filter(Boolean).join(' · '));
+      const body  = _renderSessionContentHtml(o, p);
+      return `<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8" />
+<title>${title}</title>
+<style>
+  body { font-family: 'Segoe UI', Tahoma, Arial, sans-serif; background: #0f172a; color: #e2e8f0; padding: 32px; max-width: 900px; margin: 0 auto; line-height: 1.7; }
+  h1 { font-size: 20px; color: #fff; margin: 0 0 6px; }
+  .meta { font-size: 12px; color: #94a3b8; margin-bottom: 24px; padding-bottom: 12px; border-bottom: 1px solid #334155; }
+  a { color: #38bdf8; }
+  img { max-width: 100%; border: 1px solid #334155; border-radius: 8px; margin-top: 8px; }
+  @media print { body { background: #fff; color: #0f172a; } .meta { color: #475569; } }
+</style>
+</head>
+<body>
+  <h1>${title}</h1>
+  <div class="meta">${meta}</div>
+  ${body}
+</body>
+</html>`;
+    }
+
     async function showAdminSessionDetail(outputId) {
-      const modal  = document.getElementById('admin-session-detail-modal');
+      const modal   = document.getElementById('admin-session-detail-modal');
       const titleEl = document.getElementById('admin-session-modal-title');
       const metaEl  = document.getElementById('admin-session-modal-meta');
       const bodyEl  = document.getElementById('admin-session-modal-body');
+      const footerEl = document.getElementById('admin-session-modal-footer');
       if (!modal || !titleEl || !bodyEl) return;
 
-      // Show modal immediately with loading state
       titleEl.textContent = 'جارٍ تحميل الجلسة...';
       metaEl.textContent  = '';
       bodyEl.innerHTML = `<div class="text-center py-8 text-slate-400 animate-pulse">⏳ جاري استرجاع بيانات الجلسة...</div>`;
+      if (footerEl) footerEl.innerHTML = '';
       modal.classList.remove('hidden');
 
       try {
-        // Fetch full payload from server (guarantees complete data)
         const res  = await fetch(`/api/user/outputs/${outputId}`, { headers: getAuthHeaders() });
         const data = await safeJson(res);
         if (!data.success || !data.output) throw new Error(data.detail || 'جلسة غير موجودة');
         const o = data.output;
+        const p = _parseSessionPayload(o);
+        const svc = o.service_type;
 
         titleEl.textContent = o.title || 'جلسة #' + o.id;
-        metaEl.textContent  = [SERVICE_LABELS[o.service_type] || o.service_type, o.summary, (o.created_at || '').slice(0, 16)].filter(Boolean).join(' · ');
+        metaEl.textContent  = [SERVICE_LABELS[svc] || svc, o.summary, (o.created_at || '').slice(0, 16)].filter(Boolean).join(' · ');
 
-        // ── Parse payload ──────────────────────────────────────────────
-        // API returns o.payload as a parsed dict already
-        const p = (o.payload && typeof o.payload === 'object') ? o.payload : (() => {
-          try { return JSON.parse(o.payload || '{}'); } catch(_) { return {}; }
-        })();
-
-        // ── Build human-readable display ───────────────────────────────
-        const svc = o.service_type;
-        let html  = '';
-
-        if (svc === 'cv' && p.results && Object.keys(p.results).length) {
-          // CV: show each language section with full structured content
-          Object.entries(p.results).forEach(([lang, cv]) => {
-            if (!cv || typeof cv !== 'object') return;
-            const langLabel = lang === 'en' ? '🇬🇧 English CV' : lang === 'ar' ? '🇦🇪 السيرة الذاتية العربية' : lang.toUpperCase();
-            html += `<div class="mb-6 pb-6 border-b border-slate-700/50 last:border-0">
-              <div class="text-violet-400 font-bold text-xs mb-3 uppercase tracking-wider">${langLabel}</div>`;
-            if (cv.candidate_name) html += `<div class="mb-1"><span class="text-slate-500 text-xs">الاسم:</span> <span class="text-white font-semibold">${escapeHtml(cv.candidate_name)}</span></div>`;
-            if (cv.target_title)   html += `<div class="mb-1"><span class="text-slate-500 text-xs">المسمى:</span> <span class="text-cyan-300">${escapeHtml(cv.target_title)}</span></div>`;
-            if (cv.email)          html += `<div class="mb-1"><span class="text-slate-500 text-xs">البريد:</span> ${escapeHtml(cv.email)}</div>`;
-            if (cv.phone)          html += `<div class="mb-1"><span class="text-slate-500 text-xs">الهاتف:</span> ${escapeHtml(cv.phone)}</div>`;
-            const summ = cv.summary || cv.professional_summary || '';
-            if (summ) html += `<div class="mt-3 mb-2"><div class="text-slate-400 text-xs mb-1 font-semibold">الملخص المهني:</div><div class="text-slate-200 text-xs leading-relaxed bg-slate-900/60 rounded-lg p-3">${escapeHtml(summ)}</div></div>`;
-            if (cv.experience && cv.experience.length) {
-              html += `<div class="mt-3"><div class="text-slate-400 text-xs mb-2 font-semibold">الخبرات (${cv.experience.length}):</div>`;
-              cv.experience.forEach((e, i) => {
-                html += `<div class="mb-2 pl-3 border-l-2 border-violet-500/40">
-                  <div class="text-white text-xs font-semibold">${i+1}. ${escapeHtml(e.title||'')} @ ${escapeHtml(e.company||'')} <span class="text-slate-500">(${escapeHtml(e.duration||'')})</span></div>
-                  ${e.description ? `<div class="text-slate-400 text-[11px] mt-0.5 leading-relaxed">${escapeHtml(e.description)}</div>` : ''}
-                </div>`;
-              });
-              html += `</div>`;
-            }
-            if (cv.education && cv.education.length) {
-              html += `<div class="mt-3"><div class="text-slate-400 text-xs mb-2 font-semibold">التعليم:</div>`;
-              cv.education.forEach(e => { html += `<div class="text-xs text-slate-300 mb-1">${escapeHtml(e.degree||'')} — ${escapeHtml(e.institution||'')} ${e.year ? '('+e.year+')':''}</div>`; });
-              html += `</div>`;
-            }
-            const skills = cv.skills || cv.core_skills || [];
-            if (skills && skills.length) {
-              const skillArr = Array.isArray(skills) ? skills : String(skills).split(',');
-              html += `<div class="mt-3"><div class="text-slate-400 text-xs mb-2 font-semibold">المهارات:</div>
-                <div class="flex flex-wrap gap-1.5">${skillArr.map(s => `<span class="px-2 py-0.5 bg-slate-800 rounded-md text-[11px] text-slate-200 border border-slate-700">${escapeHtml(String(s).trim())}</span>`).join('')}</div></div>`;
-            }
-            if (cv.about || cv.about_section) {
-              html += `<div class="mt-3"><div class="text-slate-400 text-xs mb-1 font-semibold">نبذة LinkedIn:</div><div class="text-slate-200 text-xs leading-relaxed bg-slate-900/60 rounded-lg p-3">${escapeHtml(cv.about || cv.about_section)}</div></div>`;
-            }
-            html += `</div>`;
-          });
-        } else if (svc === 'ats') {
-          const score = p.overall_score ?? p.score ?? '—';
-          html += `<div class="text-center mb-5"><div class="text-5xl font-black text-cyan-400">${score}%</div><div class="text-xs text-slate-400 mt-1">نتيجة ATS</div></div>`;
-          if (p.matched_keywords && p.matched_keywords.length) {
-            html += `<div class="mb-3"><div class="text-slate-400 text-xs mb-2 font-semibold">✅ كلمات مطابقة (${p.matched_keywords.length}):</div>
-              <div class="flex flex-wrap gap-1.5">${p.matched_keywords.map(k=>`<span class="px-2 py-0.5 bg-emerald-900/40 border border-emerald-500/30 rounded text-[11px] text-emerald-300">${escapeHtml(k)}</span>`).join('')}</div></div>`;
-          }
-          if (p.missing_keywords && p.missing_keywords.length) {
-            html += `<div class="mb-3"><div class="text-slate-400 text-xs mb-2 font-semibold">❌ كلمات ناقصة (${p.missing_keywords.length}):</div>
-              <div class="flex flex-wrap gap-1.5">${p.missing_keywords.map(k=>`<span class="px-2 py-0.5 bg-red-900/40 border border-red-500/30 rounded text-[11px] text-red-300">${escapeHtml(k)}</span>`).join('')}</div></div>`;
-          }
-          if (p.recommendations && p.recommendations.length) {
-            html += `<div class="mt-3"><div class="text-slate-400 text-xs mb-2 font-semibold">💡 التوصيات:</div>
-              <ul class="space-y-1">${p.recommendations.map(r=>`<li class="text-xs text-slate-300 leading-relaxed">• ${escapeHtml(r)}</li>`).join('')}</ul></div>`;
-          }
-        } else if (svc === 'cover_letter') {
-          const cl = p.cover_letter || p.text || p.content || JSON.stringify(p, null, 2);
-          html += `<div class="text-slate-200 text-xs leading-relaxed whitespace-pre-wrap bg-slate-900/40 rounded-xl p-4">${escapeHtml(cl)}</div>`;
-        } else if (svc === 'linkedin') {
-          if (p.headline) html += `<div class="mb-3"><div class="text-slate-400 text-xs mb-1 font-semibold">Headline:</div><div class="text-cyan-300 font-semibold">${escapeHtml(p.headline)}</div></div>`;
-          if (p.about) html += `<div class="mb-3"><div class="text-slate-400 text-xs mb-1 font-semibold">About:</div><div class="text-slate-200 text-xs leading-relaxed bg-slate-900/40 rounded-lg p-3">${escapeHtml(p.about)}</div></div>`;
-          if (p.skills) {
-            const skillArr = Array.isArray(p.skills) ? p.skills : [p.skills];
-            html += `<div><div class="text-slate-400 text-xs mb-2 font-semibold">Skills:</div><div class="flex flex-wrap gap-1.5">${skillArr.map(s=>`<span class="px-2 py-0.5 bg-blue-900/40 border border-blue-500/30 rounded text-[11px] text-blue-300">${escapeHtml(String(s).trim())}</span>`).join('')}</div></div>`;
-          }
-        } else {
-          // Generic fallback: pretty JSON
-          html += `<pre class="text-slate-300 text-[11px] whitespace-pre-wrap leading-relaxed">${escapeHtml(JSON.stringify(p, null, 2))}</pre>`;
-        }
-
+        const html = _renderSessionContentHtml(o, p);
         bodyEl.innerHTML = html || `<div class="text-slate-500 text-sm text-center py-6">لا توجد بيانات للعرض</div>`;
 
-        // ── Restore-to-Studio button (CV only) ────────────────────────
-        const footerEl = document.getElementById('admin-session-modal-footer');
+        window._currentAdminSessionOutput = o;
+
         if (footerEl) {
-          footerEl.innerHTML = '';
+          const btns = [];
           if (svc === 'cv' && p.results) {
-            footerEl.innerHTML = `
-              <button onclick="restoreSessionToStudio(${o.id})" class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-violet-600 to-indigo-600 hover:from-violet-500 hover:to-indigo-500 text-white text-xs font-bold flex items-center gap-2 shadow-lg transition">
-                <i data-lucide="play-circle" class="w-4 h-4"></i>
-                استكمال هذه الجلسة في الاستوديو ↗
-              </button>`;
-            lucide.createIcons();
+            const firstCv = p.results.en || p.results.ar || Object.values(p.results)[0] || {};
+            if (firstCv.pdf_url) {
+              btns.push(`<a href="${escapeHtml(firstCv.pdf_url)}" target="_blank" download class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold flex items-center gap-1.5 transition">📄 تحميل PDF</a>`);
+            }
+            if (firstCv.docx_url) {
+              btns.push(`<a href="${escapeHtml(firstCv.docx_url)}" target="_blank" download class="px-3.5 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold flex items-center gap-1.5 transition">📝 تحميل Word</a>`);
+            }
+            btns.push(`<button onclick="restoreSessionToStudio(${o.id})" class="px-3.5 py-2 rounded-xl bg-gradient-to-r from-violet-600 to-indigo-600 hover:from-violet-500 hover:to-indigo-500 text-white text-xs font-bold flex items-center gap-1.5 shadow transition">▶ استكمال في الاستوديو ↗</button>`);
+          } else if (svc === 'cover_letter' && p.pdf_url) {
+            btns.push(`<a href="${escapeHtml(p.pdf_url)}" target="_blank" download class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold flex items-center gap-1.5 transition">📄 تحميل PDF</a>`);
           }
+          if (svc === 'jobs') {
+            btns.push(`<button onclick="downloadCurrentAdminSession('csv')" class="px-3.5 py-2 rounded-xl bg-orange-600 hover:bg-orange-500 text-white text-xs font-bold flex items-center gap-1.5 transition">📊 تحميل Excel (CSV)</button>`);
+          }
+          btns.push(`<button onclick="downloadCurrentAdminSession('html')" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-bold flex items-center gap-1.5 transition">⬇ تحميل التقرير (HTML)</button>`);
+          btns.push(`<button onclick="downloadCurrentAdminSession('print')" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-bold flex items-center gap-1.5 transition">🖨️ طباعة / PDF</button>`);
+          btns.push(`<button onclick="downloadCurrentAdminSession('json')" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 text-xs font-bold flex items-center gap-1.5 transition">📦 JSON</button>`);
+          footerEl.innerHTML = `<div class="flex flex-wrap items-center gap-2 w-full">${btns.join('')}</div>`;
         }
 
-        // Store current output for restoreSessionToStudio
-        window._currentAdminSessionOutput = o;
         lucide.createIcons();
       } catch (err) {
         bodyEl.innerHTML = `<div class="text-red-400 text-xs text-center py-6">⚠️ ${escapeHtml(String(err.message || err))}</div>`;
+      }
+    }
+
+    function downloadCurrentAdminSession(format = 'html') {
+      const o = window._currentAdminSessionOutput;
+      if (!o) return;
+      const p = _parseSessionPayload(o);
+      const slug = _safeFileSlug(o.title || `session_${o.id}`);
+
+      if (format === 'json') {
+        _downloadBlobFile(`${slug}.json`, JSON.stringify(p, null, 2), 'application/json;charset=utf-8');
+        showToast('✅ تم تحميل ملف JSON', 'success');
+        return;
+      }
+      if (format === 'csv' && o.service_type === 'jobs') {
+        const jobs = (p.result || p).jobs || [];
+        const rows = [['Title', 'Company', 'Location', 'Work Mode', 'Salary', 'Match %', 'Platform', 'Apply URL']];
+        jobs.forEach(j => rows.push([
+          j.title || '', j.company || '', j.location || '', j.work_mode || '',
+          j.salary_range || '', String(j.match_score || ''), j.source_platform || '', j.apply_url || ''
+        ]));
+        const csv = '\uFEFF' + rows.map(r => r.map(c => `"${String(c).replace(/"/g, '""')}"`).join(',')).join('\n');
+        _downloadBlobFile(`${slug}.csv`, csv, 'text/csv;charset=utf-8');
+        showToast('✅ تم تحميل ملف Excel (CSV)', 'success');
+        return;
+      }
+      if (format === 'print') {
+        const w = window.open('', '_blank');
+        if (!w) { showToast('⚠️ يرجى السماح بالنوافذ المنبثقة للطباعة', 'error'); return; }
+        w.document.open();
+        w.document.write(_buildPrintableHtmlReport(o, p));
+        w.document.close();
+        setTimeout(() => { try { w.focus(); w.print(); } catch (_) {} }, 350);
+        return;
+      }
+      // Default: HTML report
+      _downloadBlobFile(`${slug}.html`, _buildPrintableHtmlReport(o, p), 'text/html;charset=utf-8');
+      showToast('✅ تم تحميل التقرير الكامل', 'success');
+    }
+
+    async function downloadAdminSession(outputId) {
+      try {
+        showToast('⏳ جاري تجهيز التحميل...', 'info');
+        const res = await fetch(`/api/user/outputs/${outputId}`, { headers: getAuthHeaders() });
+        const data = await safeJson(res);
+        if (!data.success || !data.output) throw new Error(data.detail || 'تعذر جلب المخرج');
+        const o = data.output;
+        const p = _parseSessionPayload(o);
+        const svc = o.service_type;
+        const slug = _safeFileSlug(o.title || `session_${o.id}`);
+
+        if (svc === 'cv' && p.results) {
+          const firstCv = p.results.en || p.results.ar || Object.values(p.results)[0] || {};
+          if (firstCv.pdf_url) {
+            _triggerUrlDownload(firstCv.pdf_url, `${slug}.pdf`);
+            showToast('✅ تم بدء تحميل ملف PDF للسيرة الذاتية', 'success');
+            return;
+          }
+          if (firstCv.docx_url) {
+            _triggerUrlDownload(firstCv.docx_url, `${slug}.docx`);
+            showToast('✅ تم بدء تحميل ملف Word للسيرة الذاتية', 'success');
+            return;
+          }
+        }
+        if (svc === 'cover_letter') {
+          if (p.pdf_url) {
+            _triggerUrlDownload(p.pdf_url, `${slug}.pdf`);
+            showToast('✅ تم بدء تحميل خطاب التقديم PDF', 'success');
+            return;
+          }
+          const txt = p.plain_text || p.cover_letter || '';
+          if (txt) {
+            _downloadBlobFile(`${slug}.txt`, txt, 'text/plain;charset=utf-8');
+            showToast('✅ تم تحميل خطاب التقديم (TXT)', 'success');
+            return;
+          }
+        }
+        if (svc === 'jobs') {
+          window._currentAdminSessionOutput = o;
+          downloadCurrentAdminSession('csv');
+          return;
+        }
+        // Fallback for ATS / LinkedIn / any other output: clean HTML report
+        _downloadBlobFile(`${slug}.html`, _buildPrintableHtmlReport(o, p), 'text/html;charset=utf-8');
+        showToast('✅ تم تحميل المخرج بنجاح', 'success');
+      } catch (err) {
+        showToast('⚠️ ' + (err.message || String(err)), 'error');
       }
     }
 
@@ -7866,15 +8085,12 @@
         showToast('⚠️ لا يمكن استعادة هذه الجلسة — البيانات غير كاملة', 'error');
         return;
       }
-      // Restore results into studio state
       currentResults = o.payload.results;
       currentJobId   = (o.summary || '').match(/#?([a-f0-9]{8})/i)?.[1] || null;
 
-      // Close modal and switch to studio
       document.getElementById('admin-session-detail-modal')?.classList.add('hidden');
       switchPage('page-cv-studio');
 
-      // Render results (reuse existing renderResults if available)
       if (typeof renderResults === 'function') {
         renderResults(o.payload.results);
       } else if (typeof displayResults === 'function') {
