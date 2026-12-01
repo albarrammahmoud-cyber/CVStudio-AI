@@ -1728,8 +1728,8 @@ async def api_find_jobs_file(
             with open(temp_path, "r", encoding="utf-8", errors="ignore") as f:
                 extracted_text = f.read()
         else:
-            from cv_agent.ats_scorer import ATSScorerEngine
-            scorer = ATSScorerEngine(api_key=resolve_api_key(api_key))
+            from cv_agent.ats_scorer import ATSScorer
+            scorer = ATSScorer(api_key=resolve_api_key(api_key))
             extracted_text = scorer.extract_text_from_file(temp_path)
     except HTTPException:
         raise
