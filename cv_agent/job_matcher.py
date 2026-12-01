@@ -1,314 +1,491 @@
 # -*- coding: utf-8 -*-
 """
-JobMatcherEngine — Real-Job Multi-Source Fetcher + AI Talent Matcher
-Fetches LIVE job listings from public APIs (Remotive, Arbeitnow, Jobicy, Adzuna),
-then uses AI only to rank + match + explain relevance to the candidate's profile.
+JobMatcherEngine — 100% Real Live Job Fetcher + AI Talent Matcher
+Fetches ONLY real, currently published job listings from live public job APIs:
+  1. Remotive      — remote tech & professional jobs (no key needed)
+  2. Arbeitnow     — remote/hybrid EU/global jobs (no key needed)
+  3. Jobicy        — remote global jobs (no key needed)
+  4. Himalayas     — global remote jobs with salary & location info (no key needed)
+  5. RemoteOK      — global remote jobs (no key needed)
+  6. Adzuna        — Egypt/MENA + global jobs (free tier via ADZUNA_APP_ID / ADZUNA_APP_KEY)
 
-Sources:
-  1. Remotive      — remote tech jobs (no key needed)
-  2. Arbeitnow     — remote/hybrid EU/global (no key needed)
-  3. Jobicy        — remote global (no key needed)
-  4. Adzuna        — Egypt/MENA + global (free tier, APP_ID + APP_KEY from env)
-
-Fallback: If <limit live jobs found, AI fills remaining slots with market-matched suggestions.
+ZERO AI-fabricated or suggested jobs are ever returned.
+AI is used strictly to rank real fetched jobs, compute match_score, and generate fit explanations.
 """
 
 import os
 import re
 import json
 import urllib.parse
+from concurrent.futures import ThreadPoolExecutor, as_completed
+from datetime import datetime, timezone
 from typing import Optional, Dict, Any, List
 import httpx
 from dotenv import load_dotenv
 
 load_dotenv()
 
-# ── Adzuna free-tier credentials (optional — set in Railway env vars) ──────────
-ADZUNA_APP_ID  = os.environ.get("ADZUNA_APP_ID", "")
-ADZUNA_APP_KEY = os.environ.get("ADZUNA_APP_KEY", "")
+ADZUNA_APP_ID = os.environ.get("ADZUNA_APP_ID", "").strip()
+ADZUNA_APP_KEY = os.environ.get("ADZUNA_APP_KEY", "").strip()
+
+_STOP_WORDS = {
+    "and", "or", "the", "for", "with", "in", "at", "of", "to", "a", "an", "on", "by",
+    "senior", "junior", "lead", "head", "chief", "mid", "level", "job", "both",
+    "any", "remote", "hybrid", "onsite", "on-site", "egypt", "mena", "cairo",
+    "cv", "resume", "summary", "profile", "experience", "skills", "title", "name",
+}
+
+
+def _strip_html(text: str) -> str:
+    if not text:
+        return ""
+    cleaned = re.sub(r"<[^>]+>", " ", str(text))
+    return re.sub(r"\s+", " ", cleaned).strip()
+
+
+def _format_timestamp(val: Any) -> str:
+    if not val:
+        return "Recently"
+    if isinstance(val, (int, float)):
+        try:
+            return datetime.fromtimestamp(float(val), tz=timezone.utc).strftime("%Y-%m-%d")
+        except Exception:
+            return "Recently"
+    s = str(val).strip()
+    return s[:10] if len(s) >= 10 else s or "Recently"
+
+
+def _extract_search_keywords(profile_text: str, target_role: str = "") -> List[str]:
+    """Extract clean English search keywords from target_role and profile_text (or CV JSON)."""
+    chunks: List[str] = []
+    if target_role:
+        chunks.append(target_role)
+
+    raw = (profile_text or "").strip()
+    if raw.startswith("{"):
+        try:
+            obj = json.loads(raw)
+            if isinstance(obj, dict):
+                for key in ("target_title", "job_title", "title", "detected_role"):
+                    if obj.get(key):
+                        chunks.append(str(obj[key]))
+                skills = obj.get("skills") or obj.get("core_skills") or []
+                if isinstance(skills, list):
+                    chunks.extend(str(s) for s in skills[:12])
+                elif isinstance(skills, str):
+                    chunks.append(skills)
+                exps = obj.get("experience") or []
+                if isinstance(exps, list):
+                    for e in exps[:3]:
+                        if isinstance(e, dict) and e.get("title"):
+                            chunks.append(str(e["title"]))
+        except Exception:
+            chunks.append(raw[:500])
+    else:
+        chunks.append(raw[:500])
+
+    joined = " ".join(chunks)
+    tokens = re.findall(r"[A-Za-z][A-Za-z0-9+#.-]{1,25}", joined.lower())
+    seen = set()
+    keywords: List[str] = []
+    for tok in tokens:
+        tok_clean = tok.strip(".,-+#")
+        if len(tok_clean) < 2 or tok_clean in _STOP_WORDS or tok_clean in seen:
+            continue
+        seen.add(tok_clean)
+        keywords.append(tok_clean)
+        if len(keywords) >= 12:
+            break
+    return keywords
 
 
 # ─────────────────────────────────────────────────────────────────────────────
-# URL BUILDER (fallback for jobs without a direct apply URL)
-# ─────────────────────────────────────────────────────────────────────────────
-def _build_platform_apply_url(platform: str, title: str, location: str, company: str = "") -> str:
-    """Build a targeted search URL that includes both title + company."""
-    combined = f"{title.strip()} {company.strip()}".strip() if company and company not in ("", "Leading Enterprise", "Top Company") else title.strip()
-    q   = urllib.parse.quote_plus(combined)
-    loc = urllib.parse.quote_plus((location or "Egypt").strip())
-    p   = (platform or "").lower()
-    if "wuzzuf"    in p: return f"https://wuzzuf.net/search/jobs/?q={q}&a=hpb"
-    if "bayt"      in p: return f"https://www.bayt.com/en/egypt/jobs/?q={q}"
-    if "indeed"    in p: return f"https://eg.indeed.com/jobs?q={q}&l={loc}"
-    if "glassdoor" in p: return f"https://www.glassdoor.com/Job/jobs.htm?sc.keyword={q}"
-    return f"https://www.linkedin.com/jobs/search/?keywords={q}&location={loc}"
-
-
-# ─────────────────────────────────────────────────────────────────────────────
-# LIVE JOB FETCHERS (real job listings with direct apply URLs)
+# LIVE REAL JOB FETCHERS
 # ─────────────────────────────────────────────────────────────────────────────
 
-def _fetch_remotive(query: str, limit: int = 5) -> List[Dict[str, Any]]:
-    """Remotive — free public API, remote tech & professional jobs."""
-    if not query:
-        return []
+def _fetch_remotive(keywords: List[str], limit: int = 25) -> List[Dict[str, Any]]:
+    """Remotive — free public API, real remote jobs."""
+    jobs: List[Dict[str, Any]] = []
+    urls: List[str] = []
+    if keywords:
+        urls.append(f"https://remotive.com/api/remote-jobs?search={urllib.parse.quote_plus(keywords[0])}&limit={limit}")
+    urls.append(f"https://remotive.com/api/remote-jobs?limit={limit}")
+
+    seen_urls = set()
     try:
-        url = f"https://remotive.com/api/remote-jobs?search={urllib.parse.quote_plus(query)}&limit={limit}"
-        with httpx.Client(timeout=5.0) as client:
+        with httpx.Client(timeout=7.0, follow_redirects=True, headers={"User-Agent": "HirePathAI/1.0"}) as client:
+            for url in urls:
+                try:
+                    res = client.get(url)
+                    if res.status_code != 200:
+                        continue
+                    data = res.json()
+                    for j in (data.get("jobs") or [])[:limit]:
+                        apply_url = str(j.get("url") or "").strip()
+                        if not apply_url.startswith("http") or apply_url in seen_urls:
+                            continue
+                        seen_urls.add(apply_url)
+                        jobs.append({
+                            "title": str(j.get("title") or "").strip(),
+                            "company": str(j.get("company_name") or "").strip(),
+                            "location": str(j.get("candidate_required_location") or "Remote").strip(),
+                            "work_mode": "Remote",
+                            "salary_range": str(j.get("salary") or "Competitive").strip(),
+                            "apply_url": apply_url,
+                            "source_platform": "Remotive",
+                            "posted_date": _format_timestamp(j.get("publication_date")),
+                            "tags": " ".join(j.get("tags") or []) + " " + str(j.get("category") or ""),
+                            "description": _strip_html(j.get("description") or "")[:450],
+                            "is_live": True,
+                        })
+                except Exception:
+                    continue
+    except Exception:
+        pass
+    return jobs
+
+
+def _fetch_arbeitnow(limit: int = 40) -> List[Dict[str, Any]]:
+    """Arbeitnow — free public API, real remote & hybrid jobs."""
+    try:
+        url = "https://www.arbeitnow.com/api/job-board-api?page=1"
+        with httpx.Client(timeout=7.0, follow_redirects=True, headers={"User-Agent": "HirePathAI/1.0"}) as client:
             res = client.get(url)
             if res.status_code != 200:
                 return []
         data = res.json()
-        jobs = []
-        for j in (data.get("jobs") or [])[:limit]:
-            jobs.append({
-                "title":           j.get("title", ""),
-                "company":         j.get("company_name", ""),
-                "location":        j.get("candidate_required_location") or "Remote",
-                "work_mode":       "Remote",
-                "salary_range":    j.get("salary") or "Competitive",
-                "apply_url":       j.get("url", ""),
-                "source_platform": "Remotive",
-                "posted_date":     (j.get("publication_date") or "")[:10],
-                "description":     re.sub(r"<[^>]+>", " ", j.get("description", ""))[:400],
-                "is_live":         True,
-            })
-        return jobs
-    except Exception:
-        return []
-
-
-def _fetch_arbeitnow(query: str, limit: int = 6) -> List[Dict[str, Any]]:
-    """Arbeitnow — free, no key, remote & EU/global jobs with real apply URLs."""
-    if not query:
-        return []
-    try:
-        url = "https://arbeitnow.com/api/job-board-api?page=1"
-        with httpx.Client(timeout=5.0) as client:
-            res = client.get(url)
-            if res.status_code != 200:
-                return []
-        data  = res.json()
-        q_low = query.lower()
-        jobs  = []
-        for j in (data.get("data") or []):
-            text = (j.get("title", "") + " " + j.get("description", "")).lower()
-            if not any(kw in text for kw in q_low.split()):
+        jobs: List[Dict[str, Any]] = []
+        for j in (data.get("data") or [])[:limit]:
+            apply_url = str(j.get("url") or "").strip()
+            if not apply_url.startswith("http"):
                 continue
             jobs.append({
-                "title":           j.get("title", ""),
-                "company":         j.get("company_name", ""),
-                "location":        j.get("location") or "Remote",
-                "work_mode":       "Remote" if j.get("remote") else "Hybrid",
-                "salary_range":    "",
-                "apply_url":       j.get("url", ""),
-                "source_platform": "Arbeitnow / LinkedIn",
-                "posted_date":     str(j.get("created_at", ""))[:10],
-                "description":     (j.get("description", ""))[:400],
-                "is_live":         True,
+                "title": str(j.get("title") or "").strip(),
+                "company": str(j.get("company_name") or "").strip(),
+                "location": str(j.get("location") or "Remote").strip(),
+                "work_mode": "Remote" if j.get("remote") else "Hybrid / On-site",
+                "salary_range": "Competitive",
+                "apply_url": apply_url,
+                "source_platform": "Arbeitnow",
+                "posted_date": _format_timestamp(j.get("created_at")),
+                "tags": " ".join(j.get("tags") or []),
+                "description": _strip_html(j.get("description") or "")[:450],
+                "is_live": True,
             })
-            if len(jobs) >= limit:
-                break
         return jobs
     except Exception:
         return []
 
 
-def _fetch_jobicy(query: str, limit: int = 5) -> List[Dict[str, Any]]:
-    """Jobicy — free public API, remote global jobs."""
-    if not query:
-        return []
+def _fetch_jobicy(keywords: List[str], limit: int = 25) -> List[Dict[str, Any]]:
+    """Jobicy — free public API, real remote jobs."""
+    urls: List[str] = []
+    if keywords:
+        urls.append(f"https://jobicy.com/api/v2/remote-jobs?count={limit}&tag={urllib.parse.quote_plus(keywords[0])}")
+    urls.append(f"https://jobicy.com/api/v2/remote-jobs?count={limit}")
+
+    jobs: List[Dict[str, Any]] = []
+    seen_urls = set()
     try:
-        tag = urllib.parse.quote_plus(query.split()[0] if query else "")
-        url = f"https://jobicy.com/api/v2/remote-jobs?count={limit}&tag={tag}"
-        with httpx.Client(timeout=5.0) as client:
+        with httpx.Client(timeout=7.0, follow_redirects=True, headers={"User-Agent": "HirePathAI/1.0"}) as client:
+            for url in urls:
+                try:
+                    res = client.get(url)
+                    if res.status_code != 200:
+                        continue
+                    data = res.json()
+                    for j in (data.get("jobs") or [])[:limit]:
+                        apply_url = str(j.get("url") or "").strip()
+                        if not apply_url.startswith("http") or apply_url in seen_urls:
+                            continue
+                        seen_urls.add(apply_url)
+                        ind = j.get("jobIndustry") or []
+                        ind_str = " ".join(ind) if isinstance(ind, list) else str(ind)
+                        jobs.append({
+                            "title": str(j.get("jobTitle") or "").strip(),
+                            "company": str(j.get("companyName") or "").strip(),
+                            "location": str(j.get("jobGeo") or "Remote").strip(),
+                            "work_mode": "Remote",
+                            "salary_range": "Competitive",
+                            "apply_url": apply_url,
+                            "source_platform": "Jobicy",
+                            "posted_date": _format_timestamp(j.get("pubDate")),
+                            "tags": ind_str + " " + str(j.get("jobLevel") or ""),
+                            "description": _strip_html(j.get("jobExcerpt") or j.get("jobDescription") or "")[:450],
+                            "is_live": True,
+                        })
+                except Exception:
+                    continue
+    except Exception:
+        pass
+    return jobs
+
+
+def _fetch_himalayas(limit: int = 30) -> List[Dict[str, Any]]:
+    """Himalayas — free public API, real remote jobs with salary & location restrictions."""
+    try:
+        url = f"https://himalayas.app/jobs/api?limit={limit}"
+        with httpx.Client(timeout=7.0, follow_redirects=True, headers={"User-Agent": "HirePathAI/1.0"}) as client:
             res = client.get(url)
             if res.status_code != 200:
                 return []
         data = res.json()
-        jobs = []
+        jobs: List[Dict[str, Any]] = []
         for j in (data.get("jobs") or [])[:limit]:
+            apply_url = str(j.get("applicationLink") or j.get("guid") or "").strip()
+            if not apply_url.startswith("http"):
+                continue
+            locs = j.get("locationRestrictions") or []
+            loc_str = ", ".join(str(x) for x in locs[:3]) if locs else "Worldwide / Remote"
+            min_s = j.get("minSalary")
+            max_s = j.get("maxSalary")
+            cur = j.get("currency") or "USD"
+            sal = f"{int(min_s):,} - {int(max_s):,} {cur}" if (min_s and max_s) else "Competitive"
+            cats = j.get("categories") or []
             jobs.append({
-                "title":           j.get("jobTitle", ""),
-                "company":         j.get("companyName", ""),
-                "location":        j.get("jobGeo") or "Remote",
-                "work_mode":       "Remote",
-                "salary_range":    j.get("annualSalaryMin") and f"{j['annualSalaryMin']:,}–{j.get('annualSalaryMax',''):,} {j.get('salaryCurrency','USD')}/yr" or "",
-                "apply_url":       j.get("url", ""),
-                "source_platform": "Jobicy",
-                "posted_date":     (j.get("pubDate") or "")[:10],
-                "description":     (j.get("jobExcerpt") or "")[:400],
-                "is_live":         True,
+                "title": str(j.get("title") or "").strip(),
+                "company": str(j.get("companyName") or "").strip(),
+                "location": loc_str,
+                "work_mode": "Remote",
+                "salary_range": sal,
+                "apply_url": apply_url,
+                "source_platform": "Himalayas",
+                "posted_date": _format_timestamp(j.get("pubDate")),
+                "tags": " ".join(str(c) for c in cats),
+                "description": _strip_html(j.get("excerpt") or j.get("description") or "")[:450],
+                "is_live": True,
             })
         return jobs
     except Exception:
         return []
 
 
-def _fetch_adzuna(query: str, location: str = "egypt", limit: int = 6) -> List[Dict[str, Any]]:
-    """Adzuna — free tier (250 req/day), Egypt + MENA + global jobs.
-    Requires ADZUNA_APP_ID + ADZUNA_APP_KEY in Railway env vars.
-    """
+def _fetch_remoteok(limit: int = 35) -> List[Dict[str, Any]]:
+    """RemoteOK — free public JSON feed of real remote jobs."""
+    try:
+        url = "https://remoteok.com/api"
+        with httpx.Client(timeout=7.0, follow_redirects=True, headers={"User-Agent": "HirePathAI/1.0"}) as client:
+            res = client.get(url)
+            if res.status_code != 200:
+                return []
+        data = res.json()
+        if not isinstance(data, list) or len(data) < 2:
+            return []
+        jobs: List[Dict[str, Any]] = []
+        for j in data[1:limit + 1]:
+            if not isinstance(j, dict):
+                continue
+            apply_url = str(j.get("apply_url") or j.get("url") or "").strip()
+            if not apply_url.startswith("http"):
+                continue
+            s_min = j.get("salary_min")
+            s_max = j.get("salary_max")
+            sal = f"${int(s_min):,} - ${int(s_max):,}/yr" if (s_min and s_max) else "Competitive"
+            jobs.append({
+                "title": str(j.get("position") or "").strip(),
+                "company": str(j.get("company") or "").strip(),
+                "location": str(j.get("location") or "Remote").strip(),
+                "work_mode": "Remote",
+                "salary_range": sal,
+                "apply_url": apply_url,
+                "source_platform": "RemoteOK",
+                "posted_date": _format_timestamp(j.get("date") or j.get("epoch")),
+                "tags": " ".join(str(t) for t in (j.get("tags") or [])),
+                "description": _strip_html(j.get("description") or "")[:450],
+                "is_live": True,
+            })
+        return jobs
+    except Exception:
+        return []
+
+
+def _fetch_adzuna(keywords: List[str], location: str = "egypt", limit: int = 15) -> List[Dict[str, Any]]:
+    """Adzuna — free tier (250 req/day), Egypt/MENA + global real jobs."""
     if not ADZUNA_APP_ID or not ADZUNA_APP_KEY:
         return []
     try:
-        country = "eg"  # Egypt
-        q   = urllib.parse.quote_plus(query)
+        q = urllib.parse.quote_plus(" ".join(keywords[:3]) if keywords else "manager")
+        country = "eg"
         url = (
             f"https://api.adzuna.com/v1/api/jobs/{country}/search/1"
             f"?app_id={ADZUNA_APP_ID}&app_key={ADZUNA_APP_KEY}"
             f"&results_per_page={limit}&what={q}&content-type=application/json"
         )
-        with httpx.Client(timeout=6.0) as client:
+        with httpx.Client(timeout=7.0, follow_redirects=True) as client:
             res = client.get(url)
             if res.status_code != 200:
                 return []
         data = res.json()
-        jobs = []
+        jobs: List[Dict[str, Any]] = []
         for j in (data.get("results") or [])[:limit]:
+            apply_url = str(j.get("redirect_url") or "").strip()
+            if not apply_url.startswith("http"):
+                continue
             sal_min = j.get("salary_min")
             sal_max = j.get("salary_max")
-            sal = f"{int(sal_min):,}–{int(sal_max):,} EGP/yr" if sal_min and sal_max else ""
+            sal = f"{int(sal_min):,} - {int(sal_max):,} EGP/yr" if (sal_min and sal_max) else "Competitive"
             jobs.append({
-                "title":           j.get("title", ""),
-                "company":         (j.get("company") or {}).get("display_name", ""),
-                "location":        (j.get("location") or {}).get("display_name", "Egypt"),
-                "work_mode":       "On-site",
-                "salary_range":    sal,
-                "apply_url":       j.get("redirect_url", ""),
-                "source_platform": "Adzuna / Indeed",
-                "posted_date":     (j.get("created") or "")[:10],
-                "description":     (j.get("description") or "")[:400],
-                "is_live":         True,
+                "title": str(j.get("title") or "").strip(),
+                "company": str((j.get("company") or {}).get("display_name") or "").strip(),
+                "location": str((j.get("location") or {}).get("display_name") or "Egypt").strip(),
+                "work_mode": "On-site / Hybrid",
+                "salary_range": sal,
+                "apply_url": apply_url,
+                "source_platform": "Adzuna",
+                "posted_date": _format_timestamp(j.get("created")),
+                "tags": "",
+                "description": _strip_html(j.get("description") or "")[:450],
+                "is_live": True,
             })
         return jobs
     except Exception:
         return []
 
 
-def _fetch_all_real_jobs(query: str, location: str, work_mode: str, limit: int) -> List[Dict[str, Any]]:
-    """Fan-out to all available job APIs, deduplicate, return up to limit results."""
-    all_jobs: List[Dict[str, Any]] = []
+def _score_job_relevance(job: Dict[str, Any], keywords: List[str], work_mode: str) -> int:
+    """Compute local keyword relevance score to pick the best candidate real jobs."""
+    title_low = (job.get("title") or "").lower()
+    tags_low = (job.get("tags") or "").lower()
+    desc_low = (job.get("description") or "").lower()
+    score = 0
+    for idx, kw in enumerate(keywords):
+        weight = 3 if idx < 3 else 1
+        if kw in title_low:
+            score += 6 * weight
+        elif kw in tags_low:
+            score += 3 * weight
+        elif kw in desc_low:
+            score += 1 * weight
+    if work_mode and work_mode != "any":
+        jm = (job.get("work_mode") or "").lower()
+        if work_mode.lower() in jm:
+            score += 2
+    return score
 
-    # 1. Adzuna — best for Egypt/MENA if keys available
-    all_jobs.extend(_fetch_adzuna(query, location, limit=limit))
 
-    # 2. Remotive — remote roles
-    if work_mode in ("any", "remote") or len(all_jobs) < limit:
-        all_jobs.extend(_fetch_remotive(query, limit=min(5, limit)))
+def _fetch_all_real_jobs(
+    keywords: List[str],
+    location: str,
+    work_mode: str,
+    pool_size: int = 30,
+) -> List[Dict[str, Any]]:
+    """Fetch live real jobs from all public APIs in parallel, deduplicate, and rank by relevance."""
+    raw_pool: List[Dict[str, Any]] = []
 
-    # 3. Arbeitnow — hybrid/remote global
-    if len(all_jobs) < limit:
-        all_jobs.extend(_fetch_arbeitnow(query, limit=min(6, limit)))
+    with ThreadPoolExecutor(max_workers=6) as executor:
+        futures = [
+            executor.submit(_fetch_remotive, keywords, 25),
+            executor.submit(_fetch_arbeitnow, 40),
+            executor.submit(_fetch_jobicy, keywords, 25),
+            executor.submit(_fetch_himalayas, 30),
+            executor.submit(_fetch_remoteok, 35),
+            executor.submit(_fetch_adzuna, keywords, location, 15),
+        ]
+        for fut in as_completed(futures, timeout=10.0):
+            try:
+                res = fut.result()
+                if res:
+                    raw_pool.extend(res)
+            except Exception:
+                continue
 
-    # 4. Jobicy — remote global
-    if len(all_jobs) < limit:
-        all_jobs.extend(_fetch_jobicy(query, limit=min(5, limit)))
+    # Deduplicate strictly by apply_url and (title, company)
+    seen_urls = set()
+    seen_tc = set()
+    unique_jobs: List[Dict[str, Any]] = []
+    for j in raw_pool:
+        url = (j.get("apply_url") or "").strip()
+        title = (j.get("title") or "").strip()
+        company = (j.get("company") or "").strip()
+        if not url.startswith("http") or not title:
+            continue
+        tc_key = (title.lower(), company.lower())
+        if url in seen_urls or tc_key in seen_tc:
+            continue
+        seen_urls.add(url)
+        seen_tc.add(tc_key)
+        j["_rel"] = _score_job_relevance(j, keywords, work_mode)
+        unique_jobs.append(j)
 
-    # Deduplicate by apply_url
-    seen: set = set()
-    unique: List[Dict[str, Any]] = []
-    for j in all_jobs:
-        key = (j.get("apply_url") or "").strip()
-        if key and key not in seen:
-            seen.add(key)
-            unique.append(j)
-        elif not key:
-            unique.append(j)  # keep jobs without URL (AI will handle)
-
-    return unique[:limit * 3]  # return extra for AI to rank
+    unique_jobs.sort(key=lambda x: x.get("_rel", 0), reverse=True)
+    return unique_jobs[:pool_size]
 
 
 # ─────────────────────────────────────────────────────────────────────────────
-# AI MATCHING PROMPT  (ranks REAL jobs + fills gaps with market suggestions)
+# AI RANKING PROMPT (ranks REAL jobs ONLY — never invents jobs)
 # ─────────────────────────────────────────────────────────────────────────────
-def _build_matching_prompt(
+def _build_ranking_prompt(
     profile_text: str,
-    real_jobs: List[Dict[str, Any]],
+    indexed_real_jobs: List[Dict[str, Any]],
     target_role: str,
     location: str,
     work_mode: str,
-    salary_expectation: str,
     limit: int,
 ) -> str:
-    real_block = ""
-    if real_jobs:
-        real_block = f"""
-=== REAL LIVE JOB LISTINGS (from public job APIs — use these as priority) ===
-{json.dumps(real_jobs, ensure_ascii=False, indent=2)}
+    compact_jobs = [
+        {
+            "job_index": i,
+            "title": j["title"],
+            "company": j["company"],
+            "location": j["location"],
+            "work_mode": j["work_mode"],
+            "salary_range": j["salary_range"],
+            "source_platform": j["source_platform"],
+            "posted_date": j["posted_date"],
+            "description_snippet": j.get("description", "")[:260],
+        }
+        for i, j in enumerate(indexed_real_jobs)
+    ]
 
-INSTRUCTIONS FOR REAL JOBS:
-- Rank the above real jobs by match quality to the candidate profile.
-- Keep the EXACT title, company, location, apply_url, source_platform, and posted_date from each real listing.
-- Add match_score (integer 50–99), why_fit_ar, why_fit_en, key_requirements_matched, missing_skills_tip based on the candidate's CV.
-- If fewer than {limit} real jobs are relevant, supplement with AI-suggested market opportunities for the remaining slots (mark source_platform as the most relevant platform, build apply_url as a targeted search URL).
-"""
-    else:
-        real_block = f"""
-No live job listings available right now. Generate {limit} highly realistic, market-accurate job opportunities for this profile.
-Build apply_url as a targeted platform search URL combining job title + company name.
-"""
-
-    return f"""You are a Principal Talent Matching Engine with 20+ years experience at LinkedIn, Wuzzuf, Bayt, Indeed, and Glassdoor.
+    return f"""You are a Principal Talent Matching Engine.
+Below is a candidate's CV/profile and a list of REAL, LIVE job openings fetched right now from public job boards (indexed 0 to {len(compact_jobs) - 1}).
 
 === CANDIDATE PROFILE ===
-{profile_text[:14000]}
+{profile_text[:12000]}
 
-=== SEARCH FILTERS ===
-- Target Role   : {target_role or "Infer from CV"}
-- Location      : {location or "Egypt, MENA, or Remote"}
-- Work Mode     : {work_mode or "any"}
-- Salary        : {salary_expectation or "Market rate"}
-- Need exactly  : {limit} jobs
-{real_block}
-=== OUTPUT FORMAT ===
-Return ONLY a valid JSON object with EXACTLY this structure (no markdown, no commentary):
+=== PREFERENCES ===
+- Target Role: {target_role or "Infer from CV"}
+- Location: {location or "Any"}
+- Work Mode: {work_mode or "any"}
+- Select top: {min(limit, len(compact_jobs))} jobs
+
+=== REAL LIVE JOB OPENINGS ===
+{json.dumps(compact_jobs, ensure_ascii=False)}
+
+=== INSTRUCTIONS ===
+1. Pick the top {min(limit, len(compact_jobs))} MOST RELEVANT jobs strictly from the list above using their exact `job_index`.
+2. NEVER invent, modify, or add any job outside `job_index` 0..{len(compact_jobs) - 1}.
+3. Sort by `match_score` descending.
+4. Return ONLY valid JSON (no markdown fences):
 
 {{
-  "detected_role": "<Primary role title from CV>",
+  "detected_role": "<Primary role detected from CV>",
   "detected_seniority": "<Junior|Mid-Level|Senior|Lead|Manager|Executive>",
   "top_skills": ["Skill1", "Skill2", "Skill3", "Skill4", "Skill5"],
-  "candidate_profile_summary_ar": "<2 sentences Arabic>",
-  "candidate_profile_summary_en": "<2 sentences English>",
-  "market_insights_ar": "<1-2 sentences Arabic about demand/salary trends>",
-  "market_insights_en": "<1-2 sentences English about demand/salary trends>",
-  "jobs": [
+  "candidate_profile_summary_ar": "<2 concise Arabic sentences summarizing candidate profile>",
+  "candidate_profile_summary_en": "<2 concise English sentences summarizing candidate profile>",
+  "market_insights_ar": "<1-2 Arabic sentences about live market openings matched>",
+  "market_insights_en": "<1-2 English sentences about live market openings matched>",
+  "ranked_matches": [
     {{
-      "title": "<Exact title from real listing OR realistic suggested title>",
-      "company": "<Exact company from real listing OR realistic employer name>",
-      "location": "<From real listing or City, Country>",
-      "work_mode": "<On-site|Hybrid|Remote>",
-      "salary_range": "<From listing or realistic EGP/USD range>",
-      "match_score": <integer 50-99, highest match first>,
-      "source_platform": "<Exact platform from listing or LinkedIn|Wuzzuf|Bayt|Indeed|Glassdoor>",
-      "posted_date": "<From listing or 'Recently'>",
-      "apply_url": "<EXACT URL from real listing — do NOT change. If no URL, build: https://www.linkedin.com/jobs/search/?keywords=TITLE+COMPANY&location=LOCATION>",
-      "is_live": <true if from real listing, false if AI-suggested>,
-      "key_requirements_matched": ["Skill from CV matching this job"],
-      "missing_skills_tip": "<1 short tip>",
-      "why_fit_ar": "<1 Arabic sentence>",
-      "why_fit_en": "<1 English sentence>"
+      "job_index": <exact integer from real jobs list>,
+      "match_score": <integer 55-98>,
+      "key_requirements_matched": ["Matched Skill 1", "Matched Skill 2"],
+      "missing_skills_tip": "<1 short actionable tip>",
+      "why_fit_ar": "<1 concise Arabic sentence explaining fit for this real job>",
+      "why_fit_en": "<1 concise English sentence explaining fit for this real job>"
     }}
   ]
 }}
-
-Strict Rules:
-1. Return EXACTLY {limit} items in "jobs", sorted by match_score descending.
-2. NEVER alter apply_url of real listings — keep them exactly as provided.
-3. salary_range must reflect real 2025/2026 market rates.
-4. key_requirements_matched must only include skills actually in the candidate's CV.
 """
 
 
-# ─────────────────────────────────────────────────────────────────────────────
-# MAIN ENGINE
-# ─────────────────────────────────────────────────────────────────────────────
 class JobMatcherEngine:
     FALLBACK_MODELS = ["gemini-2.0-flash", "gemini-1.5-flash", "gemini-2.0-flash-lite"]
 
     def __init__(self, api_key: Optional[str] = None, model: str = "gemini-2.0-flash"):
         self.api_key = api_key or os.environ.get("GEMINI_API_KEY") or os.environ.get("GOOGLE_API_KEY")
-        self.model   = model or "gemini-2.0-flash"
+        self.model = model or "gemini-2.0-flash"
 
     def _get_client(self):
         from google import genai
@@ -327,101 +504,141 @@ class JobMatcherEngine:
             raise ValueError("يرجى اختيار سيرة ذاتية من المنصة أو لصق ملخص خبراتك أولاً.")
 
         limit = max(1, min(int(limit or 3), 10))
+        keywords = _extract_search_keywords(profile_text, target_role)
 
-        # ── Step 1: Fetch real live jobs ───────────────────────────────────
-        search_query = (target_role or profile_text[:120]).strip()
+        # Step 1: Fetch REAL live jobs ONLY
         real_jobs = _fetch_all_real_jobs(
-            query=search_query,
+            keywords=keywords,
             location=location or "egypt",
             work_mode=work_mode or "any",
-            limit=limit,
+            pool_size=30,
         )
 
-        # ── Step 2: AI ranks real jobs + fills gaps ────────────────────────
-        prompt = _build_matching_prompt(
-            profile_text=profile_text.strip(),
-            real_jobs=real_jobs,
-            target_role=(target_role or "").strip(),
-            location=(location or "").strip(),
-            work_mode=(work_mode or "any").strip(),
-            salary_expectation=(salary_expectation or "").strip(),
-            limit=limit,
-        )
+        # If all live APIs failed or returned zero, NEVER invent AI jobs
+        if not real_jobs:
+            return {
+                "detected_role": target_role or "Professional",
+                "detected_seniority": "",
+                "top_skills": keywords[:6],
+                "candidate_profile_summary_ar": "لم يتمكن النظام من الوصول إلى وظائف حقيقية منشورة حالياً من منصات التوظيف المتصلة. يرجى المحاولة مرة أخرى بعد قليل.",
+                "candidate_profile_summary_en": "No live published job openings could be retrieved right now. Please try again shortly.",
+                "market_insights_ar": "لا يتم عرض أي وظائف مقترحة بالذكاء الاصطناعي — جميع النتائج تقتصر على الوظائف الحقيقية المنشورة فقط.",
+                "market_insights_en": "Only real published jobs are displayed.",
+                "real_jobs_found": 0,
+                "jobs": [],
+            }
 
-        client = self._get_client()
-        models_to_try = [self.model] + [m for m in self.FALLBACK_MODELS if m != self.model]
-        last_error = None
-        raw_text   = ""
-
-        for model_name in models_to_try:
-            try:
-                response = client.models.generate_content(model=model_name, contents=prompt)
-                raw_text = (response.text or "").strip()
-                if raw_text:
-                    break
-            except Exception as e:
-                err_str = str(e)
-                if any(code in err_str for code in ("503", "UNAVAILABLE", "404", "NOT_FOUND", "429")):
-                    last_error = e
-                    continue
-                raise
-
-        if not raw_text:
-            raise RuntimeError(f"تعذر الاتصال بمحرك مطابقة الوظائف. {last_error or ''}")
-
-        cleaned = re.sub(r"^```(?:json)?\s*", "", raw_text, flags=re.IGNORECASE)
-        cleaned = re.sub(r"\s*```$", "", cleaned).strip()
-
+        # Step 2: Use AI strictly to rank the real jobs & write fit explanations
+        ranked_matches: List[Dict[str, Any]] = []
+        ai_data: Dict[str, Any] = {}
         try:
-            data = json.loads(cleaned)
-        except json.JSONDecodeError:
-            m = re.search(r"\{[\s\S]*\}", cleaned)
-            if not m:
-                raise RuntimeError("تعذر قراءة نتائج الوظائف كـ JSON.")
-            data = json.loads(m.group(0))
+            prompt = _build_ranking_prompt(
+                profile_text=profile_text.strip(),
+                indexed_real_jobs=real_jobs,
+                target_role=(target_role or "").strip(),
+                location=(location or "").strip(),
+                work_mode=(work_mode or "any").strip(),
+                limit=limit,
+            )
+            client = self._get_client()
+            models_to_try = [self.model] + [m for m in self.FALLBACK_MODELS if m != self.model]
+            raw_text = ""
+            for model_name in models_to_try:
+                try:
+                    response = client.models.generate_content(model=model_name, contents=prompt)
+                    raw_text = (response.text or "").strip()
+                    if raw_text:
+                        break
+                except Exception as e:
+                    err_str = str(e)
+                    if any(code in err_str for code in ("503", "UNAVAILABLE", "404", "NOT_FOUND", "429")):
+                        continue
+                    break
 
-        # ── Step 3: Normalize output ───────────────────────────────────────
-        jobs = data.get("jobs") or []
-        normalized: List[Dict[str, Any]] = []
-        for idx, job in enumerate(jobs[:limit]):
-            if not isinstance(job, dict):
+            if raw_text:
+                cleaned = re.sub(r"^```(?:json)?\s*", "", raw_text, flags=re.IGNORECASE)
+                cleaned = re.sub(r"\s*```$", "", cleaned).strip()
+                try:
+                    ai_data = json.loads(cleaned)
+                except json.JSONDecodeError:
+                    m = re.search(r"\{[\s\S]*\}", cleaned)
+                    if m:
+                        ai_data = json.loads(m.group(0))
+                ranked_matches = ai_data.get("ranked_matches") or []
+        except Exception:
+            ai_data = {}
+            ranked_matches = []
+
+        # Step 3: Bind ONLY real fetched jobs (strictly by job_index; never accept invented jobs)
+        final_jobs: List[Dict[str, Any]] = []
+        used_indices = set()
+
+        for item in ranked_matches:
+            if not isinstance(item, dict):
                 continue
-            title    = str(job.get("title")   or target_role or "Specialist").strip()
-            loc      = str(job.get("location") or location    or "Egypt").strip()
-            platform = str(job.get("source_platform") or "LinkedIn").strip()
-            company  = str(job.get("company")  or "").strip()
-            apply_url = str(job.get("apply_url") or "").strip()
-            # Only build fallback URL if truly missing
-            if not apply_url.startswith("http"):
-                apply_url = _build_platform_apply_url(platform, title, loc, company)
-            score = int(job.get("match_score") or max(75, 95 - idx * 2))
-            score = max(50, min(99, score))
-            is_live = bool(job.get("is_live", False))
-            normalized.append({
-                "title":                   title,
-                "company":                 company or "Leading Employer",
-                "location":                loc,
-                "work_mode":               str(job.get("work_mode") or "Hybrid").strip(),
-                "salary_range":            str(job.get("salary_range") or "Competitive").strip(),
-                "match_score":             score,
-                "source_platform":         platform,
-                "posted_date":             str(job.get("posted_date") or "Recently").strip(),
-                "apply_url":               apply_url,
-                "is_live":                 is_live,
-                "key_requirements_matched": job.get("key_requirements_matched") or [],
-                "missing_skills_tip":      str(job.get("missing_skills_tip") or "").strip(),
-                "why_fit_ar":              str(job.get("why_fit_ar") or "").strip(),
-                "why_fit_en":              str(job.get("why_fit_en") or "").strip(),
+            try:
+                idx = int(item.get("job_index"))
+            except (TypeError, ValueError):
+                continue
+            if idx < 0 or idx >= len(real_jobs) or idx in used_indices:
+                continue
+            used_indices.add(idx)
+            src = real_jobs[idx]
+            score = max(50, min(99, int(item.get("match_score") or 82)))
+            final_jobs.append({
+                "title": src["title"],
+                "company": src["company"] or "Verified Employer",
+                "location": src["location"],
+                "work_mode": src["work_mode"],
+                "salary_range": src["salary_range"] or "Competitive",
+                "match_score": score,
+                "source_platform": src["source_platform"],
+                "posted_date": src["posted_date"],
+                "apply_url": src["apply_url"],
+                "is_live": True,
+                "key_requirements_matched": item.get("key_requirements_matched") or [],
+                "missing_skills_tip": str(item.get("missing_skills_tip") or "").strip(),
+                "why_fit_ar": str(item.get("why_fit_ar") or "").strip() or f"وظيفة حقيقية منشورة على {src['source_platform']} تتطابق مع خبراتك.",
+                "why_fit_en": str(item.get("why_fit_en") or "").strip() or f"Live job opening on {src['source_platform']} matching your profile.",
             })
+            if len(final_jobs) >= limit:
+                break
+
+        # Deterministic fallback if AI returned fewer valid indices: fill ONLY from remaining real_jobs
+        if len(final_jobs) < limit:
+            for idx, src in enumerate(real_jobs):
+                if idx in used_indices:
+                    continue
+                used_indices.add(idx)
+                rel = src.get("_rel", 0)
+                score = max(60, min(95, 72 + min(rel, 20)))
+                final_jobs.append({
+                    "title": src["title"],
+                    "company": src["company"] or "Verified Employer",
+                    "location": src["location"],
+                    "work_mode": src["work_mode"],
+                    "salary_range": src["salary_range"] or "Competitive",
+                    "match_score": score,
+                    "source_platform": src["source_platform"],
+                    "posted_date": src["posted_date"],
+                    "apply_url": src["apply_url"],
+                    "is_live": True,
+                    "key_requirements_matched": [kw for kw in keywords if kw in (src["title"] + " " + src.get("tags", "")).lower()][:4],
+                    "missing_skills_tip": "",
+                    "why_fit_ar": f"وظيفة حقيقية منشورة حالياً على {src['source_platform']}.",
+                    "why_fit_en": f"Live job opening currently published on {src['source_platform']}.",
+                })
+                if len(final_jobs) >= limit:
+                    break
 
         return {
-            "detected_role":               data.get("detected_role", ""),
-            "detected_seniority":          data.get("detected_seniority", ""),
-            "top_skills":                  data.get("top_skills") or [],
-            "candidate_profile_summary_ar": data.get("candidate_profile_summary_ar", ""),
-            "candidate_profile_summary_en": data.get("candidate_profile_summary_en", ""),
-            "market_insights_ar":          data.get("market_insights_ar", ""),
-            "market_insights_en":          data.get("market_insights_en", ""),
-            "real_jobs_found":             len(real_jobs),
-            "jobs":                        normalized,
+            "detected_role": ai_data.get("detected_role") or target_role or (keywords[0].title() if keywords else "Professional"),
+            "detected_seniority": ai_data.get("detected_seniority") or "",
+            "top_skills": ai_data.get("top_skills") or keywords[:6],
+            "candidate_profile_summary_ar": ai_data.get("candidate_profile_summary_ar") or f"تم مطابقة ملفك مع {len(final_jobs)} وظيفة حقيقية منشورة حالياً على منصات التوظيف.",
+            "candidate_profile_summary_en": ai_data.get("candidate_profile_summary_en") or f"Matched your profile against {len(final_jobs)} live published job openings.",
+            "market_insights_ar": ai_data.get("market_insights_ar") or "جميع النتائج المعروضة هي وظائف حقيقية منشورة حالياً بروابط تقديم مباشرة.",
+            "market_insights_en": ai_data.get("market_insights_en") or "All listed results are live published job openings with direct application links.",
+            "real_jobs_found": len(real_jobs),
+            "jobs": final_jobs,
         }

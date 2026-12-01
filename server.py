@@ -1607,10 +1607,13 @@ def api_find_jobs(
             matched_out = next((o for o in outputs if o.get("id") == oid), None)
             if matched_out:
                 p = matched_out.get("payload") or {}
-                cv_json = p.get("tailored_cv") or p.get("cv_data") or p
+                results_map = p.get("results") or {}
+                cv_json = p.get("tailored_cv") or p.get("cv_data") or results_map.get("en") or results_map.get("ar") or p
                 profile_text = json.dumps(cv_json, ensure_ascii=False)
-                if not target_role and matched_out.get("summary"):
-                    target_role = str(matched_out.get("summary"))[:120]
+                if not target_role and isinstance(cv_json, dict):
+                    inferred_title = str(cv_json.get("target_title") or cv_json.get("job_title") or "").strip()
+                    if inferred_title:
+                        target_role = inferred_title[:120]
         except Exception:
             pass
 

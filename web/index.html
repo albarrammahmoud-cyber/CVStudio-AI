@@ -6184,7 +6184,18 @@
 
       const listEl = document.getElementById('jobs-cards-list');
       if (listEl) {
-        listEl.innerHTML = (r.jobs || []).map(j => {
+        const jobsArr = r.jobs || [];
+        if (!jobsArr.length) {
+          listEl.innerHTML = `
+            <div class="glass-card rounded-2xl p-8 border border-slate-800 text-center space-y-2">
+              <div class="text-2xl">🔎</div>
+              <div class="text-sm font-bold text-white">${currentUiLang === 'ar' ? 'لم يتم العثور على وظائف حقيقية منشورة مطابقة حالياً' : 'No matching live published jobs found right now'}</div>
+              <p class="text-xs text-slate-400">${currentUiLang === 'ar' ? 'لا يتم عرض أي وظائف وهمية أو مقترحة — جرب تعديل المسمى الوظيفي أو المحاولة بعد قليل.' : 'No AI-suggested jobs are shown — try adjusting your target role or retry shortly.'}</p>
+            </div>`;
+          lucide.createIcons();
+          return;
+        }
+        listEl.innerHTML = jobsArr.map(j => {
           const score = Number(j.match_score || 85);
           const scoreColor = score >= 90 ? 'text-emerald-300 bg-emerald-500/15 border-emerald-500/30' : (score >= 80 ? 'text-sky-300 bg-sky-500/15 border-sky-500/30' : 'text-amber-300 bg-amber-500/15 border-amber-500/30');
           const matched = (j.key_requirements_matched || []).map(m =>
@@ -6195,10 +6206,7 @@
               <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
                 <div class="space-y-1">
                   <div class="flex items-center gap-2 flex-wrap">
-                    ${j.is_live
-                      ? `<span class="px-2 py-0.5 rounded-md bg-emerald-500/20 border border-emerald-500/30 text-emerald-300 text-[10px] font-bold">🟢 وظيفة حقيقية</span>`
-                      : `<span class="px-2 py-0.5 rounded-md bg-violet-500/15 border border-violet-500/20 text-violet-300 text-[10px]">✨ مقترح ذكي</span>`
-                    }
+                    <span class="px-2 py-0.5 rounded-md bg-emerald-500/20 border border-emerald-500/30 text-emerald-300 text-[10px] font-bold">${currentUiLang === 'ar' ? '🟢 وظيفة حقيقية منشورة' : '🟢 Live Published Job'}</span>
                     <span class="px-2 py-0.5 rounded-md bg-slate-800 text-slate-300 text-[10px] font-bold">${escapeHtml(j.source_platform || 'LinkedIn')}</span>
                     <span class="px-2 py-0.5 rounded-md bg-slate-800/80 text-slate-400 text-[10px]">${escapeHtml(j.work_mode || 'Hybrid')}</span>
                     <span class="text-[10px] text-slate-500">${escapeHtml(j.posted_date || '')}</span>
