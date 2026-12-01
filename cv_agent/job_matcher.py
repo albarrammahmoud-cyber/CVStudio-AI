@@ -15,6 +15,7 @@ AI is used strictly to rank real fetched jobs, compute match_score, and generate
 
 import os
 import re
+import html
 import json
 import urllib.parse
 from concurrent.futures import ThreadPoolExecutor, as_completed
@@ -342,6 +343,100 @@ def _fetch_adzuna(keywords: List[str], location: str = "egypt", limit: int = 15)
         return []
 
 
+def _fetch_linkedin_jobs(
+    keywords: List[str],
+    location: str = "Egypt",
+    work_mode: str = "any",
+    limit: int = 18,
+) -> List[Dict[str, Any]]:
+    """LinkedIn public guest jobs endpoint — real live LinkedIn job postings with direct URLs."""
+    # Normalize location for LinkedIn (e.g. "Egypt / MENA / Remote" -> "Egypt")
+    raw_loc = (location or "Egypt").strip()
+    li_loc = re.split(r"[/,|•]", raw_loc)[0].strip() or "Egypt"
+    if li_loc.lower() in ("mena", "any", "global"):
+        li_loc = "Egypt"
+
+    queries: List[str] = []
+    if keywords:
+        queries.append(" ".join(keywords[:3]))
+        if len(keywords) > 1:
+            queries.append(" ".join(keywords[:2]))
+        queries.append(keywords[0])
+    else:
+        queries.append("Manager")
+
+    wt_map = {"onsite": "1", "remote": "2", "hybrid": "3"}
+    wt_param = f"&f_WT={wt_map[work_mode.lower()]}" if work_mode and work_mode.lower() in wt_map else ""
+
+    headers = {
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
+        "Accept-Language": "en-US,en;q=0.9",
+    }
+
+    jobs: List[Dict[str, Any]] = []
+    seen_urls = set()
+    try:
+        with httpx.Client(timeout=8.0, follow_redirects=True, headers=headers) as client:
+            for q in queries:
+                if len(jobs) >= limit:
+                    break
+                url = (
+                    "https://www.linkedin.com/jobs-guest/jobs/api/seeMoreJobPostings/search"
+                    f"?keywords={urllib.parse.quote_plus(q)}"
+                    f"&location={urllib.parse.quote_plus(li_loc)}"
+                    f"{wt_param}&start=0"
+                )
+                try:
+                    res = client.get(url)
+                    if res.status_code != 200 or not res.text:
+                        continue
+                    cards = re.split(r'<div[^>]+class="[^"]*base-card[^"]*"', res.text)[1:]
+                    for card in cards:
+                        m_url = re.search(r'href="(https://[^"]*linkedin\.com/jobs/view/[^"]+)"', card)
+                        m_title = re.search(r'base-search-card__title[^>]*>\s*(.*?)\s*</h3>', card, re.S)
+                        m_comp = (
+                            re.search(r'base-search-card__subtitle[^>]*>.*?<a[^>]*>\s*(.*?)\s*</a>', card, re.S)
+                            or re.search(r'base-search-card__subtitle[^>]*>\s*(.*?)\s*</h4>', card, re.S)
+                        )
+                        m_loc = re.search(r'job-search-card__location[^>]*>\s*(.*?)\s*</span>', card, re.S)
+                        m_time = re.search(r'<time[^>]+datetime="([^"]+)"', card)
+
+                        if not m_url or not m_title:
+                            continue
+                        clean_url = html.unescape(m_url.group(1)).split("?")[0].strip()
+                        if not clean_url.startswith("http") or clean_url in seen_urls:
+                            continue
+                        seen_urls.add(clean_url)
+
+                        title_txt = html.unescape(_strip_html(m_title.group(1)))
+                        comp_txt = html.unescape(_strip_html(m_comp.group(1))) if m_comp else "Verified Employer"
+                        loc_txt = html.unescape(_strip_html(m_loc.group(1))) if m_loc else li_loc
+                        posted = m_time.group(1)[:10] if m_time else "Recently"
+
+                        if not title_txt:
+                            continue
+                        jobs.append({
+                            "title": title_txt,
+                            "company": comp_txt,
+                            "location": loc_txt,
+                            "work_mode": work_mode.title() if work_mode in ("remote", "hybrid", "onsite") else "On-site / Hybrid",
+                            "salary_range": "Competitive",
+                            "apply_url": clean_url,
+                            "source_platform": "LinkedIn",
+                            "posted_date": posted,
+                            "tags": q,
+                            "description": f"{title_txt} at {comp_txt} in {loc_txt}",
+                            "is_live": True,
+                        })
+                        if len(jobs) >= limit:
+                            break
+                except Exception:
+                    continue
+    except Exception:
+        pass
+    return jobs
+
+
 def _score_job_relevance(job: Dict[str, Any], keywords: List[str], work_mode: str) -> int:
     """Compute local keyword relevance score to pick the best candidate real jobs."""
     title_low = (job.get("title") or "").lower()
@@ -372,8 +467,9 @@ def _fetch_all_real_jobs(
     """Fetch live real jobs from all public APIs in parallel, deduplicate, and rank by relevance."""
     raw_pool: List[Dict[str, Any]] = []
 
-    with ThreadPoolExecutor(max_workers=6) as executor:
+    with ThreadPoolExecutor(max_workers=7) as executor:
         futures = [
+            executor.submit(_fetch_linkedin_jobs, keywords, location, work_mode, 20),
             executor.submit(_fetch_remotive, keywords, 25),
             executor.submit(_fetch_arbeitnow, 40),
             executor.submit(_fetch_jobicy, keywords, 25),
@@ -381,7 +477,7 @@ def _fetch_all_real_jobs(
             executor.submit(_fetch_remoteok, 35),
             executor.submit(_fetch_adzuna, keywords, location, 15),
         ]
-        for fut in as_completed(futures, timeout=10.0):
+        for fut in as_completed(futures, timeout=11.0):
             try:
                 res = fut.result()
                 if res:
@@ -407,8 +503,16 @@ def _fetch_all_real_jobs(
         j["_rel"] = _score_job_relevance(j, keywords, work_mode)
         unique_jobs.append(j)
 
-    unique_jobs.sort(key=lambda x: x.get("_rel", 0), reverse=True)
-    return unique_jobs[:pool_size]
+    li_jobs = sorted([j for j in unique_jobs if j.get("source_platform") == "LinkedIn"], key=lambda x: x.get("_rel", 0), reverse=True)
+    other_jobs = sorted([j for j in unique_jobs if j.get("source_platform") != "LinkedIn"], key=lambda x: x.get("_rel", 0), reverse=True)
+
+    half = pool_size // 2
+    balanced = li_jobs[:half] + other_jobs[:pool_size - len(li_jobs[:half])]
+    if len(balanced) < pool_size:
+        used_ids = {id(x) for x in balanced}
+        rem = [x for x in (li_jobs + other_jobs) if id(x) not in used_ids]
+        balanced.extend(rem[:pool_size - len(balanced)])
+    return balanced[:pool_size]
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -569,10 +673,8 @@ class JobMatcherEngine:
             ai_data = {}
             ranked_matches = []
 
-        # Step 3: Bind ONLY real fetched jobs (strictly by job_index; never accept invented jobs)
-        final_jobs: List[Dict[str, Any]] = []
-        used_indices = set()
-
+        # Step 3: Bind ONLY real fetched jobs and guarantee 50% LinkedIn representation
+        ai_by_idx: Dict[int, Dict[str, Any]] = {}
         for item in ranked_matches:
             if not isinstance(item, dict):
                 continue
@@ -580,12 +682,27 @@ class JobMatcherEngine:
                 idx = int(item.get("job_index"))
             except (TypeError, ValueError):
                 continue
-            if idx < 0 or idx >= len(real_jobs) or idx in used_indices:
-                continue
-            used_indices.add(idx)
+            if 0 <= idx < len(real_jobs) and idx not in ai_by_idx:
+                ai_by_idx[idx] = item
+
+        def _build_job_card(idx: int) -> Dict[str, Any]:
             src = real_jobs[idx]
-            score = max(50, min(99, int(item.get("match_score") or 82)))
-            final_jobs.append({
+            ai_item = ai_by_idx.get(idx)
+            if ai_item:
+                score = max(55, min(99, int(ai_item.get("match_score") or 85)))
+                matched_req = ai_item.get("key_requirements_matched") or []
+                tip = str(ai_item.get("missing_skills_tip") or "").strip()
+                why_ar = str(ai_item.get("why_fit_ar") or "").strip() or f"وظيفة حقيقية منشورة على {src['source_platform']} تتطابق مع خبراتك."
+                why_en = str(ai_item.get("why_fit_en") or "").strip() or f"Live job opening on {src['source_platform']} matching your profile."
+            else:
+                rel = src.get("_rel", 0)
+                score = max(65, min(95, 75 + min(rel, 18)))
+                matched_req = [kw for kw in keywords if kw in (src["title"] + " " + src.get("tags", "")).lower()][:4]
+                tip = ""
+                why_ar = f"وظيفة حقيقية منشورة حالياً على {src['source_platform']}."
+                why_en = f"Live job opening currently published on {src['source_platform']}."
+
+            return {
                 "title": src["title"],
                 "company": src["company"] or "Verified Employer",
                 "location": src["location"],
@@ -596,40 +713,35 @@ class JobMatcherEngine:
                 "posted_date": src["posted_date"],
                 "apply_url": src["apply_url"],
                 "is_live": True,
-                "key_requirements_matched": item.get("key_requirements_matched") or [],
-                "missing_skills_tip": str(item.get("missing_skills_tip") or "").strip(),
-                "why_fit_ar": str(item.get("why_fit_ar") or "").strip() or f"وظيفة حقيقية منشورة على {src['source_platform']} تتطابق مع خبراتك.",
-                "why_fit_en": str(item.get("why_fit_en") or "").strip() or f"Live job opening on {src['source_platform']} matching your profile.",
-            })
-            if len(final_jobs) >= limit:
-                break
+                "key_requirements_matched": matched_req,
+                "missing_skills_tip": tip,
+                "why_fit_ar": why_ar,
+                "why_fit_en": why_en,
+            }
 
-        # Deterministic fallback if AI returned fewer valid indices: fill ONLY from remaining real_jobs
-        if len(final_jobs) < limit:
-            for idx, src in enumerate(real_jobs):
-                if idx in used_indices:
-                    continue
-                used_indices.add(idx)
-                rel = src.get("_rel", 0)
-                score = max(60, min(95, 72 + min(rel, 20)))
-                final_jobs.append({
-                    "title": src["title"],
-                    "company": src["company"] or "Verified Employer",
-                    "location": src["location"],
-                    "work_mode": src["work_mode"],
-                    "salary_range": src["salary_range"] or "Competitive",
-                    "match_score": score,
-                    "source_platform": src["source_platform"],
-                    "posted_date": src["posted_date"],
-                    "apply_url": src["apply_url"],
-                    "is_live": True,
-                    "key_requirements_matched": [kw for kw in keywords if kw in (src["title"] + " " + src.get("tags", "")).lower()][:4],
-                    "missing_skills_tip": "",
-                    "why_fit_ar": f"وظيفة حقيقية منشورة حالياً على {src['source_platform']}.",
-                    "why_fit_en": f"Live job opening currently published on {src['source_platform']}.",
-                })
-                if len(final_jobs) >= limit:
+        # Order all indices: AI-ranked order first, then remaining pool order
+        ordered_indices = list(ai_by_idx.keys()) + [i for i in range(len(real_jobs)) if i not in ai_by_idx]
+        li_indices = [i for i in ordered_indices if real_jobs[i].get("source_platform") == "LinkedIn"]
+        other_indices = [i for i in ordered_indices if real_jobs[i].get("source_platform") != "LinkedIn"]
+
+        # Enforce 50% LinkedIn target
+        li_target = max(1, limit // 2) if li_indices else 0
+        chosen_li = li_indices[:li_target]
+        chosen_other = other_indices[:max(0, limit - len(chosen_li))]
+        chosen_indices = chosen_li + chosen_other
+
+        # Top up if one side had fewer than its share
+        if len(chosen_indices) < limit:
+            chosen_set = set(chosen_indices)
+            for i in ordered_indices:
+                if i not in chosen_set:
+                    chosen_indices.append(i)
+                    chosen_set.add(i)
+                if len(chosen_indices) >= limit:
                     break
+
+        final_jobs = [_build_job_card(i) for i in chosen_indices[:limit]]
+        final_jobs.sort(key=lambda x: x["match_score"], reverse=True)
 
         return {
             "detected_role": ai_data.get("detected_role") or target_role or (keywords[0].title() if keywords else "Professional"),
