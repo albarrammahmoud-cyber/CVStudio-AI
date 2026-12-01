@@ -1566,17 +1566,19 @@ async def api_linkedin_optimize(
     return resp
 
 
-@app.post("/api/find-jobs")
-def api_find_jobs(
+def _execute_find_jobs(
     request: Request,
-    payload: Dict[str, Any] = Body(...),
-    _user: Dict[str, Any] = Depends(_require_user),
-):
-    """
-    AI Job Opportunities & Recruitment Matcher:
-    - Each client gets 3 FREE AI-matched job opportunities based on their CV.
-    - Paid pack (45 EGP) or CareerComplete™ bundle grants 10 AI-matched job opportunities.
-    """
+    _user: Dict[str, Any],
+    output_id: Optional[str] = None,
+    profile_text: str = "",
+    target_role: str = "",
+    location: str = "",
+    work_mode: str = "any",
+    salary_expectation: str = "",
+    api_key: str = "",
+    model: str = "gemini-3.5-flash",
+) -> Dict[str, Any]:
+    """Shared job-matching execution used by both JSON and file-upload endpoints."""
     _check_rate_limit(request, "ai", max_req=25, window_sec=60)
 
     is_admin = _user.get("role_id") == "admin"
@@ -1610,15 +1612,6 @@ def api_find_jobs(
             detail="تم استهلاك الـ 3 فرص عمل المجانية المتاحة لك. يمكنك طلب باقة 10 فرص عمل مخصصة (45 ج.م فقط) أو باقة «فرصتك الكاملة™» من صفحة الباقات والتسعير."
         )
 
-    output_id = payload.get("output_id")
-    profile_text = str(payload.get("profile_text") or "").strip()
-    target_role = str(payload.get("target_role") or "").strip()
-    location = str(payload.get("location") or "").strip()
-    work_mode = str(payload.get("work_mode") or "any").strip()
-    salary_expectation = str(payload.get("salary_expectation") or "").strip()
-    api_key = str(payload.get("api_key") or "").strip()
-    model = str(payload.get("model") or "gemini-3.5-flash").strip()
-
     if output_id and not profile_text:
         try:
             oid = int(output_id)
@@ -1639,7 +1632,7 @@ def api_find_jobs(
     if not profile_text:
         raise HTTPException(
             status_code=400,
-            detail="يرجى اختيار سيرة ذاتية منشأة من المنصة أو لصق ملخص خبراتك ومهاراتك أولاً."
+            detail="يرجى اختيار سيرة ذاتية منشأة من المنصة، أو رفع ملف سيرة ذاتية، أو لصق ملخص خبراتك ومهاراتك أولاً."
         )
 
     from cv_agent.job_matcher import JobMatcherEngine
@@ -1683,6 +1676,91 @@ def api_find_jobs(
         resp,
     )
     return resp
+
+
+@app.post("/api/find-jobs")
+def api_find_jobs(
+    request: Request,
+    payload: Dict[str, Any] = Body(...),
+    _user: Dict[str, Any] = Depends(_require_user),
+):
+    """AI Job Opportunities & Recruitment Matcher (JSON intake)."""
+    return _execute_find_jobs(
+        request=request,
+        _user=_user,
+        output_id=payload.get("output_id"),
+        profile_text=str(payload.get("profile_text") or "").strip(),
+        target_role=str(payload.get("target_role") or "").strip(),
+        location=str(payload.get("location") or "").strip(),
+        work_mode=str(payload.get("work_mode") or "any").strip(),
+        salary_expectation=str(payload.get("salary_expectation") or "").strip(),
+        api_key=str(payload.get("api_key") or "").strip(),
+        model=str(payload.get("model") or "gemini-3.5-flash").strip(),
+    )
+
+
+@app.post("/api/find-jobs-file")
+async def api_find_jobs_file(
+    request: Request,
+    file: UploadFile = File(...),
+    profile_text: str = Form(""),
+    target_role: str = Form(""),
+    location: str = Form(""),
+    work_mode: str = Form("any"),
+    salary_expectation: str = Form(""),
+    api_key: str = Form(""),
+    model: str = Form("gemini-3.5-flash"),
+    _user: Dict[str, Any] = Depends(_require_user),
+):
+    """AI Job Opportunities & Recruitment Matcher with external CV file upload (.pdf, .docx, .doc, .txt)."""
+    if not file or not file.filename:
+        raise HTTPException(status_code=400, detail="يرجى اختيار ملف سيرة ذاتية أولاً.")
+
+    filename_lower = file.filename.lower()
+    if not filename_lower.endswith((".pdf", ".docx", ".doc", ".txt")):
+        raise HTTPException(status_code=400, detail="الصيغ المدعومة هي PDF و Word (.docx / .doc) و TXT فقط.")
+
+    temp_path = None
+    extracted_text = ""
+    try:
+        temp_path = _safe_save_upload(file, UPLOADS_DIR, prefix=f"jobs_cv_{uuid.uuid4().hex[:8]}_")
+        if filename_lower.endswith(".txt"):
+            with open(temp_path, "r", encoding="utf-8", errors="ignore") as f:
+                extracted_text = f.read()
+        else:
+            from cv_agent.ats_scorer import ATSScorerEngine
+            scorer = ATSScorerEngine(api_key=resolve_api_key(api_key))
+            extracted_text = scorer.extract_text_from_file(temp_path)
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=400, detail=f"تعذر قراءة ملف السيرة الذاتية ({file.filename}): {e}")
+    finally:
+        if temp_path and os.path.exists(temp_path):
+            try:
+                os.remove(temp_path)
+            except Exception:
+                pass
+
+    combined_text = (extracted_text or "").strip()
+    if profile_text and profile_text.strip():
+        combined_text = (combined_text + "\n\n" + profile_text.strip()).strip()
+
+    if not combined_text:
+        raise HTTPException(status_code=400, detail="لم يتم استخراج نص من الملف المرفوع. تأكد أن الملف ليس صورة ممسوحة ضوئياً فقط.")
+
+    return _execute_find_jobs(
+        request=request,
+        _user=_user,
+        output_id=None,
+        profile_text=combined_text,
+        target_role=target_role.strip(),
+        location=location.strip(),
+        work_mode=work_mode.strip() or "any",
+        salary_expectation=salary_expectation.strip(),
+        api_key=api_key.strip(),
+        model=model.strip() or "gemini-3.5-flash",
+    )
 
 
 if __name__ == "__main__":

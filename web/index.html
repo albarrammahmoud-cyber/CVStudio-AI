@@ -1833,6 +1833,18 @@
             </div>
 
             <div>
+              <label class="block text-xs font-semibold text-slate-300 mb-1.5" data-ar="أو ارفع ملف سيرة ذاتية من جهازك (PDF / Word / TXT)" data-en="Or Upload External CV File (PDF / Word / TXT)">أو ارفع ملف سيرة ذاتية من جهازك (PDF / Word / TXT)</label>
+              <div class="flex items-center gap-2">
+                <label for="jobs-cv-file" class="flex-1 cursor-pointer flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl border border-dashed border-orange-500/40 bg-slate-950/70 hover:bg-slate-900 hover:border-orange-400 transition text-xs text-slate-300">
+                  <i data-lucide="upload-cloud" class="w-4 h-4 text-orange-400 shrink-0"></i>
+                  <span id="jobs-cv-file-label" class="truncate" data-ar="انقر لاختيار ملف سيرة ذاتية (PDF / DOCX / TXT)" data-en="Click to choose CV file (PDF / DOCX / TXT)">انقر لاختيار ملف سيرة ذاتية (PDF / DOCX / TXT)</span>
+                </label>
+                <button type="button" id="jobs-cv-file-clear" onclick="clearJobsCvFile()" class="hidden px-2.5 py-2.5 rounded-xl bg-red-600/20 hover:bg-red-600/35 border border-red-500/30 text-red-300 text-xs font-bold transition" title="إزالة الملف">✕</button>
+              </div>
+              <input type="file" id="jobs-cv-file" accept=".pdf,.docx,.doc,.txt" class="hidden" onchange="handleJobsCvFileSelect(this)">
+            </div>
+
+            <div>
               <label class="block text-xs font-semibold text-slate-300 mb-1.5" data-ar="أو الصق ملخص السيرة الذاتية / الخبرات" data-en="Or Paste CV Summary / Experience">أو الصق ملخص السيرة الذاتية / الخبرات</label>
               <textarea id="jobs-profile-text" rows="5" placeholder="مثال: مهندس برمجيات Senior بخبرة 6 سنوات في Python, FastAPI, React, AWS، أو الصق محتوى سيرتك الذاتية هنا..."
                 class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-orange-500 leading-relaxed"></textarea>
@@ -6118,6 +6130,28 @@
       } catch (e) {}
     }
 
+    let selectedJobsCvFile = null;
+
+    function handleJobsCvFileSelect(input) {
+      const file = input?.files?.[0] || null;
+      selectedJobsCvFile = file;
+      const lbl = document.getElementById('jobs-cv-file-label');
+      const clr = document.getElementById('jobs-cv-file-clear');
+      if (lbl) {
+        lbl.textContent = file
+          ? `✅ ${file.name}`
+          : (currentUiLang === 'ar' ? 'انقر لاختيار ملف سيرة ذاتية (PDF / DOCX / TXT)' : 'Click to choose CV file (PDF / DOCX / TXT)');
+      }
+      if (clr) clr.classList.toggle('hidden', !file);
+    }
+
+    function clearJobsCvFile() {
+      selectedJobsCvFile = null;
+      const inp = document.getElementById('jobs-cv-file');
+      if (inp) inp.value = '';
+      handleJobsCvFileSelect(inp);
+    }
+
     async function runJobSearch() {
       const outputId = document.getElementById('jobs-cv-select')?.value || '';
       const profileText = document.getElementById('jobs-profile-text')?.value?.trim() || '';
@@ -6126,27 +6160,45 @@
       const workMode = document.getElementById('jobs-work-mode')?.value || 'any';
       const salaryExp = document.getElementById('jobs-salary')?.value?.trim() || '';
 
-      if (!outputId && !profileText) {
-        showToast(currentUiLang === 'ar' ? '⚠️ اختر سيرة ذاتية من المنصة أو الصق ملخص خبراتك أولاً' : '⚠️ Select a saved CV or paste profile text first', 'error');
+      if (!outputId && !profileText && !selectedJobsCvFile) {
+        showToast(currentUiLang === 'ar' ? '⚠️ اختر سيرة ذاتية من المنصة، أو ارفع ملف سيرة ذاتية، أو الصق ملخص خبراتك أولاً' : '⚠️ Select a saved CV, upload a CV file, or paste profile text first', 'error');
         return;
       }
 
       const restore = setBtn('btn-run-jobs', currentUiLang === 'ar' ? 'جاري البحث والمطابقة...' : 'Matching Jobs...');
       try {
-        const res = await fetch('/api/find-jobs', {
-          method: 'POST',
-          headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
-          body: JSON.stringify({
-            output_id: outputId || null,
-            profile_text: profileText,
-            target_role: targetRole,
-            location: location,
-            work_mode: workMode,
-            salary_expectation: salaryExp,
-            model: localStorage.getItem('cvstudio_model') || 'gemini-3.5-flash',
-            api_key: localStorage.getItem('cvstudio_apikey') || ''
-          })
-        });
+        let res;
+        if (selectedJobsCvFile) {
+          const fd = new FormData();
+          fd.append('file', selectedJobsCvFile);
+          fd.append('profile_text', profileText);
+          fd.append('target_role', targetRole);
+          fd.append('location', location);
+          fd.append('work_mode', workMode);
+          fd.append('salary_expectation', salaryExp);
+          fd.append('model', localStorage.getItem('cvstudio_model') || 'gemini-3.5-flash');
+          fd.append('api_key', localStorage.getItem('cvstudio_apikey') || '');
+          res = await fetch('/api/find-jobs-file', {
+            method: 'POST',
+            headers: getAuthHeaders(),
+            body: fd,
+          });
+        } else {
+          res = await fetch('/api/find-jobs', {
+            method: 'POST',
+            headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
+            body: JSON.stringify({
+              output_id: outputId || null,
+              profile_text: profileText,
+              target_role: targetRole,
+              location: location,
+              work_mode: workMode,
+              salary_expectation: salaryExp,
+              model: localStorage.getItem('cvstudio_model') || 'gemini-3.5-flash',
+              api_key: localStorage.getItem('cvstudio_apikey') || ''
+            })
+          });
+        }
         const data = await safeJson(res);
         if (!res.ok) throw new Error(data.detail || 'Job matching failed');
 
