@@ -804,6 +804,152 @@ def merge_gap_answers(cv_data: CVData, gap_answers: Dict[str, Any]) -> CVData:
                 {"language": "English", "proficiency": "Advanced Professional"}
             ]
 
+    # ── Extra multi-item section additions (from Gap-Fill Repeater UI) ──────
+    extra = gap_answers.get("extra_sections")
+    if isinstance(extra, dict):
+        # Personal info overrides/additions
+        pu = extra.get("personal_updates") or {}
+        if isinstance(pu, dict):
+            if str(pu.get("target_title") or "").strip():
+                cv_dict["personal_info"]["target_title"] = str(pu["target_title"]).strip()
+            if str(pu.get("email") or "").strip():
+                cv_dict["personal_info"]["email"] = str(pu["email"]).strip()
+            if str(pu.get("linkedin_url") or "").strip():
+                cv_dict["personal_info"]["linkedin_url"] = str(pu["linkedin_url"]).strip()
+            if str(pu.get("portfolio_url") or "").strip():
+                cv_dict["personal_info"]["portfolio_url"] = str(pu["portfolio_url"]).strip()
+            if str(pu.get("phone") or "").strip():
+                phones = cv_dict["personal_info"].get("phone_numbers") or []
+                new_p = str(pu["phone"]).strip()
+                if new_p not in phones:
+                    phones.append(new_p)
+                cv_dict["personal_info"]["phone_numbers"] = phones
+
+        # Summary addition
+        sum_add = str(extra.get("summary_addition") or "").strip()
+        if sum_add:
+            cur_sum = (cv_dict.get("summary") or "").strip()
+            cv_dict["summary"] = f"{cur_sum}\n{sum_add}".strip() if cur_sum else sum_add
+
+        # Work Experience (1 or more)
+        for exp in (extra.get("work_experience") or []):
+            if not isinstance(exp, dict):
+                continue
+            j_title = str(exp.get("job_title") or "").strip()
+            comp = str(exp.get("company_name") or "").strip()
+            if not j_title and not comp:
+                continue
+            bullets = []
+            for field_k in ("achievements", "responsibilities"):
+                raw_b = str(exp.get(field_k) or "").strip()
+                if raw_b:
+                    for line in raw_b.splitlines():
+                        ln = line.strip().lstrip("•-*").strip()
+                        if ln:
+                            bullets.append(ln)
+            if not bullets:
+                bullets = [f"Executed key responsibilities as {j_title or 'Specialist'} at {comp or 'Organization'}."]
+            end_d = str(exp.get("end_date") or "").strip() or "Present"
+            is_cur = any(k in end_d.lower() for k in ("present", "current", "now", "حتى الآن", "الآن"))
+            cv_dict.setdefault("work_experience", []).append({
+                "job_title": j_title or "Specialist",
+                "company_name": comp or "Organization",
+                "location": str(exp.get("location") or "").strip() or "N/A",
+                "start_date": str(exp.get("start_date") or "").strip() or "N/A",
+                "end_date": end_d,
+                "is_current": is_cur,
+                "achievements": bullets,
+                "tools_used": str(exp.get("tools_used") or "").strip() or None,
+            })
+
+        # Education (1 or more)
+        for edu in (extra.get("education") or []):
+            if not isinstance(edu, dict):
+                continue
+            deg = str(edu.get("degree") or "").strip()
+            inst = str(edu.get("institution") or "").strip()
+            if not deg and not inst:
+                continue
+            cv_dict.setdefault("education", []).append({
+                "degree": deg or "Degree",
+                "field_of_study": str(edu.get("field_of_study") or "").strip() or "General",
+                "institution": inst or "Institution",
+                "graduation_date": str(edu.get("graduation_date") or "").strip() or "Completed",
+                "honors_or_grade": str(edu.get("honors_or_grade") or "").strip() or None,
+            })
+
+        # Certifications (1 or more)
+        for cert in (extra.get("certifications") or []):
+            if not isinstance(cert, dict):
+                continue
+            cname = str(cert.get("name") or "").strip()
+            if not cname:
+                continue
+            cv_dict.setdefault("certifications", []).append({
+                "name": cname,
+                "issuing_organization": str(cert.get("issuing_organization") or "").strip() or "Accredited Body",
+                "year": str(cert.get("year") or "").strip() or "Active",
+                "status": str(cert.get("status") or "").strip() or "Active",
+            })
+
+        # Competencies / Skills (1 or more categories)
+        for comp_cat in (extra.get("competencies") or []):
+            if not isinstance(comp_cat, dict):
+                continue
+            cat_name = str(comp_cat.get("category_name") or "").strip()
+            raw_skills = comp_cat.get("skills") or ""
+            if isinstance(raw_skills, list):
+                sk_list = [str(s).strip() for s in raw_skills if str(s).strip()]
+            else:
+                sk_list = [s.strip() for s in str(raw_skills).replace("،", ",").split(",") if s.strip()]
+            if not cat_name and not sk_list:
+                continue
+            cv_dict.setdefault("competencies", []).append({
+                "category_name": cat_name or "Additional Competencies",
+                "skills": sk_list or [cat_name],
+            })
+
+        # Projects (1 or more)
+        for proj in (extra.get("projects") or []):
+            if not isinstance(proj, dict):
+                continue
+            pname = str(proj.get("project_name") or "").strip()
+            if not pname:
+                continue
+            raw_bul = str(proj.get("bullets") or "").strip()
+            b_list = [ln.strip().lstrip("•-*").strip() for ln in raw_bul.splitlines() if ln.strip()] if raw_bul else [pname]
+            cv_dict.setdefault("projects", []).append({
+                "project_name": pname,
+                "role": str(proj.get("role") or "").strip() or "Project Lead",
+                "context": str(proj.get("context") or "").strip() or "Professional Initiative",
+                "bullets": b_list,
+            })
+
+        # Executive Highlights (1 or more)
+        for hl in (extra.get("executive_highlights") or []):
+            if not isinstance(hl, dict):
+                continue
+            htitle = str(hl.get("title") or "").strip()
+            hdesc = str(hl.get("description") or "").strip()
+            if not htitle and not hdesc:
+                continue
+            cv_dict.setdefault("executive_highlights", []).append({
+                "title": htitle or "Key Value Proposition",
+                "description": hdesc or htitle,
+            })
+
+        # Languages (1 or more)
+        for lg in (extra.get("languages") or []):
+            if not isinstance(lg, dict):
+                continue
+            lname = str(lg.get("language") or "").strip()
+            if not lname:
+                continue
+            cv_dict.setdefault("languages", []).append({
+                "language": lname,
+                "proficiency": str(lg.get("proficiency") or "").strip() or "Professional",
+            })
+
     return CVData.model_validate(cv_dict)
 
 
