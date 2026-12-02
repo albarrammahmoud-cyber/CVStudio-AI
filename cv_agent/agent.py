@@ -73,7 +73,10 @@ class CareerIntelligenceAgent:
         except Exception as api_err:
             print(f"[CareerIntelligenceAgent] AI API temporarily unavailable ({api_err}). Engaging resilient heuristic parser fallback.")
             from cv_agent.heuristic_parser import HeuristicDocumentParser
-            return prioritize_cv_by_relevance(HeuristicDocumentParser.parse_document(raw_text, language=language))
+            return _enforce_language_purity(
+                prioritize_cv_by_relevance(HeuristicDocumentParser.parse_document(raw_text, language=language)),
+                lang_code,
+            )
 
         # Clean JSON text
         clean_json = self._clean_json_string(raw_response_text)
@@ -81,12 +84,12 @@ class CareerIntelligenceAgent:
         # Validate against Pydantic schema
         try:
             cv_data = CVData.model_validate_json(clean_json)
-            return prioritize_cv_by_relevance(cv_data)
+            return _enforce_language_purity(prioritize_cv_by_relevance(cv_data), lang_code)
         except Exception as e:
             # Try parsing dict and fixing minor discrepancies
             try:
                 data_dict = json.loads(clean_json)
-                return prioritize_cv_by_relevance(CVData.model_validate(data_dict))
+                return _enforce_language_purity(prioritize_cv_by_relevance(CVData.model_validate(data_dict)), lang_code)
             except Exception as e2:
                 raise ValueError(f"Failed to parse and validate CVData JSON: {e}\nRaw output preview:\n{clean_json[:500]}")
 
@@ -300,3 +303,59 @@ def prioritize_cv_by_relevance(cv_data: CVData) -> CVData:
         )
 
     return cv_data
+
+
+_EN_REPLACEMENTS = (
+    ("حتى الآن", "Present"),
+    ("الآن", "Present"),
+    ("اللغة الأم", "Native"),
+    ("ممتاز", "Excellent"),
+    ("جيد جداً", "Very Good"),
+    ("جيد جدا", "Very Good"),
+    ("متقدم", "Advanced"),
+    ("سارية", "Active"),
+    ("معتمدة", "Certified"),
+)
+
+_AR_REPLACEMENTS = (
+    (r"\bPresent\b", "حتى الآن"),
+    (r"\bCurrent\b", "حتى الآن"),
+    (r"\bActive\b", "سارية"),
+    (r"\bValid\b", "سارية"),
+    (r"\bCertified\b", "معتمدة"),
+    (r"\bNative\b", "اللغة الأم"),
+    (r"\bFluent\b", "طلاقة"),
+    (r"\bCompleted\b", "مكتمل"),
+)
+
+
+def _clean_text_lang(val: Optional[str], lang_code: str) -> Optional[str]:
+    if not val or not isinstance(val, str):
+        return val
+    txt = val
+    if lang_code == "en":
+        for ar_tok, en_tok in _EN_REPLACEMENTS:
+            txt = txt.replace(ar_tok, en_tok)
+        # Strip any remaining Arabic characters and empty brackets left behind
+        txt = re.sub(r"[\u0600-\u06FF]+", "", txt)
+        txt = re.sub(r"\(\s*\)", "", txt)
+        txt = re.sub(r"\s{2,}", " ", txt).strip()
+    else:
+        for pat, ar_tok in _AR_REPLACEMENTS:
+            txt = re.sub(pat, ar_tok, txt, flags=re.IGNORECASE)
+    return txt
+
+
+def _enforce_language_purity(cv_data: CVData, lang_code: str) -> CVData:
+    """Ensure 100% monolingual consistency for EN (zero Arabic chars) and AR (normalized Arabic tokens)."""
+    def _walk(obj):
+        if isinstance(obj, str):
+            return _clean_text_lang(obj, lang_code)
+        if isinstance(obj, list):
+            return [_walk(x) for x in obj]
+        if isinstance(obj, dict):
+            return {k: _walk(v) for k, v in obj.items()}
+        return obj
+
+    cleaned_dict = _walk(cv_data.model_dump())
+    return CVData.model_validate(cleaned_dict)

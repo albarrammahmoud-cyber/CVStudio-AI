@@ -109,10 +109,8 @@ class CVAgentPipeline:
         elif base_cv_data_dict is not None:
             initial_cv = CVData.model_validate(base_cv_data_dict)
             merged_cv = prioritize_cv_by_relevance(merge_gap_answers(initial_cv, gap_answers or {}))
-            if preview_lang == "ar":
-                active_cv = self.agent.analyze_and_structure(merged_cv.model_dump_json(), language="Arabic")
-            else:
-                active_cv = merged_cv
+            # Always run AI language alignment & translation so 100% of preview matches target language
+            active_cv = self.agent.analyze_and_structure(merged_cv.model_dump_json(), language=lang_label)
         else:
             raise ValueError("Either survey_data or base_cv_data_dict is required for preview.")
 
@@ -147,15 +145,12 @@ class CVAgentPipeline:
             lang_code = "en" if "en" in lang.lower() else "ar"
             lang_label = "English" if lang_code == "en" else "Arabic"
 
-            if lang_code == "en":
-                active_cv = merged_cv
-            else:
-                # If Arabic, translate and align via AI Agent
-                print(f"[Finalize] Translating & adapting to Arabic executive ATS standards...")
-                active_cv = self.agent.analyze_and_structure(
-                    merged_cv.model_dump_json(),
-                    language="Arabic"
-                )
+            # Always pass through AI language alignment & full translation so EN is 100% English and AR is 100% Arabic
+            print(f"[Finalize] Translating & aligning CV to 100% {lang_label} executive ATS standards...")
+            active_cv = self.agent.analyze_and_structure(
+                merged_cv.model_dump_json(),
+                language=lang_label
+            )
 
             # 1. Save structured JSON
             json_path = os.path.join(output_dir, f"{base_name}_{lang_code}.json")

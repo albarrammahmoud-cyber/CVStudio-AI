@@ -37,13 +37,14 @@ Output Format: Pure JSON matching the CVData schema.
 {raw_text}
 --- END CANDIDATE DATA ---
 
-Important Instructions for {language}:
+Important Instructions for {language} (STRICT 100% MONOLINGUAL PURITY):
+- REGARDLESS of the language(s) present in the raw input, uploaded file, gap-fill answers, or survey text, the output JSON MUST be **100% in {language}**:
 - If generating in Arabic (العربية):
-  - Use elegant, prestigious, modern corporate Arabic phrasing.
-  - Keep recognized technical acronyms and tool names in English or bilingual where appropriate (e.g. MSAN, GPON, Power BI, CCNA, SLA, OPEX).
+  - **100% ARABIC ONLY**: Translate ALL English/foreign sentences, job titles, company/institution names (where standard), locations, degrees, dates (`Present` -> `حتى الآن`), language names & proficiencies (`Arabic` -> `العربية`, `English` -> `الإنجليزية`, `Native` -> `اللغة الأم`), achievements, and project descriptions into elegant, prestigious, modern corporate Arabic.
+  - Do NOT leave untranslated English paragraphs, job titles, or phrases. Only universally recognized short technical acronyms (e.g. `CCNA`, `GPON`, `SQL`, `SLA`, `KPI`, `PMP`) may remain alongside Arabic prose when essential.
   - Professional summary must sound executive and visionary.
 - If generating in English:
-  - Use high-level international executive terminology.
+  - **100% ENGLISH ONLY — ZERO ARABIC CHARACTERS ALLOWED**: Translate EVERY Arabic (or non-English) word, name, job title, company, location, degree, certification, date (`حتى الآن` -> `Present`), language proficiency (`اللغة الأم` -> `Native`), skill, and achievement into high-level international executive English.
   - Ensure bullet points follow the Google XYZ formula: "Accomplished [X] as measured by [Y] by doing [Z]".
 - Ensure all 7-8 key sections are thoroughly populated and ordered **Relevance-First** (most aligned with the candidate's target specialty & career field at the top of each section, NOT purely by date):
   1. personal_info
