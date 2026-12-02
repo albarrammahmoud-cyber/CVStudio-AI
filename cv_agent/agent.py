@@ -73,7 +73,7 @@ class CareerIntelligenceAgent:
         except Exception as api_err:
             print(f"[CareerIntelligenceAgent] AI API temporarily unavailable ({api_err}). Engaging resilient heuristic parser fallback.")
             from cv_agent.heuristic_parser import HeuristicDocumentParser
-            return HeuristicDocumentParser.parse_document(raw_text, language=language)
+            return prioritize_cv_by_relevance(HeuristicDocumentParser.parse_document(raw_text, language=language))
 
         # Clean JSON text
         clean_json = self._clean_json_string(raw_response_text)
@@ -81,12 +81,12 @@ class CareerIntelligenceAgent:
         # Validate against Pydantic schema
         try:
             cv_data = CVData.model_validate_json(clean_json)
-            return cv_data
+            return prioritize_cv_by_relevance(cv_data)
         except Exception as e:
             # Try parsing dict and fixing minor discrepancies
             try:
                 data_dict = json.loads(clean_json)
-                return CVData.model_validate(data_dict)
+                return prioritize_cv_by_relevance(CVData.model_validate(data_dict))
             except Exception as e2:
                 raise ValueError(f"Failed to parse and validate CVData JSON: {e}\nRaw output preview:\n{clean_json[:500]}")
 
@@ -179,3 +179,124 @@ class CareerIntelligenceAgent:
         if text.endswith("```"):
             text = text[:-3]
         return text.strip()
+
+
+_REL_STOP_WORDS = {
+    "and", "or", "the", "for", "with", "in", "at", "of", "to", "a", "an", "on", "by", "as",
+    "senior", "junior", "lead", "head", "chief", "mid", "level", "manager", "specialist",
+    "و", "في", "من", "على", "إلى", "عن", "مع", "أو", "ال", "خبرة", "مجال", "إدارة",
+}
+
+_SECONDARY_ROLE_HINTS = (
+    "volunteer", "volunteering", "intern", "internship", "trainee", "charity", "club",
+    "student", "freelance", "part-time", "unpaid", "community",
+    "تطوع", "تطوعي", "متطوع", "متدرب", "تدريب صيفي", "خيري", "مبادرة", "طالب", "نشاط طلابي",
+)
+
+
+def _tokenize_domain(text: str) -> set:
+    if not text:
+        return set()
+    tokens = re.findall(r"[A-Za-z0-9+#.-]{2,}|[\u0600-\u06FF]{2,}", text.lower())
+    return {t.strip(".,-+#") for t in tokens if len(t.strip(".,-+#")) >= 2 and t not in _REL_STOP_WORDS}
+
+
+def _extract_year_num(date_str: str) -> int:
+    if not date_str:
+        return 0
+    low = date_str.lower()
+    if any(k in low for k in ("present", "current", "now", "حتى الآن", "الآن", "مستمر")):
+        return 9999
+    years = re.findall(r"(19\d{2}|20\d{2})", date_str)
+    return max((int(y) for y in years), default=0)
+
+
+def prioritize_cv_by_relevance(cv_data: CVData) -> CVData:
+    """
+    Re-order every CV section (work_experience, projects, education, certifications, competencies)
+    by relevance to the candidate's primary specialty & target_title FIRST, using recency only as tie-breaker.
+    Volunteer/internship/unrelated items are placed after core domain items even if more recent.
+    """
+    target_title = cv_data.personal_info.target_title or ""
+    target_tokens = _tokenize_domain(target_title)
+    summary_tokens = _tokenize_domain(cv_data.summary or "")
+    comp_tokens = set()
+    for c in (cv_data.competencies or []):
+        comp_tokens |= _tokenize_domain(c.category_name)
+        for s in (c.skills or [])[:8]:
+            comp_tokens |= _tokenize_domain(s)
+
+    target_is_volunteer = any(h in target_title.lower() for h in _SECONDARY_ROLE_HINTS)
+
+    def _rel_score(text_primary: str, text_secondary: str = "") -> float:
+        p_toks = _tokenize_domain(text_primary)
+        s_toks = _tokenize_domain(text_secondary)
+        score = 0.0
+        score += len(p_toks & target_tokens) * 6.0
+        score += len(s_toks & target_tokens) * 2.5
+        score += len(p_toks & comp_tokens) * 2.0
+        score += len(p_toks & summary_tokens) * 1.5
+        score += len(s_toks & comp_tokens) * 0.5
+        return score
+
+    # 1. Work Experience: relevance to specialty FIRST, penalty for volunteer/intern, recency as tie-breaker
+    if cv_data.work_experience and len(cv_data.work_experience) > 1:
+        def _exp_key(item):
+            head_txt = f"{item.job_title} {item.company_name}"
+            body_txt = f"{item.tools_used or ''} {' '.join(item.achievements or [])}"
+            rel = _rel_score(head_txt, body_txt)
+            low_head = f"{item.job_title} {item.company_name}".lower()
+            is_secondary = (not target_is_volunteer) and any(h in low_head for h in _SECONDARY_ROLE_HINTS)
+            if is_secondary:
+                rel -= 25.0
+            end_yr = 9999 if item.is_current else _extract_year_num(item.end_date or item.start_date)
+            # Primary sort: relevance tier (rounded so minor differences don't override strong match), then recency
+            return (round(rel, 1), end_yr)
+
+        cv_data.work_experience = sorted(cv_data.work_experience, key=_exp_key, reverse=True)
+
+    # 2. Projects: relevance to specialty FIRST
+    if cv_data.projects and len(cv_data.projects) > 1:
+        cv_data.projects = sorted(
+            cv_data.projects,
+            key=lambda p: _rel_score(f"{p.project_name} {p.role}", f"{p.context} {' '.join(p.bullets or [])}"),
+            reverse=True,
+        )
+
+    # 3. Education: relevance to specialty + degree level FIRST, then graduation year
+    if cv_data.education and len(cv_data.education) > 1:
+        def _edu_key(ed):
+            head = f"{ed.degree} {ed.field_of_study}"
+            rel = _rel_score(head, ed.institution or "")
+            deg_low = (ed.degree or "").lower()
+            tier = 0
+            if any(k in deg_low for k in ("phd", "dba", "doctor", "دكتورا")):
+                tier = 4
+            elif any(k in deg_low for k in ("mba", "msc", "master", "ماجستير")):
+                tier = 3
+            elif any(k in deg_low for k in ("bachelor", "bsc", "b.sc", "b.eng", "بكالوريوس", "ليسانس")):
+                tier = 2
+            elif any(k in deg_low for k in ("diploma", "دبلوم")):
+                tier = 1
+            yr = _extract_year_num(ed.graduation_date or "")
+            return (round(rel + tier * 2.0, 1), yr)
+
+        cv_data.education = sorted(cv_data.education, key=_edu_key, reverse=True)
+
+    # 4. Certifications: relevance to specialty FIRST, then year
+    if cv_data.certifications and len(cv_data.certifications) > 1:
+        cv_data.certifications = sorted(
+            cv_data.certifications,
+            key=lambda c: (round(_rel_score(c.name, c.issuing_organization or ""), 1), _extract_year_num(c.year or "")),
+            reverse=True,
+        )
+
+    # 5. Competency Categories: most aligned with target_title FIRST
+    if cv_data.competencies and len(cv_data.competencies) > 1 and target_tokens:
+        cv_data.competencies = sorted(
+            cv_data.competencies,
+            key=lambda comp: _rel_score(comp.category_name, " ".join(comp.skills or [])),
+            reverse=True,
+        )
+
+    return cv_data

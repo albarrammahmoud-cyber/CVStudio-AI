@@ -13,7 +13,7 @@ import os
 import json
 from typing import Dict, Any, List, Optional
 from cv_agent.extractor import DocumentExtractor
-from cv_agent.agent import CareerIntelligenceAgent
+from cv_agent.agent import CareerIntelligenceAgent, prioritize_cv_by_relevance
 from cv_agent.renderer import ResumeRenderer
 from cv_agent.pdf_builder import PDFBuilder
 from cv_agent.docx_builder import DocxBuilder
@@ -108,7 +108,7 @@ class CVAgentPipeline:
             active_cv = self.agent.analyze_and_structure(raw_text, language=lang_label)
         elif base_cv_data_dict is not None:
             initial_cv = CVData.model_validate(base_cv_data_dict)
-            merged_cv = merge_gap_answers(initial_cv, gap_answers or {})
+            merged_cv = prioritize_cv_by_relevance(merge_gap_answers(initial_cv, gap_answers or {}))
             if preview_lang == "ar":
                 active_cv = self.agent.analyze_and_structure(merged_cv.model_dump_json(), language="Arabic")
             else:
@@ -138,8 +138,8 @@ class CVAgentPipeline:
         os.makedirs(output_dir, exist_ok=True)
         initial_cv = CVData.model_validate(base_cv_data_dict)
         
-        # Merge gaps into CVData
-        merged_cv = merge_gap_answers(initial_cv, gap_answers)
+        # Merge gaps into CVData and enforce relevance-first ordering
+        merged_cv = prioritize_cv_by_relevance(merge_gap_answers(initial_cv, gap_answers))
         base_name = f"Complete_{merged_cv.personal_info.full_name.replace(' ', '_')}"
 
         results = {}

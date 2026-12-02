@@ -60,10 +60,10 @@ class LanguageItem(BaseModel):
 class CVData(BaseModel):
     personal_info: PersonalInfo
     summary: str = Field(description="Executive career summary (3-5 compelling sentences)")
-    competencies: List[CompetencyCategory] = Field(description="Categorized technical & professional competencies")
-    work_experience: List[ExperienceItem] = Field(description="Reverse-chronological work experiences")
-    projects: List[ProjectItem] = Field(default_factory=list, description="Key projects and digital initiatives")
-    education: List[EducationItem] = Field(description="Educational background and degrees")
-    certifications: List[CertificationItem] = Field(default_factory=list, description="Professional certifications")
+    competencies: List[CompetencyCategory] = Field(description="Categorized technical & professional competencies ordered by relevance to target specialty first")
+    work_experience: List[ExperienceItem] = Field(description="Work experiences ordered by relevance to target specialty and career field first (core domain roles before volunteer/unrelated roles), using recency as tie-breaker")
+    projects: List[ProjectItem] = Field(default_factory=list, description="Key projects and digital initiatives ordered by relevance to target specialty first")
+    education: List[EducationItem] = Field(description="Educational background and degrees ordered by relevance to target specialty and degree level first")
+    certifications: List[CertificationItem] = Field(default_factory=list, description="Professional certifications ordered by relevance to target specialty first")
     executive_highlights: List[ExecutiveHighlight] = Field(default_factory=list, description="Core leadership value propositions")
     languages: List[LanguageItem] = Field(description="Languages and proficiency levels")

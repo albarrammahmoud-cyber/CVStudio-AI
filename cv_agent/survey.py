@@ -191,8 +191,8 @@ SURVEY_SCHEMA = [
         "title_ar": "الخبرات العملية والمسار الوظيفي",
         "title_en": "Professional Work Experience",
         "icon": "briefcase",
-        "description_ar": "تاريخك الوظيفي مرتباً زمنياً من الأحدث للأقدم، مع التركيز على المسؤوليات والإنجازات الرقمية.",
-        "description_en": "Reverse-chronological employment history emphasizing quantifiable outcomes.",
+        "description_ar": "سيتم ترتيب خبراتك تلقائياً حسب الصلة بالتخصص ومجال العمل أولاً ثم الأحدث، مع التركيز على الإنجازات الرقمية.",
+        "description_en": "Employment history ordered by relevance to your target specialty first (then recency), emphasizing quantifiable outcomes.",
         "fields": [
             {
                 "key": "work_experience_details",
