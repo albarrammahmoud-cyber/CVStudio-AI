@@ -611,6 +611,42 @@ def delete_all_user_outputs_api(
     return {"success": True, "deleted_count": count}
 
 
+@app.get("/api/subscribers/{user_id}/outputs")
+def get_subscriber_outputs_admin_api(
+    user_id: int,
+    _admin: Dict[str, Any] = Depends(_require_admin),
+):
+    """Admin only: list all saved outputs belonging to a specific subscriber."""
+    return {"success": True, "outputs": db.get_user_outputs(user_id, limit=100)}
+
+
+@app.get("/api/subscribers/{user_id}/outputs/{output_id}")
+def get_subscriber_output_detail_admin_api(
+    user_id: int,
+    output_id: int,
+    _admin: Dict[str, Any] = Depends(_require_admin),
+):
+    """Admin only: return full payload for a specific subscriber's saved output."""
+    outputs = db.get_user_outputs(user_id, limit=200)
+    for o in outputs:
+        if o.get("id") == output_id:
+            return {"success": True, "output": o}
+    raise HTTPException(status_code=404, detail="المخرج غير موجود لهذا المشترك.")
+
+
+@app.delete("/api/subscribers/{user_id}/outputs/{output_id}")
+def delete_subscriber_output_admin_api(
+    user_id: int,
+    output_id: int,
+    _admin: Dict[str, Any] = Depends(_require_admin),
+):
+    """Admin only: delete a specific saved output belonging to a subscriber."""
+    deleted = db.delete_user_output(user_id, output_id)
+    if not deleted:
+        raise HTTPException(status_code=404, detail="المخرج غير موجود لهذا المشترك.")
+    return {"success": True, "deleted_id": output_id}
+
+
 @app.get("/api/payments/history")
 def get_payments_history_api(request: Request, token: str = ""):
     tok = _extract_token(request) or token.strip()

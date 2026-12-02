@@ -389,6 +389,16 @@
             </span>
             <span class="text-[9px] px-1.5 py-0.5 rounded bg-orange-500/20 text-orange-300 font-mono">NEW</span>
           </button>
+
+          <!-- My Sessions & Outputs (available to ALL logged-in users, strictly scoped to own data) -->
+          <button onclick="switchPage('page-admin-sessions')" id="nav-page-admin-sessions"
+            class="sidebar-nav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-semibold transition text-slate-400 hover:text-white hover:bg-slate-800/70 border border-transparent">
+            <span class="flex items-center gap-2.5">
+              <i data-lucide="history" class="w-4 h-4 text-violet-400"></i>
+              <span id="t-sb-admin-sessions" data-ar="جلساتي ومخرجاتي" data-en="My Sessions & Outputs">جلساتي ومخرجاتي</span>
+            </span>
+            <span class="text-[9px] px-1.5 py-0.5 rounded bg-violet-500/20 text-violet-300 font-mono">LOG</span>
+          </button>
         </div>
 
         <!-- Group 2: Administration & Subscribers CRM -->
@@ -411,16 +421,6 @@
               <span id="t-sb-permissions">إدارة الصلاحيات والأدوار</span>
             </span>
             <span class="text-[9px] px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 font-mono">RBAC</span>
-          </button>
-
-          <!-- Admin My Sessions button (admin-only) -->
-          <button onclick="switchPage('page-admin-sessions')" id="nav-page-admin-sessions"
-            class="sidebar-nav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-semibold transition text-slate-400 hover:text-white hover:bg-slate-800/70 border border-transparent">
-            <span class="flex items-center gap-2.5">
-              <i data-lucide="history" class="w-4 h-4 text-violet-400"></i>
-              <span id="t-sb-admin-sessions">جلساتي (مخرجات المدير)</span>
-            </span>
-            <span class="text-[9px] px-1.5 py-0.5 rounded bg-violet-500/20 text-violet-300 font-mono">LOG</span>
           </button>
         </div>
 
@@ -2204,10 +2204,10 @@
         <div>
           <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-violet-500/10 border border-violet-500/20 text-violet-400 text-[11px] font-bold mb-2">
             <i data-lucide="history" class="w-3.5 h-3.5"></i>
-            <span>سجل جلسات مدير المنصة — مخرجات الأدوات الذكية</span>
+            <span id="admin-sessions-badge">سجل جلساتك ومخرجاتك المحفوظة</span>
           </div>
-          <h2 class="text-2xl font-black text-white">جلساتي (مخرجات مدير المشروع)</h2>
-          <p class="text-xs text-slate-400 mt-1">جميع السير الذاتية وتقارير ATS وخطابات التقديم وتحسينات LinkedIn التي أجراها المدير — محفوظة تلقائياً في قاعدة البيانات</p>
+          <h2 id="admin-sessions-title" class="text-2xl font-black text-white">جلساتي ومخرجاتي</h2>
+          <p id="admin-sessions-sub" class="text-xs text-slate-400 mt-1">جميع السير الذاتية وتقارير ATS وخطابات التقديم وتحسينات LinkedIn وفرص العمل الخاصة بحسابك فقط — محفوظة تلقائياً في قاعدة البيانات</p>
         </div>
         <div class="flex flex-wrap items-center gap-2.5">
           <button onclick="loadAdminSessions()" class="px-3.5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-slate-200 flex items-center gap-1.5 transition">
@@ -2241,30 +2241,30 @@
           </div>
         </div>
       </div>
-
-      <!-- Output Detail Modal (inline) -->
-      <div id="admin-session-detail-modal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
-        <div class="glass-card w-full max-w-3xl rounded-2xl border border-violet-500/30 max-h-[85vh] overflow-hidden flex flex-col">
-          <!-- Header -->
-          <div class="flex items-center justify-between p-5 border-b border-slate-700">
-            <div>
-              <h3 id="admin-session-modal-title" class="text-base font-bold text-white">تفاصيل الجلسة</h3>
-              <p id="admin-session-modal-meta" class="text-xs text-slate-400 mt-0.5"></p>
-            </div>
-            <button onclick="document.getElementById('admin-session-detail-modal').classList.add('hidden')" class="text-slate-400 hover:text-white p-1.5 rounded-lg hover:bg-slate-800 transition">
-              <i data-lucide="x" class="w-4 h-4"></i>
-            </button>
-          </div>
-          <!-- Body: structured content -->
-          <div id="admin-session-modal-body" class="p-5 overflow-y-auto flex-1 text-xs text-slate-300 leading-relaxed bg-slate-950/30 space-y-1"></div>
-          <!-- Footer: action buttons -->
-          <div id="admin-session-modal-footer" class="p-4 border-t border-slate-700/60 flex items-center gap-3 bg-slate-900/60"></div>
-        </div>
-      </div>
     </div> <!-- END #page-admin-sessions -->
 
   </main>
   </div> <!-- END sidebar + main flex -->
+
+  <!-- Output Detail Modal (global, works from both My Sessions & Admin CRM) -->
+  <div id="admin-session-detail-modal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-[60] hidden flex items-center justify-center p-4">
+    <div class="glass-card w-full max-w-3xl rounded-2xl border border-violet-500/30 max-h-[85vh] overflow-hidden flex flex-col">
+      <!-- Header -->
+      <div class="flex items-center justify-between p-5 border-b border-slate-700">
+        <div>
+          <h3 id="admin-session-modal-title" class="text-base font-bold text-white">تفاصيل الجلسة</h3>
+          <p id="admin-session-modal-meta" class="text-xs text-slate-400 mt-0.5"></p>
+        </div>
+        <button onclick="document.getElementById('admin-session-detail-modal').classList.add('hidden')" class="text-slate-400 hover:text-white p-1.5 rounded-lg hover:bg-slate-800 transition">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <!-- Body: structured content -->
+      <div id="admin-session-modal-body" class="p-5 overflow-y-auto flex-1 text-xs text-slate-300 leading-relaxed bg-slate-950/30 space-y-1"></div>
+      <!-- Footer: action buttons -->
+      <div id="admin-session-modal-footer" class="p-4 border-t border-slate-700/60 flex items-center gap-3 bg-slate-900/60"></div>
+    </div>
+  </div>
 
   <!-- AI SETTINGS MODAL -->
   <div id="settings-modal" class="fixed inset-0 bg-black/75 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
@@ -2967,6 +2967,28 @@
           <div id="det-activity-logs" class="space-y-2 max-h-56 overflow-y-auto pe-1 text-xs">
             <!-- Populated via JS -->
           </div>
+        </div>
+      </div>
+
+      <!-- Subscriber Saved Outputs & Sessions (Admin Inspector) -->
+      <div id="det-outputs-card" class="bg-slate-900/80 rounded-2xl p-4 border border-violet-500/25 space-y-3">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <h4 class="text-xs font-bold text-violet-300 flex items-center gap-2">
+            <i data-lucide="folder-kanban" class="w-4 h-4"></i>
+            <span>مخرجات وجلسات العميل المحفوظة (معاينة وتحميل)</span>
+            <span id="det-outputs-count" class="px-2 py-0.5 rounded-full bg-violet-500/20 text-violet-300 text-[10px] font-bold">0</span>
+          </h4>
+          <select id="det-outputs-filter" onchange="renderSubscriberOutputsList()" class="bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-[11px] text-white focus:outline-none focus:border-violet-500">
+            <option value="">كل المخرجات</option>
+            <option value="cv">سيرة ذاتية (CV)</option>
+            <option value="ats">فحص ATS</option>
+            <option value="cover_letter">خطاب تقديم</option>
+            <option value="linkedin">تحسين LinkedIn</option>
+            <option value="jobs">فرص عمل</option>
+          </select>
+        </div>
+        <div id="det-user-outputs-list" class="divide-y divide-slate-800/80 max-h-72 overflow-y-auto rounded-xl border border-slate-800/70 bg-slate-950/40">
+          <div class="p-4 text-center text-slate-500 text-xs">جاري تحميل مخرجات العميل...</div>
         </div>
       </div>
 
@@ -7744,6 +7766,7 @@
         setTxt('det-quota-cl', String(s.cl_quota || 0));
         setTxt('det-quota-li', String(s.linkedin_quota || 0));
         setTxt('det-quota-jobs', String(s.jobs_quota || 0));
+        loadSubscriberOutputs(userId);
         lucide.createIcons();
       } catch (err) {
         showErrorAlert(err);
@@ -8015,6 +8038,16 @@
       const statsEl   = document.getElementById('admin-sessions-stats');
       const filterVal = (document.getElementById('admin-sessions-filter')?.value || '').trim();
       if (!listEl) return;
+
+      const isAdmin = currentUserSession?.user?.role_id === 'admin';
+      const badgeEl = document.getElementById('admin-sessions-badge');
+      const titleEl = document.getElementById('admin-sessions-title');
+      const subEl   = document.getElementById('admin-sessions-sub');
+      if (badgeEl) badgeEl.textContent = isAdmin ? 'سجل جلسات مدير المنصة — مخرجات الأدوات الذكية' : 'سجل جلساتك ومخرجاتك المحفوظة';
+      if (titleEl) titleEl.textContent = isAdmin ? 'جلساتي (مخرجات مدير المشروع)' : 'جلساتي ومخرجاتي';
+      if (subEl) subEl.textContent = isAdmin
+        ? 'جميع السير الذاتية وتقارير ATS وخطابات التقديم وتحسينات LinkedIn وفرص العمل الخاصة بالمدير — محفوظة تلقائياً في قاعدة البيانات'
+        : 'جميع السير الذاتية وتقارير ATS وخطابات التقديم وتحسينات LinkedIn وفرص العمل الخاصة بحسابك فقط — يمكنك معاينتها وتحميلها واستكمالها في أي وقت';
 
       listEl.innerHTML = `<div class="p-6 text-center text-slate-400 text-xs animate-pulse">⏳ جاري تحميل الجلسات...</div>`;
 
@@ -8467,6 +8500,164 @@
         showToast('⚠️ ' + (err.message || String(err)), 'error');
       } finally {
         if (btn) btn.disabled = false;
+      }
+    }
+
+    // ── ADMIN CRM: SUBSCRIBER OUTPUTS INSPECTOR ─────────────────────────
+    let _crmSubscriberOutputsCache = [];
+    let _crmSubscriberOutputsUserId = null;
+
+    async function loadSubscriberOutputs(userId) {
+      _crmSubscriberOutputsUserId = userId;
+      const listEl = document.getElementById('det-user-outputs-list');
+      const countEl = document.getElementById('det-outputs-count');
+      if (!listEl) return;
+      listEl.innerHTML = `<div class="p-4 text-center text-slate-400 text-xs animate-pulse">⏳ جاري تحميل مخرجات العميل...</div>`;
+      try {
+        const res = await fetch(`/api/subscribers/${userId}/outputs`, { headers: getAuthHeaders() });
+        const data = await safeJson(res);
+        if (!res.ok || !data.success) throw new Error(data.detail || 'تعذر تحميل المخرجات');
+        _crmSubscriberOutputsCache = data.outputs || [];
+        if (countEl) countEl.textContent = String(_crmSubscriberOutputsCache.length);
+        renderSubscriberOutputsList();
+      } catch (err) {
+        listEl.innerHTML = `<div class="p-4 text-center text-red-400 text-xs">⚠️ ${escapeHtml(err.message || String(err))}</div>`;
+      }
+    }
+
+    function renderSubscriberOutputsList() {
+      const listEl = document.getElementById('det-user-outputs-list');
+      const filterVal = (document.getElementById('det-outputs-filter')?.value || '').trim();
+      if (!listEl) return;
+
+      let items = _crmSubscriberOutputsCache || [];
+      if (filterVal) items = items.filter(o => o.service_type === filterVal);
+
+      if (!items.length) {
+        listEl.innerHTML = `<div class="p-5 text-center text-slate-500 text-xs">لا توجد مخرجات محفوظة لهذا العميل${filterVal ? ' في هذا القسم' : ''} حتى الآن.</div>`;
+        return;
+      }
+
+      const uid = _crmSubscriberOutputsUserId;
+      listEl.innerHTML = items.map(o => {
+        const svc   = SERVICE_LABELS[o.service_type] || o.service_type;
+        const color = SERVICE_COLORS[o.service_type] || 'slate';
+        const date  = (o.created_at || '').replace('T', ' ').slice(0, 16);
+        return `<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 px-3.5 py-2.5 hover:bg-slate-800/40 transition">
+          <div class="flex items-center gap-2.5 min-w-0 cursor-pointer" onclick="showSubscriberOutputDetail(${uid}, ${o.id})">
+            <span class="shrink-0 px-2 py-0.5 rounded-full text-[10px] font-bold bg-${color}-500/15 text-${color}-300 border border-${color}-500/20">${escapeHtml(svc)}</span>
+            <div class="min-w-0">
+              <div class="text-xs font-semibold text-white truncate">${escapeHtml(o.title || '—')}</div>
+              <div class="text-[10px] text-slate-500 truncate">${escapeHtml(o.summary || '')} ${date ? '· ' + date : ''}</div>
+            </div>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0 self-end sm:self-auto">
+            <button type="button" onclick="showSubscriberOutputDetail(${uid}, ${o.id})" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[10px] font-bold text-slate-200 transition">👁️ معاينة</button>
+            <button type="button" onclick="downloadSubscriberOutput(${uid}, ${o.id})" class="px-2.5 py-1 rounded-lg bg-emerald-600/20 hover:bg-emerald-600/35 border border-emerald-500/30 text-[10px] font-bold text-emerald-300 transition">⬇ تحميل</button>
+            <button type="button" onclick="deleteSubscriberOutput(${uid}, ${o.id})" class="px-2.5 py-1 rounded-lg bg-red-600/15 hover:bg-red-600/30 border border-red-500/30 text-[10px] font-bold text-red-300 transition">🗑️</button>
+          </div>
+        </div>`;
+      }).join('');
+    }
+
+    async function showSubscriberOutputDetail(userId, outputId) {
+      const modal    = document.getElementById('admin-session-detail-modal');
+      const titleEl  = document.getElementById('admin-session-modal-title');
+      const metaEl   = document.getElementById('admin-session-modal-meta');
+      const bodyEl   = document.getElementById('admin-session-modal-body');
+      const footerEl = document.getElementById('admin-session-modal-footer');
+      if (!modal || !titleEl || !bodyEl) return;
+
+      titleEl.textContent = 'جارٍ تحميل مخرج العميل...';
+      metaEl.textContent  = '';
+      bodyEl.innerHTML    = `<div class="text-center py-8 text-slate-400 animate-pulse">⏳ جاري استرجاع بيانات المخرج...</div>`;
+      if (footerEl) footerEl.innerHTML = '';
+      modal.classList.remove('hidden');
+
+      try {
+        const res  = await fetch(`/api/subscribers/${userId}/outputs/${outputId}`, { headers: getAuthHeaders() });
+        const data = await safeJson(res);
+        if (!res.ok || !data.success || !data.output) throw new Error(data.detail || 'المخرج غير موجود');
+        const o   = data.output;
+        const p   = _parseSessionPayload(o);
+        const svc = o.service_type;
+
+        titleEl.textContent = o.title || 'مخرج #' + o.id;
+        metaEl.textContent  = [SERVICE_LABELS[svc] || svc, o.summary, (o.created_at || '').slice(0, 16)].filter(Boolean).join(' · ');
+        bodyEl.innerHTML    = _renderSessionContentHtml(o, p) || `<div class="text-slate-500 text-sm text-center py-6">لا توجد بيانات للعرض</div>`;
+        window._currentAdminSessionOutput = o;
+
+        if (footerEl) {
+          const btns = [];
+          if (svc === 'cv' && p.results) {
+            const firstCv = p.results.en || p.results.ar || Object.values(p.results)[0] || {};
+            if (firstCv.pdf_url)  btns.push(`<a href="${escapeHtml(firstCv.pdf_url)}" target="_blank" download class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold flex items-center gap-1.5 transition">📄 تحميل PDF</a>`);
+            if (firstCv.docx_url) btns.push(`<a href="${escapeHtml(firstCv.docx_url)}" target="_blank" download class="px-3.5 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold flex items-center gap-1.5 transition">📝 تحميل Word</a>`);
+          } else if (svc === 'cover_letter' && p.pdf_url) {
+            btns.push(`<a href="${escapeHtml(p.pdf_url)}" target="_blank" download class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold flex items-center gap-1.5 transition">📄 تحميل PDF</a>`);
+          }
+          if (svc === 'jobs') {
+            btns.push(`<button onclick="downloadCurrentAdminSession('csv')" class="px-3.5 py-2 rounded-xl bg-orange-600 hover:bg-orange-500 text-white text-xs font-bold flex items-center gap-1.5 transition">📊 تحميل Excel (CSV)</button>`);
+          }
+          btns.push(`<button onclick="downloadCurrentAdminSession('html')" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-bold flex items-center gap-1.5 transition">⬇ تحميل التقرير (HTML)</button>`);
+          btns.push(`<button onclick="downloadCurrentAdminSession('print')" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-bold flex items-center gap-1.5 transition">🖨️ طباعة / PDF</button>`);
+          btns.push(`<button onclick="downloadCurrentAdminSession('json')" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 text-xs font-bold flex items-center gap-1.5 transition">📦 JSON</button>`);
+          btns.push(`<button onclick="deleteSubscriberOutput(${userId}, ${o.id}, true)" class="px-3.5 py-2 rounded-xl bg-red-600/20 hover:bg-red-600/35 border border-red-500/30 text-red-300 text-xs font-bold flex items-center gap-1.5 transition ms-auto">🗑️ حذف</button>`);
+          footerEl.innerHTML = `<div class="flex flex-wrap items-center gap-2 w-full">${btns.join('')}</div>`;
+        }
+        lucide.createIcons();
+      } catch (err) {
+        bodyEl.innerHTML = `<div class="text-red-400 text-xs text-center py-6">⚠️ ${escapeHtml(String(err.message || err))}</div>`;
+      }
+    }
+
+    async function downloadSubscriberOutput(userId, outputId) {
+      try {
+        showToast('⏳ جاري تجهيز تحميل مخرج العميل...', 'info');
+        const res  = await fetch(`/api/subscribers/${userId}/outputs/${outputId}`, { headers: getAuthHeaders() });
+        const data = await safeJson(res);
+        if (!res.ok || !data.success || !data.output) throw new Error(data.detail || 'تعذر جلب المخرج');
+        const o    = data.output;
+        const p    = _parseSessionPayload(o);
+        const svc  = o.service_type;
+        const slug = _safeFileSlug(o.title || `client_${userId}_output_${o.id}`);
+
+        if (svc === 'cv' && p.results) {
+          const firstCv = p.results.en || p.results.ar || Object.values(p.results)[0] || {};
+          if (firstCv.pdf_url)  { _triggerUrlDownload(firstCv.pdf_url, `${slug}.pdf`); showToast('✅ تم بدء تحميل PDF', 'success'); return; }
+          if (firstCv.docx_url) { _triggerUrlDownload(firstCv.docx_url, `${slug}.docx`); showToast('✅ تم بدء تحميل Word', 'success'); return; }
+        }
+        if (svc === 'cover_letter') {
+          if (p.pdf_url) { _triggerUrlDownload(p.pdf_url, `${slug}.pdf`); showToast('✅ تم بدء تحميل PDF', 'success'); return; }
+          const txt = p.plain_text || p.cover_letter || '';
+          if (txt) { _downloadBlobFile(`${slug}.txt`, txt, 'text/plain;charset=utf-8'); showToast('✅ تم تحميل الخطاب (TXT)', 'success'); return; }
+        }
+        if (svc === 'jobs') {
+          window._currentAdminSessionOutput = o;
+          downloadCurrentAdminSession('csv');
+          return;
+        }
+        _downloadBlobFile(`${slug}.html`, _buildPrintableHtmlReport(o, p), 'text/html;charset=utf-8');
+        showToast('✅ تم تحميل التقرير بنجاح', 'success');
+      } catch (err) {
+        showToast('⚠️ ' + (err.message || String(err)), 'error');
+      }
+    }
+
+    async function deleteSubscriberOutput(userId, outputId, closeModal = false) {
+      if (!confirm('هل أنت متأكد من حذف هذا المخرج من حساب العميل؟')) return;
+      try {
+        const res  = await fetch(`/api/subscribers/${userId}/outputs/${outputId}`, {
+          method: 'DELETE',
+          headers: getAuthHeaders(),
+        });
+        const data = await safeJson(res);
+        if (!res.ok || !data.success) throw new Error(data.detail || 'تعذر حذف المخرج');
+        if (closeModal) document.getElementById('admin-session-detail-modal')?.classList.add('hidden');
+        showToast('🗑️ تم حذف مخرج العميل', 'success');
+        await loadSubscriberOutputs(userId);
+      } catch (err) {
+        showToast('⚠️ ' + (err.message || String(err)), 'error');
       }
     }
 
