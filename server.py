@@ -1208,6 +1208,96 @@ def _format_response(job_id: str, raw_results: Dict[str, Any]) -> Dict[str, Any]
 # ATS JOB MATCH SCORING ENDPOINTS  (v4.0 — New Feature)
 # ============================================================
 
+def _extract_cv_text_from_output_record(matched_out: Dict[str, Any]) -> str:
+    """Extract readable CV JSON/text from a saved user_outputs record (even if disk cache was cleared)."""
+    p = matched_out.get("payload") or {}
+    results_map = p.get("results") or {}
+    for lang_key in ("en", "ar"):
+        lang_obj = results_map.get(lang_key)
+        if isinstance(lang_obj, dict):
+            json_url = lang_obj.get("json_url")
+            if isinstance(json_url, str) and json_url.startswith("/output/"):
+                stored = db.get_stored_file(json_url)
+                if stored and stored.get("content"):
+                    try:
+                        return stored["content"].decode("utf-8", errors="ignore")
+                    except Exception:
+                        pass
+                disk_path = os.path.join(OUTPUT_DIR, json_url[len("/output/"):].lstrip("/\\"))
+                if os.path.isfile(disk_path):
+                    with open(disk_path, "r", encoding="utf-8", errors="ignore") as f:
+                        return f.read()
+    cv_json = p.get("tailored_cv") or p.get("cv_data") or results_map.get("en") or results_map.get("ar") or p
+    return json.dumps(cv_json, ensure_ascii=False)
+
+
+def _resolve_ats_cv_source(
+    scorer,
+    user_id: int,
+    job_id: str = "",
+    cv_text: str = "",
+    cv_output_id: Optional[str] = None,
+    cv_file: Optional[UploadFile] = None,
+) -> tuple:
+    """Resolve CV input from: 1) uploaded CV file, 2) DB saved output, 3) job_id cache/DB, 4) pasted cv_text."""
+    if cv_file and cv_file.filename:
+        fname_low = cv_file.filename.lower()
+        if not fname_low.endswith((".docx", ".doc", ".pdf", ".txt")):
+            raise HTTPException(status_code=400, detail="صيغ السيرة الذاتية المدعومة هي PDF و Word (.docx / .doc) و TXT فقط.")
+        temp_cv_path = None
+        try:
+            temp_cv_path = _safe_save_upload(cv_file, UPLOADS_DIR, prefix=f"ats_cv_{uuid.uuid4().hex[:8]}_")
+            if fname_low.endswith(".txt"):
+                with open(temp_cv_path, "r", encoding="utf-8", errors="ignore") as f:
+                    extracted_cv = f.read()
+            else:
+                extracted_cv = scorer.extract_text_from_file(temp_cv_path)
+            if not extracted_cv or not extracted_cv.strip():
+                raise HTTPException(status_code=422, detail="تعذر استخراج نص من ملف السيرة الذاتية المرفوع.")
+            return (None, extracted_cv.strip())
+        finally:
+            if temp_cv_path and os.path.exists(temp_cv_path):
+                try:
+                    os.remove(temp_cv_path)
+                except Exception:
+                    pass
+
+    if cv_output_id and str(cv_output_id).strip():
+        try:
+            oid = int(str(cv_output_id).strip())
+        except ValueError:
+            raise HTTPException(status_code=400, detail="معرف السيرة المحفوظة غير صالح.")
+        outputs = db.get_user_outputs(user_id, limit=200)
+        matched_out = next((o for o in outputs if o.get("id") == oid), None)
+        if not matched_out:
+            raise HTTPException(status_code=404, detail="السيرة الذاتية المختارة غير موجودة في قاعدة البيانات.")
+        extracted_cv = _extract_cv_text_from_output_record(matched_out)
+        if extracted_cv and extracted_cv.strip():
+            return (None, extracted_cv.strip())
+
+    if job_id and job_id.strip():
+        clean_jid = _validate_job_id(job_id.strip())
+        cache_file = os.path.join(CACHE_DIR, f"{clean_jid}.json")
+        if os.path.exists(cache_file):
+            return (clean_jid, None)
+        # Fallback: check user_outputs in DB for this job_id
+        outputs = db.get_user_outputs(user_id, limit=100)
+        matched_out = next((o for o in outputs if clean_jid in str(o.get("summary") or "")), None)
+        if matched_out:
+            extracted_cv = _extract_cv_text_from_output_record(matched_out)
+            if extracted_cv and extracted_cv.strip():
+                return (None, extracted_cv.strip())
+        return (clean_jid, None)
+
+    if cv_text and cv_text.strip():
+        return (None, cv_text.strip())
+
+    raise HTTPException(
+        status_code=400,
+        detail="يرجى اختيار سيرة ذاتية محفوظة من قاعدة البيانات، أو رفع ملف سيرة ذاتية (Word/PDF)، أو إدخال معرف السيرة، أو لصق نص السيرة."
+    )
+
+
 @app.post("/api/ats-score-text")
 def ats_score_from_text(
     request: Request,
@@ -1216,18 +1306,14 @@ def ats_score_from_text(
 ):
     """
     ATS Scoring — JD provided as plain text.
-    Payload: { jd_text, job_id (optional), cv_text (optional), provider, model, api_key }
-    If job_id provided: loads CV from job cache.
-    If cv_text provided: uses it directly.
+    Supports cv_output_id (DB saved CV), job_id, or cv_text.
     """
     _check_rate_limit(request, "ai", max_req=25, window_sec=60)
     _require_service_quota(_user, "ats")
-    jd_text = payload.get("jd_text", "").strip()
-    job_id = payload.get("job_id", "").strip()
-    if job_id:
-        job_id = _validate_job_id(job_id)
-    cv_text = payload.get("cv_text", "").strip()
-    provider = payload.get("provider", "gemini")
+    jd_text = str(payload.get("jd_text") or "").strip()
+    job_id = str(payload.get("job_id") or "").strip()
+    cv_output_id = payload.get("cv_output_id")
+    cv_text = str(payload.get("cv_text") or "").strip()
     model = payload.get("model") or "gemini-3.8-flash"
     api_key = resolve_api_key(payload.get("api_key"))
 
@@ -1240,22 +1326,61 @@ def ats_score_from_text(
     scorer = ATSScorer(api_key=api_key, model=model)
 
     try:
-        if job_id:
-            # Score against job cache CV
-            result = scorer.score_from_job_cache(job_id=job_id, jd_text=jd_text, cache_dir=CACHE_DIR)
-        elif cv_text:
-            # Score against directly provided CV text
-            result = scorer.score_cv_against_jd(cv_text=cv_text, jd_text=jd_text)
+        resolved_jid, resolved_cv = _resolve_ats_cv_source(
+            scorer=scorer,
+            user_id=_user["id"],
+            job_id=job_id,
+            cv_text=cv_text,
+            cv_output_id=cv_output_id,
+        )
+        if resolved_jid:
+            result = scorer.score_from_job_cache(job_id=resolved_jid, jd_text=jd_text, cache_dir=CACHE_DIR)
         else:
-            raise HTTPException(status_code=400, detail="Provide either job_id (for a cached CV) or cv_text (for direct analysis).")
+            result = scorer.score_cv_against_jd(cv_text=resolved_cv, jd_text=jd_text)
 
         updated_user = db.consume_user_quota(_user["id"], "ats", "فحص توافق ATS (نص)", f"النتيجة: {result.get('overall_score', '—')}%")
         db.save_user_output(_user["id"], "ats", f"تقرير ATS ({result.get('overall_score', '—')}%)", jd_text[:120], {"ats_result": result})
         return {"status": "success", "ats_result": result, "user": updated_user}
+    except HTTPException:
+        raise
     except FileNotFoundError as e:
         raise HTTPException(status_code=404, detail=str(e))
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"ATS analysis failed: {str(e)}")
+
+
+@app.post("/api/ats-score-cv-file")
+def ats_score_with_cv_file(
+    request: Request,
+    cv_file: UploadFile = File(...),
+    jd_text: str = Form(...),
+    provider: str = Form("gemini"),
+    model: Optional[str] = Form(None),
+    api_key: Optional[str] = Form(None),
+    _user: Dict[str, Any] = Depends(_require_user),
+):
+    """ATS Scoring — JD provided as plain text and CV provided as Word/PDF/TXT upload."""
+    _check_rate_limit(request, "ai", max_req=25, window_sec=60)
+    _require_service_quota(_user, "ats")
+    if not jd_text or not jd_text.strip():
+        raise HTTPException(status_code=400, detail="jd_text is required.")
+    resolved_key = resolve_api_key(api_key)
+    if not resolved_key:
+        raise HTTPException(status_code=400, detail="No AI API key configured. Please add your Gemini API key in settings.")
+
+    from cv_agent.ats_scorer import ATSScorer
+    scorer = ATSScorer(api_key=resolved_key, model=model or "gemini-3.5-flash")
+
+    try:
+        _, resolved_cv = _resolve_ats_cv_source(scorer=scorer, user_id=_user["id"], cv_file=cv_file)
+        result = scorer.score_cv_against_jd(cv_text=resolved_cv, jd_text=jd_text.strip())
+        updated_user = db.consume_user_quota(_user["id"], "ats", "فحص توافق ATS (ملف سيرة)", f"ملف: {cv_file.filename} • النتيجة: {result.get('overall_score', '—')}%")
+        db.save_user_output(_user["id"], "ats", f"تقرير ATS — {cv_file.filename} ({result.get('overall_score', '—')}%)", jd_text[:120], {"ats_result": result})
+        return {"status": "success", "ats_result": result, "user": updated_user}
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"ATS CV file analysis failed: {str(e)}")
 
 
 @app.post("/api/ats-score-file")
@@ -1264,6 +1389,8 @@ def ats_score_from_file(
     file: UploadFile = File(...),
     job_id: str = Form(""),
     cv_text: str = Form(""),
+    cv_output_id: str = Form(""),
+    cv_file: Optional[UploadFile] = File(None),
     provider: str = Form("gemini"),
     model: Optional[str] = Form(None),
     api_key: Optional[str] = Form(None),
@@ -1271,12 +1398,10 @@ def ats_score_from_file(
 ):
     """
     ATS Scoring — JD provided as Word/PDF file upload.
-    Extracts text from the uploaded JD file, then scores against CV.
+    CV can come from cv_file, cv_output_id (DB), job_id, or cv_text.
     """
     _check_rate_limit(request, "ai", max_req=25, window_sec=60)
     _require_service_quota(_user, "ats")
-    if job_id and job_id.strip():
-        job_id = _validate_job_id(job_id)
     filename_lower = file.filename.lower()
     if not filename_lower.endswith((".docx", ".doc", ".pdf")):
         raise HTTPException(status_code=400, detail="Only .docx, .doc, and .pdf files are supported for JD upload.")
@@ -1286,26 +1411,28 @@ def ats_score_from_file(
         raise HTTPException(status_code=400, detail="No AI API key configured. Please add your Gemini API key in settings.")
 
     resolved_model = model or "gemini-3.5-flash"
-
-    # Save uploaded JD file temporarily
     temp_path = _safe_save_upload(file, UPLOADS_DIR, prefix=f"jd_{uuid.uuid4().hex[:8]}_")
 
     from cv_agent.ats_scorer import ATSScorer
     scorer = ATSScorer(api_key=resolved_key, model=resolved_model)
 
     try:
-        # Extract JD text from file
         jd_text = scorer.extract_text_from_file(temp_path)
         if not jd_text or not jd_text.strip():
             raise HTTPException(status_code=422, detail="Could not extract text from the uploaded JD file.")
 
-        # Score
-        if job_id and job_id.strip():
-            result = scorer.score_from_job_cache(job_id=job_id.strip(), jd_text=jd_text, cache_dir=CACHE_DIR)
-        elif cv_text and cv_text.strip():
-            result = scorer.score_cv_against_jd(cv_text=cv_text.strip(), jd_text=jd_text)
+        resolved_jid, resolved_cv = _resolve_ats_cv_source(
+            scorer=scorer,
+            user_id=_user["id"],
+            job_id=job_id,
+            cv_text=cv_text,
+            cv_output_id=cv_output_id,
+            cv_file=cv_file,
+        )
+        if resolved_jid:
+            result = scorer.score_from_job_cache(job_id=resolved_jid, jd_text=jd_text, cache_dir=CACHE_DIR)
         else:
-            raise HTTPException(status_code=400, detail="Provide either job_id or cv_text to compare against the JD.")
+            result = scorer.score_cv_against_jd(cv_text=resolved_cv, jd_text=jd_text)
 
         updated_user = db.consume_user_quota(_user["id"], "ats", "فحص توافق ATS (ملف)", f"ملف: {file.filename} • النتيجة: {result.get('overall_score', '—')}%")
         db.save_user_output(_user["id"], "ats", f"تقرير ATS — {file.filename} ({result.get('overall_score', '—')}%)", jd_text[:120], {"ats_result": result})
@@ -1327,6 +1454,8 @@ def ats_score_from_image(
     file: UploadFile = File(...),
     job_id: str = Form(""),
     cv_text: str = Form(""),
+    cv_output_id: str = Form(""),
+    cv_file: Optional[UploadFile] = File(None),
     provider: str = Form("gemini"),
     model: Optional[str] = Form(None),
     api_key: Optional[str] = Form(None),
@@ -1334,12 +1463,10 @@ def ats_score_from_image(
 ):
     """
     ATS Scoring — JD provided as an image (screenshot/photo).
-    Uses Gemini Vision OCR to extract JD text, then scores against CV.
+    CV can come from cv_file, cv_output_id (DB), job_id, or cv_text.
     """
     _check_rate_limit(request, "ai", max_req=25, window_sec=60)
     _require_service_quota(_user, "ats")
-    if job_id and job_id.strip():
-        job_id = _validate_job_id(job_id)
     filename_lower = file.filename.lower()
     allowed_ext = (".jpg", ".jpeg", ".png", ".webp", ".gif", ".bmp", ".tiff")
     if not filename_lower.endswith(allowed_ext):
@@ -1350,26 +1477,28 @@ def ats_score_from_image(
         raise HTTPException(status_code=400, detail="No AI API key configured. Please add your Gemini API key in settings.")
 
     resolved_model = model or "gemini-3.5-flash"
-
-    # Save uploaded image temporarily
     temp_path = _safe_save_upload(file, UPLOADS_DIR, prefix=f"jd_img_{uuid.uuid4().hex[:8]}_")
 
     from cv_agent.ats_scorer import ATSScorer
     scorer = ATSScorer(api_key=resolved_key, model=resolved_model)
 
     try:
-        # OCR: Extract JD text from image using Gemini Vision
         jd_text = scorer.extract_text_from_image(temp_path)
         if not jd_text or not jd_text.strip():
             raise HTTPException(status_code=422, detail="Could not extract text from the uploaded image. Please use a clearer image.")
 
-        # Score
-        if job_id and job_id.strip():
-            result = scorer.score_from_job_cache(job_id=job_id.strip(), jd_text=jd_text, cache_dir=CACHE_DIR)
-        elif cv_text and cv_text.strip():
-            result = scorer.score_cv_against_jd(cv_text=cv_text.strip(), jd_text=jd_text)
+        resolved_jid, resolved_cv = _resolve_ats_cv_source(
+            scorer=scorer,
+            user_id=_user["id"],
+            job_id=job_id,
+            cv_text=cv_text,
+            cv_output_id=cv_output_id,
+            cv_file=cv_file,
+        )
+        if resolved_jid:
+            result = scorer.score_from_job_cache(job_id=resolved_jid, jd_text=jd_text, cache_dir=CACHE_DIR)
         else:
-            raise HTTPException(status_code=400, detail="Provide either job_id or cv_text to compare against the JD.")
+            result = scorer.score_cv_against_jd(cv_text=resolved_cv, jd_text=jd_text)
 
         updated_user = db.consume_user_quota(_user["id"], "ats", "فحص توافق ATS (صورة)", f"صورة: {file.filename} • النتيجة: {result.get('overall_score', '—')}%")
         db.save_user_output(_user["id"], "ats", f"تقرير ATS — {file.filename} ({result.get('overall_score', '—')}%)", jd_text[:120], {"ats_result": result})

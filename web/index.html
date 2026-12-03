@@ -1289,22 +1289,51 @@
             </div>
           </div>
 
-          <!-- Job ID Field -->
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div>
-              <label class="block text-xs font-semibold text-slate-300 mb-1.5" id="t-job-id-label">
-                <i data-lucide="hash" class="w-3.5 h-3.5 inline text-purple-400"></i>
-                <span data-ar="معرف السيرة الوظيفية — اختياري" data-en="CV Job ID — Optional">معرف السيرة الوظيفية — اختياري</span>
-              </label>
-              <input type="text" id="ats-job-id-input" data-ph-ar="معرف السيرة الذاتية (اختياري)" data-ph-en="CV Job ID (Optional)" placeholder="معرف السيرة الذاتية (اختياري)" class="w-full bg-slate-900/70 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-slate-200 placeholder-slate-500 focus:outline-none focus:border-purple-500 transition font-en" dir="ltr">
-              <p id="t-job-id-hint" class="text-xs text-slate-500 mt-1">يُملأ تلقائياً بعد إنشاء السيرة</p>
+          <!-- CV Source Options (DB Saved CV, External Word/PDF File, Job ID, or Direct Paste) -->
+          <div class="space-y-3 p-3.5 rounded-xl bg-slate-900/50 border border-slate-800">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-semibold text-slate-300 mb-1.5">
+                  <i data-lucide="database" class="w-3.5 h-3.5 inline text-emerald-400"></i>
+                  <span data-ar="اختر سيرة ذاتية محفوظة من قاعدة البيانات" data-en="Select Saved CV from Database">اختر سيرة ذاتية محفوظة من قاعدة البيانات</span>
+                </label>
+                <select id="ats-cv-select" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-xs text-white focus:outline-none focus:border-emerald-500">
+                  <option value="">-- اختر سيرة ذاتية محفوظة (اختياري) --</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-300 mb-1.5">
+                  <i data-lucide="upload-cloud" class="w-3.5 h-3.5 inline text-purple-400"></i>
+                  <span data-ar="أو ارفع ملف سيرة ذاتية (Word أو PDF)" data-en="Or Upload CV File (Word / PDF)">أو ارفع ملف سيرة ذاتية (Word أو PDF)</span>
+                </label>
+                <div class="flex items-center gap-2">
+                  <label for="ats-cv-file" class="flex-1 cursor-pointer flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl border border-dashed border-purple-500/40 bg-slate-950/70 hover:bg-slate-900 hover:border-purple-400 transition text-xs text-slate-300">
+                    <i data-lucide="file-up" class="w-4 h-4 text-purple-400 shrink-0"></i>
+                    <span id="ats-cv-file-label" class="truncate" data-ar="رفع ملف CV (PDF / DOCX / DOC / TXT)" data-en="Upload CV (PDF / DOCX / DOC / TXT)">رفع ملف CV (PDF / DOCX / DOC / TXT)</span>
+                  </label>
+                  <button type="button" id="ats-cv-file-clear" onclick="clearAtsCvFile()" class="hidden px-2.5 py-2.5 rounded-xl bg-red-600/20 hover:bg-red-600/35 border border-red-500/30 text-red-300 text-xs font-bold transition" title="إزالة الملف">✕</button>
+                </div>
+                <input type="file" id="ats-cv-file" accept=".pdf,.docx,.doc,.txt" class="hidden" onchange="handleAtsCvFileSelect(this)">
+              </div>
             </div>
-            <div>
-              <label class="block text-xs font-semibold text-slate-300 mb-1.5" id="t-cv-direct-label">
-                <i data-lucide="file-text" class="w-3.5 h-3.5 inline text-blue-400"></i>
-                أو ألصق نص السيرة مباشرة
-              </label>
-              <textarea id="cv-direct-text" rows="3" data-ph-ar="الصق نص السيرة الذاتية هنا للتحليل المستقل..." data-ph-en="Paste CV text directly here for standalone analysis..." placeholder="الصق نص السيرة الذاتية هنا للتحليل المستقل..." class="w-full bg-slate-900/70 border border-slate-700 rounded-xl px-3 py-2.5 text-xs text-slate-200 placeholder-slate-500 focus:outline-none focus:border-blue-500 transition resize-none" dir="auto"></textarea>
+
+            <!-- Job ID & Direct Text Fallback -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+              <div>
+                <label class="block text-xs font-semibold text-slate-300 mb-1.5" id="t-job-id-label">
+                  <i data-lucide="hash" class="w-3.5 h-3.5 inline text-purple-400"></i>
+                  <span data-ar="معرف السيرة الوظيفية — اختياري" data-en="CV Job ID — Optional">معرف السيرة الوظيفية — اختياري</span>
+                </label>
+                <input type="text" id="ats-job-id-input" data-ph-ar="معرف السيرة الذاتية (اختياري)" data-ph-en="CV Job ID (Optional)" placeholder="معرف السيرة الذاتية (اختياري)" class="w-full bg-slate-900/70 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-slate-200 placeholder-slate-500 focus:outline-none focus:border-purple-500 transition font-en" dir="ltr">
+                <p id="t-job-id-hint" class="text-xs text-slate-500 mt-1">يُملأ تلقائياً بعد إنشاء السيرة</p>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-300 mb-1.5" id="t-cv-direct-label">
+                  <i data-lucide="file-text" class="w-3.5 h-3.5 inline text-blue-400"></i>
+                  أو ألصق نص السيرة مباشرة
+                </label>
+                <textarea id="cv-direct-text" rows="3" data-ph-ar="الصق نص السيرة الذاتية هنا للتحليل المستقل..." data-ph-en="Paste CV text directly here for standalone analysis..." placeholder="الصق نص السيرة الذاتية هنا للتحليل المستقل..." class="w-full bg-slate-900/70 border border-slate-700 rounded-xl px-3 py-2.5 text-xs text-slate-200 placeholder-slate-500 focus:outline-none focus:border-blue-500 transition resize-none" dir="auto"></textarea>
+              </div>
             </div>
           </div>
 
@@ -5690,11 +5719,53 @@
       }
     }
 
+    let selectedAtsCvFile = null;
+
+    function handleAtsCvFileSelect(input) {
+      const file = input?.files?.[0] || null;
+      selectedAtsCvFile = file;
+      const lbl = document.getElementById('ats-cv-file-label');
+      const clr = document.getElementById('ats-cv-file-clear');
+      if (lbl) {
+        lbl.textContent = file
+          ? `✅ ${file.name}`
+          : (currentUiLang === 'ar' ? 'رفع ملف CV (PDF / DOCX / DOC / TXT)' : 'Upload CV (PDF / DOCX / DOC / TXT)');
+      }
+      if (clr) clr.classList.toggle('hidden', !file);
+    }
+
+    function clearAtsCvFile() {
+      selectedAtsCvFile = null;
+      const inp = document.getElementById('ats-cv-file');
+      if (inp) inp.value = '';
+      handleAtsCvFileSelect(inp);
+    }
+
+    async function loadAtsPageContext() {
+      const sel = document.getElementById('ats-cv-select');
+      if (!sel) return;
+      try {
+        const res = await fetch('/api/user/outputs', { headers: getAuthHeaders() });
+        if (!res.ok) return;
+        const data = await safeJson(res);
+        const cvOutputs = (data.outputs || []).filter(o => o.service_type === 'cv');
+        const defaultOpt = currentUiLang === 'ar'
+          ? '<option value="">-- اختر سيرة ذاتية محفوظة (اختياري) --</option>'
+          : '<option value="">-- Select a saved CV from database (Optional) --</option>';
+        sel.innerHTML = defaultOpt + cvOutputs.map(o =>
+          `<option value="${o.id}">${escapeHtml(o.title || ('CV #' + o.id))} (${escapeHtml((o.created_at || '').slice(0, 10))})</option>`
+        ).join('');
+      } catch (e) {}
+    }
+
     async function runATSAnalysis() {
       const jobIdEl = document.getElementById('ats-job-id-input');
       const cvDirectEl = document.getElementById('cv-direct-text');
+      const cvSelectEl = document.getElementById('ats-cv-select');
       const jobId = (jobIdEl ? jobIdEl.value : '').trim();
       const cvDirectText = (cvDirectEl ? cvDirectEl.value : '').trim();
+      const cvOutputId = (cvSelectEl ? cvSelectEl.value : '').trim();
+      const hasAnyCv = Boolean(selectedAtsCvFile || cvOutputId || jobId || cvDirectText);
 
       const provider = localStorage.getItem('cvstudio_provider') || 'gemini';
       const model = localStorage.getItem('cvstudio_model') || 'gemini-3.5-flash';
@@ -5710,6 +5781,11 @@
       try {
         let response;
 
+        if (!hasAnyCv) {
+          alert(currentUiLang === 'ar' ? '⚠️ اختر سيرة ذاتية محفوظة، أو ارفع ملف سيرة ذاتية (Word/PDF)، أو أدخل Job ID، أو ألصق نص السيرة' : '⚠️ Please select a saved CV, upload a CV file, enter Job ID, or paste CV text');
+          return;
+        }
+
         if (currentJDMode === 'paste') {
           const jdText = document.getElementById('jd-text-input').value.trim();
           if (!jdText) {
@@ -5717,24 +5793,30 @@
             return;
           }
 
-          const payload = { jd_text: jdText, provider, model, api_key: apiKey || null };
-          if (jobId) payload.job_id = jobId;
-          else if (cvDirectText) payload.cv_text = cvDirectText;
-          else { alert(currentUiLang === 'ar' ? '⚠️ أدخل معرف السيرة الذاتية (Job ID) أو ألصق نص السيرة للمقارنة' : '⚠️ Please provide a Job ID or paste your CV text'); return; }
+          if (selectedAtsCvFile) {
+            const fd = new FormData();
+            fd.append('cv_file', selectedAtsCvFile);
+            fd.append('jd_text', jdText);
+            fd.append('provider', provider);
+            fd.append('model', model);
+            if (apiKey) fd.append('api_key', apiKey);
+            response = await fetch('/api/ats-score-cv-file', { method: 'POST', headers: getAuthHeaders(), body: fd });
+          } else {
+            const payload = { jd_text: jdText, provider, model, api_key: apiKey || null };
+            if (cvOutputId) payload.cv_output_id = cvOutputId;
+            else if (jobId) payload.job_id = jobId;
+            else if (cvDirectText) payload.cv_text = cvDirectText;
 
-          response = await fetch('/api/ats-score-text', {
-            method: 'POST',
-            headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
-            body: JSON.stringify(payload)
-          });
+            response = await fetch('/api/ats-score-text', {
+              method: 'POST',
+              headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
+              body: JSON.stringify(payload)
+            });
+          }
 
         } else if (currentJDMode === 'file') {
           if (!selectedJDFile) {
             alert(currentUiLang === 'ar' ? '⚠️ الرجاء اختيار ملف الوصف الوظيفي' : '⚠️ Please select a JD file first');
-            return;
-          }
-          if (!jobId && !cvDirectText) {
-            alert(currentUiLang === 'ar' ? '⚠️ أدخل معرف السيرة الذاتية أو ألصق نص السيرة' : '⚠️ Please provide Job ID or CV text');
             return;
           }
           const fd = new FormData();
@@ -5742,6 +5824,8 @@
           fd.append('provider', provider);
           fd.append('model', model);
           if (apiKey) fd.append('api_key', apiKey);
+          if (selectedAtsCvFile) fd.append('cv_file', selectedAtsCvFile);
+          if (cvOutputId) fd.append('cv_output_id', cvOutputId);
           if (jobId) fd.append('job_id', jobId);
           if (cvDirectText) fd.append('cv_text', cvDirectText);
 
@@ -5752,15 +5836,13 @@
             alert(currentUiLang === 'ar' ? '⚠️ الرجاء اختيار صورة الوصف الوظيفي' : '⚠️ Please select a JD image first');
             return;
           }
-          if (!jobId && !cvDirectText) {
-            alert(currentUiLang === 'ar' ? '⚠️ أدخل معرف السيرة الذاتية أو ألصق نص السيرة' : '⚠️ Please provide Job ID or CV text');
-            return;
-          }
           const fd = new FormData();
           fd.append('file', selectedJDImage);
           fd.append('provider', provider);
           fd.append('model', model);
           if (apiKey) fd.append('api_key', apiKey);
+          if (selectedAtsCvFile) fd.append('cv_file', selectedAtsCvFile);
+          if (cvOutputId) fd.append('cv_output_id', cvOutputId);
           if (jobId) fd.append('job_id', jobId);
           if (cvDirectText) fd.append('cv_text', cvDirectText);
 
@@ -7391,6 +7473,8 @@
         loadRolesPermissions();
       } else if (pageId === 'page-admin-sessions') {
         loadAdminSessions();
+      } else if (pageId === 'page-ats-analyzer') {
+        loadAtsPageContext();
       } else if (pageId === 'page-jobs') {
         loadJobsPageContext();
       } else if (pageId === 'page-linkedin') {
