@@ -1514,6 +1514,91 @@ def ats_score_from_image(
             os.remove(temp_path)
 
 
+@app.post("/api/ats-tailor-cv")
+def ats_tailor_cv_and_generate_6_files(
+    request: Request,
+    missing_keywords: str = Form(""),
+    jd_text: str = Form(""),
+    job_id: str = Form(""),
+    cv_text: str = Form(""),
+    cv_output_id: str = Form(""),
+    cv_file: Optional[UploadFile] = File(None),
+    provider: str = Form("gemini"),
+    model: Optional[str] = Form(None),
+    api_key: Optional[str] = Form(None),
+    _user: Dict[str, Any] = Depends(_require_user),
+):
+    """
+    Tailor the candidate's CV by integrating missing ATS keywords, generate all 6 output files
+    (EN & AR: 2-Page PDF, 1-Page PDF, Word DOCX), persist them in DB (service_type='tailored_cv' + stored_files).
+    """
+    _check_rate_limit(request, "ai", max_req=20, window_sec=60)
+    resolved_key = resolve_api_key(api_key)
+    if not resolved_key:
+        raise HTTPException(status_code=400, detail="No AI API key configured. Please add your Gemini API key in settings.")
+
+    from cv_agent.ats_scorer import ATSScorer
+    scorer = ATSScorer(api_key=resolved_key, model=model or "gemini-3.5-flash")
+
+    resolved_jid, resolved_cv = _resolve_ats_cv_source(
+        scorer=scorer,
+        user_id=_user["id"],
+        job_id=job_id,
+        cv_text=cv_text,
+        cv_output_id=cv_output_id,
+        cv_file=cv_file,
+    )
+    if resolved_jid:
+        cache_file = os.path.join(CACHE_DIR, f"{resolved_jid}.json")
+        if not os.path.exists(cache_file):
+            raise HTTPException(status_code=404, detail="السيرة الذاتية غير موجودة في الذاكرة المؤقتة.")
+        with open(cache_file, "r", encoding="utf-8") as f:
+            resolved_cv = f.read()
+
+    kw_list = [k.strip() for k in re.split(r"[,،\n]+", missing_keywords or "") if k.strip()]
+    tailor_dossier = (
+        "=== ATS KEYWORD TAILORING & GAP-FILL INSTRUCTIONS ===\n"
+        "Naturally and truthfully integrate the following target ATS keywords/skills into the candidate's "
+        "Competencies, Professional Summary, and relevant Experience/Project descriptions (without fabricating fake employers or dates):\n"
+        f"Keywords to Integrate: {', '.join(kw_list) if kw_list else 'Optimize for target JD'}\n"
+        + (f"\nTarget Job Description Context:\n{jd_text.strip()[:1800]}\n" if jd_text and jd_text.strip() else "")
+        + f"\n=== CANDIDATE SOURCE CV ===\n{resolved_cv}"
+    )
+
+    new_job_id = str(uuid.uuid4())[:8]
+    client_folder = os.path.join(OUTPUT_DIR, f"job_{new_job_id}")
+    os.makedirs(client_folder, exist_ok=True)
+
+    pipeline = CVAgentPipeline(
+        provider=provider,
+        api_key=resolved_key,
+        model=model or "gemini-3.5-flash",
+    )
+
+    try:
+        raw_results = pipeline._generate_from_raw_text(
+            raw_text=tailor_dossier,
+            output_dir=client_folder,
+            base_name="Tailored_CV",
+            languages=["en", "ar"],
+            generate_previews=True,
+        )
+        resp = _format_response(new_job_id, raw_results)
+        cand = next(iter(resp["results"].values()), {}).get("candidate_name") or "Candidate"
+        out_id = db.save_user_output(
+            _user["id"],
+            "tailored_cv",
+            f"سيرة ذاتية مخصصة — {cand}",
+            f"Job #{new_job_id} (both) • {len(kw_list)} كلمة مضافة",
+            resp,
+        )
+        _persist_output_files_to_db(_user["id"], out_id, resp)
+        resp["output_id"] = out_id
+        return resp
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"تعذر تخصيص وتوليد السيرة الذاتية: {str(e)}")
+
+
 @app.post("/api/ats-export-report")
 def export_ats_report(
     request: Request,

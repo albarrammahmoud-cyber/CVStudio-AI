@@ -1487,6 +1487,25 @@
             <div id="missing-rec-card" class="hidden"><div id="missing-rec-tags"></div></div>
           </div>
 
+          <!-- Tailored CV 6-File Downloads Card (shown after Auto-Tailor) -->
+          <div id="ats-tailored-downloads-card" class="hidden glass-card rounded-2xl p-5 border border-emerald-500/35 bg-gradient-to-br from-emerald-950/30 via-slate-900/80 to-slate-900/90 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <span class="w-7 h-7 rounded-lg bg-emerald-500/20 border border-emerald-500/30 flex items-center justify-center text-emerald-300">
+                  <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+                </span>
+                <div>
+                  <h4 class="text-xs font-black text-emerald-300" data-ar="تم تخصيص السيرة الذاتية وسد الكلمات المفقودة (6 ملفات جاهزة)" data-en="Tailored CV Generated — All 6 Files Ready">تم تخصيص السيرة الذاتية وسد الكلمات المفقودة (6 ملفات جاهزة)</h4>
+                  <p class="text-[10px] text-slate-400" data-ar="تم حفظها تلقائياً في قاعدة البيانات وفي قسم «جلساتي ومخرجاتي ← سيرة ذاتية مخصصة»" data-en="Saved automatically to DB under My Sessions → Tailored CV">تم حفظها تلقائياً في قاعدة البيانات وفي قسم «جلساتي ومخرجاتي ← سيرة ذاتية مخصصة»</p>
+                </div>
+              </div>
+              <button type="button" id="btn-open-tailored-in-studio" class="px-3 py-1.5 rounded-lg bg-violet-600/25 hover:bg-violet-600/40 border border-violet-500/30 text-[11px] font-bold text-violet-200 transition">
+                📂 فتح في الاستوديو ↗
+              </button>
+            </div>
+            <div id="ats-tailored-downloads-grid" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+          </div>
+
           <!-- CV Strengths -->
           <div id="cv-strengths-card" class="glass-card rounded-2xl p-5 hidden" style="border-color: rgba(59,130,246,0.25);">
             <h4 class="text-xs font-bold text-blue-400 flex items-center gap-1.5 mb-3">
@@ -2246,6 +2265,7 @@
           <select id="admin-sessions-filter" onchange="loadAdminSessions()" class="bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-xs text-white focus:outline-none focus:border-violet-500">
             <option value="">كل الخدمات</option>
             <option value="cv">سيرة ذاتية (CV)</option>
+            <option value="tailored_cv">سيرة ذاتية مخصصة</option>
             <option value="ats">فحص ATS</option>
             <option value="cover_letter">خطاب تقديم</option>
             <option value="linkedin">تحسين LinkedIn</option>
@@ -3010,6 +3030,7 @@
           <select id="det-outputs-filter" onchange="renderSubscriberOutputsList()" class="bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-[11px] text-white focus:outline-none focus:border-violet-500">
             <option value="">كل المخرجات</option>
             <option value="cv">سيرة ذاتية (CV)</option>
+            <option value="tailored_cv">سيرة ذاتية مخصصة</option>
             <option value="ats">فحص ATS</option>
             <option value="cover_letter">خطاب تقديم</option>
             <option value="linkedin">تحسين LinkedIn</option>
@@ -6303,30 +6324,99 @@
       });
     }
 
-    function autoTailorCVFromMissingKeywords() {
-      const missingList = currentKeywordsDataset.filter(k => k.category === 'critical').map(k => k.text);
-      if (missingList.length === 0) {
-        showToast(currentUiLang === 'ar' ? '✨ رائع! سيرتك الذاتية لا تحتوي على أي مهارات حرجة مفقودة.' : '✨ Great! No missing critical skills found.', 'success');
+    async function autoTailorCVFromMissingKeywords() {
+      const missingCritical = currentKeywordsDataset.filter(k => k.category === 'critical').map(k => k.text);
+      const missingRec = currentKeywordsDataset.filter(k => k.category === 'recommended').map(k => k.text);
+      const allMissing = [...missingCritical, ...missingRec];
+
+      if (allMissing.length === 0) {
+        showToast(currentUiLang === 'ar' ? '✨ رائع! سيرتك الذاتية لا تحتوي على أي مهارات مفقودة.' : '✨ Great! No missing skills found.', 'success');
         return;
       }
 
-      // Inject into Core Competencies input if available
+      // Also inject into survey form if open
       const techSkillsEl = document.getElementById('sv-tech-skills');
       if (techSkillsEl) {
         const currentVal = techSkillsEl.value.trim();
-        const toAdd = missingList.join('، ');
+        const toAdd = allMissing.join('، ');
         techSkillsEl.value = currentVal ? `${currentVal}، ${toAdd}` : toAdd;
-        techSkillsEl.classList.add('ring-2', 'ring-amber-500');
-        setTimeout(() => techSkillsEl.classList.remove('ring-2', 'ring-amber-500'), 3000);
       }
 
-      showToast(currentUiLang === 'ar'
-        ? `⚡ تم تضمين (${missingList.length}) مهارة حرجة في نموذج السيرة لسد الفجوات فوراً!`
-        : `⚡ Integrated (${missingList.length}) critical skills into CV model to bridge gaps!`, 'success');
+      const jobId = (document.getElementById('ats-job-id-input')?.value || '').trim();
+      const cvDirectText = (document.getElementById('cv-direct-text')?.value || '').trim();
+      const cvOutputId = (document.getElementById('ats-cv-select')?.value || '').trim();
+      const jdText = (document.getElementById('jd-text-input')?.value || '').trim();
 
-      const surveySec = document.getElementById('survey-form-panel');
-      if (surveySec && !surveySec.classList.contains('hidden')) {
-        techSkillsEl?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      if (!selectedAtsCvFile && !cvOutputId && !jobId && !cvDirectText) {
+        showToast(currentUiLang === 'ar' ? '⚠️ اختر السيرة الذاتية أو ارفع ملفها أولاً لتخصيصها وتوليد الملفات' : '⚠️ Select or upload a CV first to generate tailored files', 'error');
+        return;
+      }
+
+      const restore = setBtn('btn-auto-tailor-cv', currentUiLang === 'ar' ? '⏳ جاري التخصيص وتوليد الـ 6 ملفات...' : '⏳ Tailoring & Building 6 Files...');
+      try {
+        const fd = new FormData();
+        fd.append('missing_keywords', allMissing.join(', '));
+        fd.append('jd_text', jdText);
+        fd.append('provider', localStorage.getItem('cvstudio_provider') || 'gemini');
+        fd.append('model', localStorage.getItem('cvstudio_model') || 'gemini-3.5-flash');
+        const apiKey = localStorage.getItem('cvstudio_apikey') || '';
+        if (apiKey) fd.append('api_key', apiKey);
+        if (selectedAtsCvFile) fd.append('cv_file', selectedAtsCvFile);
+        if (cvOutputId) fd.append('cv_output_id', cvOutputId);
+        if (jobId) fd.append('job_id', jobId);
+        if (cvDirectText) fd.append('cv_text', cvDirectText);
+
+        const res = await fetch('/api/ats-tailor-cv', {
+          method: 'POST',
+          headers: getAuthHeaders(),
+          body: fd,
+        });
+        const data = await safeJson(res);
+        if (!res.ok || !data.results) {
+          throw new Error(data.detail || 'تعذر تخصيص السيرة الذاتية');
+        }
+
+        // Render the 6-file download card
+        const card = document.getElementById('ats-tailored-downloads-card');
+        const grid = document.getElementById('ats-tailored-downloads-grid');
+        const openBtn = document.getElementById('btn-open-tailored-in-studio');
+        if (grid && card) {
+          const buildLangCol = (langCode, titleAr, titleEn) => {
+            const d = data.results[langCode];
+            if (!d) return '';
+            const lbl = currentUiLang === 'ar' ? titleAr : titleEn;
+            return `
+              <div class="rounded-xl bg-slate-950/70 border border-slate-800 p-3.5 space-y-2.5">
+                <div class="text-xs font-bold text-white">${lbl}</div>
+                <div class="flex flex-wrap gap-2">
+                  ${d.pdf_url ? `<a href="${escapeHtml(d.pdf_url)}" target="_blank" download class="px-3 py-1.5 rounded-lg bg-emerald-600/20 hover:bg-emerald-600/35 border border-emerald-500/30 text-emerald-300 text-[11px] font-bold transition">📄 PDF (${d.page_count || 2} ص)</a>` : ''}
+                  ${d.pdf_1page_url ? `<a href="${escapeHtml(d.pdf_1page_url)}" target="_blank" download class="px-3 py-1.5 rounded-lg bg-teal-600/20 hover:bg-teal-600/35 border border-teal-500/30 text-teal-300 text-[11px] font-bold transition">📄 PDF (صفحة 1)</a>` : ''}
+                  ${d.docx_url ? `<a href="${escapeHtml(d.docx_url)}" target="_blank" download class="px-3 py-1.5 rounded-lg bg-sky-600/20 hover:bg-sky-600/35 border border-sky-500/30 text-sky-300 text-[11px] font-bold transition">📝 Word (.docx)</a>` : ''}
+                </div>
+              </div>`;
+          };
+          grid.innerHTML = buildLangCol('en', '🇬🇧 النسخة الإنجليزية المخصصة (3 ملفات)', '🇬🇧 Tailored English CV (3 Files)')
+                         + buildLangCol('ar', '🇦🇪 النسخة العربية المخصصة (3 ملفات)', '🇦🇪 Tailored Arabic CV (3 Files)');
+          card.classList.remove('hidden');
+          if (openBtn) {
+            openBtn.onclick = () => {
+              currentResults = data.results;
+              currentJobId = data.job_id || null;
+              switchPage('page-cv-studio');
+              if (typeof showResults === 'function') showResults(data.results);
+            };
+          }
+          card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+
+        showToast(currentUiLang === 'ar'
+          ? `✅ تم تخصيص السيرة بسد (${allMissing.length}) كلمة مفقودة وتوليد الـ 6 ملفات وحفظها في «سيرة ذاتية مخصصة»!`
+          : `✅ Tailored CV with ${allMissing.length} keywords & generated all 6 files!`, 'success');
+        lucide.createIcons();
+      } catch (err) {
+        showToast('⚠️ ' + (err.message || String(err)), 'error');
+      } finally {
+        restore();
       }
     }
 
@@ -8081,8 +8171,8 @@
     }
 
     // ── ADMIN MY SESSIONS ──────────────────────────────────────────────
-    const SERVICE_LABELS = { cv: 'سيرة ذاتية', ats: 'فحص ATS', cover_letter: 'خطاب تقديم', linkedin: 'تحسين LinkedIn', jobs: 'فرص عمل' };
-    const SERVICE_COLORS = { cv: 'emerald', ats: 'cyan', cover_letter: 'amber', linkedin: 'blue', jobs: 'orange' };
+    const SERVICE_LABELS = { cv: 'سيرة ذاتية', tailored_cv: 'سيرة ذاتية مخصصة', ats: 'فحص ATS', cover_letter: 'خطاب تقديم', linkedin: 'تحسين LinkedIn', jobs: 'فرص عمل' };
+    const SERVICE_COLORS = { cv: 'emerald', tailored_cv: 'rose', ats: 'cyan', cover_letter: 'amber', linkedin: 'blue', jobs: 'orange' };
 
     function _downloadBlobFile(filename, content, mimeType) {
       const blob = new Blob([content], { type: mimeType });
@@ -8149,7 +8239,7 @@
           (data.outputs || []).forEach(o => { counts[o.service_type] = (counts[o.service_type] || 0) + 1; });
           const statCards = [
             { label: 'إجمالي الجلسات', value: (data.outputs || []).length, color: 'violet', icon: 'history' },
-            { label: 'سيرة ذاتية', value: counts.cv || 0, color: 'emerald', icon: 'file-text' },
+            { label: 'سير ذاتية (عادية + مخصصة)', value: (counts.cv || 0) + (counts.tailored_cv || 0), color: 'emerald', icon: 'file-text' },
             { label: 'فحص ATS', value: counts.ats || 0, color: 'cyan', icon: 'bar-chart-2' },
             { label: 'LinkedIn + خطابات + وظائف', value: (counts.cover_letter || 0) + (counts.linkedin || 0) + (counts.jobs || 0), color: 'amber', icon: 'send' },
           ];
@@ -8216,7 +8306,7 @@
       const svc = o.service_type;
       let html = '';
 
-      if (svc === 'cv' && p.results && Object.keys(p.results).length) {
+      if ((svc === 'cv' || svc === 'tailored_cv') && p.results && Object.keys(p.results).length) {
         Object.entries(p.results).forEach(([lang, cv]) => {
           if (!cv || typeof cv !== 'object') return;
           const langLabel = lang === 'en' ? '🇬🇧 English CV' : lang === 'ar' ? '🇦🇪 السيرة الذاتية العربية' : lang.toUpperCase();
@@ -8404,7 +8494,7 @@
 
         if (footerEl) {
           const btns = [];
-          if (svc === 'cv' && p.results) {
+          if ((svc === 'cv' || svc === 'tailored_cv') && p.results) {
             const firstCv = p.results.en || p.results.ar || Object.values(p.results)[0] || {};
             if (firstCv.pdf_url) {
               btns.push(`<a href="${escapeHtml(firstCv.pdf_url)}" target="_blank" download class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold flex items-center gap-1.5 transition">📄 تحميل PDF</a>`);
@@ -8480,7 +8570,7 @@
         const svc = o.service_type;
         const slug = _safeFileSlug(o.title || `session_${o.id}`);
 
-        if (svc === 'cv' && p.results) {
+        if ((svc === 'cv' || svc === 'tailored_cv') && p.results) {
           const firstCv = p.results.en || p.results.ar || Object.values(p.results)[0] || {};
           if (firstCv.pdf_url) {
             _triggerUrlDownload(firstCv.pdf_url, `${slug}.pdf`);
@@ -8674,7 +8764,7 @@
 
         if (footerEl) {
           const btns = [];
-          if (svc === 'cv' && p.results) {
+          if ((svc === 'cv' || svc === 'tailored_cv') && p.results) {
             const firstCv = p.results.en || p.results.ar || Object.values(p.results)[0] || {};
             if (firstCv.pdf_url)  btns.push(`<a href="${escapeHtml(firstCv.pdf_url)}" target="_blank" download class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold flex items-center gap-1.5 transition">📄 تحميل PDF</a>`);
             if (firstCv.docx_url) btns.push(`<a href="${escapeHtml(firstCv.docx_url)}" target="_blank" download class="px-3.5 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold flex items-center gap-1.5 transition">📝 تحميل Word</a>`);
@@ -8707,7 +8797,7 @@
         const svc  = o.service_type;
         const slug = _safeFileSlug(o.title || `client_${userId}_output_${o.id}`);
 
-        if (svc === 'cv' && p.results) {
+        if ((svc === 'cv' || svc === 'tailored_cv') && p.results) {
           const firstCv = p.results.en || p.results.ar || Object.values(p.results)[0] || {};
           if (firstCv.pdf_url)  { _triggerUrlDownload(firstCv.pdf_url, `${slug}.pdf`); showToast('✅ تم بدء تحميل PDF', 'success'); return; }
           if (firstCv.docx_url) { _triggerUrlDownload(firstCv.docx_url, `${slug}.docx`); showToast('✅ تم بدء تحميل Word', 'success'); return; }
