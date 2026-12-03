@@ -7787,7 +7787,7 @@
         if (!res.ok) throw new Error(data.detail || 'فشل منح المهمة المجانية');
         if (notesEl) notesEl.value = '';
         showToast('✅ تم منح المهمة المجانية وتفعيل حساب المستخدم بنجاح!', 'success');
-        await openSubscriberDetailModal(currentDossierSubscriberId);
+        await openSubscriberDossier(currentDossierSubscriberId);
         await loadSubscribersDashboard();
       } catch (err) {
         showToast(err.message || 'تعذر منح المهمة المجانية', 'error');
