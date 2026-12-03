@@ -210,6 +210,18 @@ def init_db():
     )
     """)
 
+    cur.execute(f"""
+    CREATE TABLE IF NOT EXISTS stored_files (
+        id {id_col},
+        output_id INTEGER,
+        user_id INTEGER,
+        url_path TEXT UNIQUE NOT NULL,
+        mime_type TEXT NOT NULL,
+        content_b64 TEXT NOT NULL,
+        created_at TEXT NOT NULL
+    )
+    """)
+
     # Idempotent column migrations for existing databases (Postgres & SQLite)
     migrations = [
         ("users", "cv_quota", "INTEGER DEFAULT 0"),
@@ -1354,7 +1366,7 @@ def get_user_outputs(user_id: int, limit: int = 30) -> List[Dict[str, Any]]:
 
 
 def delete_user_output(user_id: int, output_id: int) -> bool:
-    """Delete a single saved output belonging to user_id."""
+    """Delete a single saved output belonging to user_id (and any stored binary files)."""
     conn = get_conn()
     cur = conn.cursor()
     cur.execute(
@@ -1362,6 +1374,11 @@ def delete_user_output(user_id: int, output_id: int) -> bool:
         (output_id, user_id),
     )
     deleted = (cur.rowcount or 0) > 0
+    if deleted:
+        try:
+            cur.execute(_q("DELETE FROM stored_files WHERE output_id = ? AND user_id = ?"), (output_id, user_id))
+        except Exception:
+            pass
     conn.commit()
     conn.close()
     return deleted
@@ -1372,11 +1389,23 @@ def delete_all_user_outputs(user_id: int, service_type: Optional[str] = None) ->
     conn = get_conn()
     cur = conn.cursor()
     if service_type and service_type.strip():
+        svc = service_type.strip()
+        try:
+            cur.execute(
+                _q("DELETE FROM stored_files WHERE user_id = ? AND output_id IN (SELECT id FROM user_outputs WHERE user_id = ? AND service_type = ?)"),
+                (user_id, user_id, svc),
+            )
+        except Exception:
+            pass
         cur.execute(
             _q("DELETE FROM user_outputs WHERE user_id = ? AND service_type = ?"),
-            (user_id, service_type.strip()),
+            (user_id, svc),
         )
     else:
+        try:
+            cur.execute(_q("DELETE FROM stored_files WHERE user_id = ?"), (user_id,))
+        except Exception:
+            pass
         cur.execute(
             _q("DELETE FROM user_outputs WHERE user_id = ?"),
             (user_id,),
@@ -1385,3 +1414,61 @@ def delete_all_user_outputs(user_id: int, service_type: Optional[str] = None) ->
     conn.commit()
     conn.close()
     return deleted_count
+
+
+def save_stored_file(
+    url_path: str,
+    file_bytes: bytes,
+    mime_type: str,
+    output_id: Optional[int] = None,
+    user_id: Optional[int] = None,
+) -> None:
+    """Persist a generated file (PDF, DOCX, HTML, JSON, PNG) in DB so it survives container restarts."""
+    import base64
+    if not url_path or not file_bytes:
+        return
+    conn = get_conn()
+    cur = conn.cursor()
+    now_str = datetime.utcnow().strftime("%Y-%m-%d %H:%M")
+    b64 = base64.b64encode(file_bytes).decode("ascii")
+    if is_postgres():
+        cur.execute(
+            _q("""INSERT INTO stored_files (output_id, user_id, url_path, mime_type, content_b64, created_at)
+                  VALUES (?, ?, ?, ?, ?, ?)
+                  ON CONFLICT (url_path) DO UPDATE
+                  SET content_b64 = EXCLUDED.content_b64,
+                      mime_type = EXCLUDED.mime_type,
+                      output_id = COALESCE(EXCLUDED.output_id, stored_files.output_id),
+                      user_id = COALESCE(EXCLUDED.user_id, stored_files.user_id)"""),
+            (output_id, user_id, url_path, mime_type, b64, now_str),
+        )
+    else:
+        cur.execute(
+            _q("""INSERT OR REPLACE INTO stored_files (output_id, user_id, url_path, mime_type, content_b64, created_at)
+                  VALUES (?, ?, ?, ?, ?, ?)"""),
+            (output_id, user_id, url_path, mime_type, b64, now_str),
+        )
+    conn.commit()
+    conn.close()
+
+
+def get_stored_file(url_path: str) -> Optional[Dict[str, Any]]:
+    """Retrieve a persisted file's bytes and mime_type from DB by its /output/... URL path."""
+    import base64
+    if not url_path:
+        return None
+    conn = get_conn()
+    cur = conn.cursor()
+    cur.execute(
+        _q("SELECT mime_type, content_b64 FROM stored_files WHERE url_path = ?"),
+        (url_path,),
+    )
+    row = cur.fetchone()
+    conn.close()
+    if not row:
+        return None
+    try:
+        raw_bytes = base64.b64decode(_row_val(row, "content_b64"))
+        return {"mime_type": _row_val(row, "mime_type"), "content": raw_bytes}
+    except Exception:
+        return None

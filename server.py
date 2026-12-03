@@ -18,7 +18,7 @@ from collections import defaultdict
 from typing import Optional, List, Dict, Any
 from fastapi import FastAPI, UploadFile, File, Form, HTTPException, Body, Request, Depends
 from fastapi.staticfiles import StaticFiles
-from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response
 from fastapi.middleware.cors import CORSMiddleware
 from dotenv import load_dotenv
 
@@ -90,10 +90,86 @@ os.makedirs(OUTPUT_DIR, exist_ok=True)
 os.makedirs(UPLOADS_DIR, exist_ok=True)
 os.makedirs(CACHE_DIR, exist_ok=True)
 
-# Mount static file directory for previews & downloads
-app.mount("/output", StaticFiles(directory=OUTPUT_DIR), name="output")
+# Serve generated outputs from disk when present, or transparently from PostgreSQL stored_files after container restarts
+@app.get("/output/{subpath:path}")
+def serve_output_file(subpath: str):
+    clean_rel = subpath.lstrip("/\\")
+    target_path = os.path.abspath(os.path.join(OUTPUT_DIR, clean_rel))
+    output_root = os.path.abspath(OUTPUT_DIR)
+    if not target_path.startswith(output_root):
+        raise HTTPException(status_code=403, detail="Access denied")
+    if os.path.isfile(target_path):
+        return FileResponse(target_path)
+
+    # Fallback: serve persisted binary/text from PostgreSQL / SQLite stored_files
+    url_key = f"/output/{clean_rel.replace(os.sep, '/')}"
+    stored = db.get_stored_file(url_key)
+    if stored:
+        headers = {}
+        if url_key.lower().endswith((".pdf", ".docx", ".json")):
+            fname = os.path.basename(url_key)
+            headers["Content-Disposition"] = f'inline; filename="{fname}"'
+        return Response(content=stored["content"], media_type=stored["mime_type"], headers=headers)
+    raise HTTPException(status_code=404, detail="Output file not found")
+
+
 if os.path.exists(os.path.join(WEB_DIR, "static")):
     app.mount("/static", StaticFiles(directory=os.path.join(WEB_DIR, "static")), name="static")
+
+
+def _guess_output_mime(url_path: str) -> str:
+    low = url_path.lower()
+    if low.endswith(".pdf"):
+        return "application/pdf"
+    if low.endswith(".docx"):
+        return "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+    if low.endswith(".html"):
+        return "text/html; charset=utf-8"
+    if low.endswith(".json"):
+        return "application/json; charset=utf-8"
+    if low.endswith(".png"):
+        return "image/png"
+    if low.endswith((".jpg", ".jpeg")):
+        return "image/jpeg"
+    return "application/octet-stream"
+
+
+def _persist_output_files_to_db(user_id: int, output_id: int, resp_payload: Dict[str, Any]) -> None:
+    """Persist all generated /output/... files referenced by resp_payload into DB."""
+    urls = []
+    if isinstance(resp_payload.get("pdf_url"), str):
+        urls.append(resp_payload["pdf_url"])
+    results = resp_payload.get("results")
+    if isinstance(results, dict):
+        for lang_data in results.values():
+            if not isinstance(lang_data, dict):
+                continue
+            for k in ("pdf_url", "pdf_1page_url", "docx_url", "html_url", "html_1page_url", "json_url"):
+                u = lang_data.get(k)
+                if isinstance(u, str) and u.startswith("/output/"):
+                    urls.append(u)
+            for p_url in (lang_data.get("previews") or []):
+                if isinstance(p_url, str) and p_url.startswith("/output/"):
+                    urls.append(p_url)
+
+    output_root = os.path.abspath(OUTPUT_DIR)
+    for url_path in set(urls):
+        try:
+            rel = url_path[len("/output/"):].lstrip("/\\")
+            full_path = os.path.abspath(os.path.join(OUTPUT_DIR, rel))
+            if not full_path.startswith(output_root) or not os.path.isfile(full_path):
+                continue
+            with open(full_path, "rb") as f:
+                raw = f.read()
+            db.save_stored_file(
+                url_path=url_path,
+                file_bytes=raw,
+                mime_type=_guess_output_mime(url_path),
+                output_id=output_id,
+                user_id=user_id,
+            )
+        except Exception as e:
+            print(f"⚠️ _persist_output_files_to_db warning ({url_path}): {e}")
 
 
 def resolve_api_key(api_key: Optional[str]) -> Optional[str]:
@@ -769,7 +845,8 @@ def process_file_direct(
         resp = _format_response(job_id, raw_results)
         updated_user = db.consume_user_quota(_user["id"], "cv", "إنشاء سيرة ذاتية من ملف", f"ملف: {file.filename} (Job #{job_id})")
         cand = next(iter(resp["results"].values()), {}).get("candidate_name") or file.filename
-        db.save_user_output(_user["id"], "cv", f"سيرة ذاتية — {cand}", f"Job #{job_id} ({languages})", resp)
+        out_id = db.save_user_output(_user["id"], "cv", f"سيرة ذاتية — {cand}", f"Job #{job_id} ({languages})", resp)
+        _persist_output_files_to_db(_user["id"], out_id, resp)
         resp["user"] = updated_user
         return resp
     except Exception as e:
@@ -891,7 +968,8 @@ def fill_gaps_and_generate(
         resp = _format_response(job_id, raw_results)
         updated_user = db.consume_user_quota(_user["id"], "cv", "إنشاء سيرة ذاتية (استكمال الفجوات)", f"Job #{job_id}")
         cand = next(iter(resp["results"].values()), {}).get("candidate_name") or f"CV #{job_id}"
-        db.save_user_output(_user["id"], "cv", f"سيرة ذاتية — {cand}", f"Job #{job_id} ({languages})", resp)
+        out_id = db.save_user_output(_user["id"], "cv", f"سيرة ذاتية — {cand}", f"Job #{job_id} ({languages})", resp)
+        _persist_output_files_to_db(_user["id"], out_id, resp)
         resp["user"] = updated_user
         return resp
     except Exception as e:
@@ -1014,7 +1092,8 @@ def submit_survey(
 
         resp = _format_response(job_id, raw_results)
         updated_user = db.consume_user_quota(_user["id"], "cv", "إنشاء سيرة ذاتية (استمارة)", f"المرشح: {survey_data.get('full_name')} (Job #{job_id})")
-        db.save_user_output(_user["id"], "cv", f"سيرة ذاتية — {survey_data.get('full_name')}", f"Job #{job_id} ({languages})", resp)
+        out_id = db.save_user_output(_user["id"], "cv", f"سيرة ذاتية — {survey_data.get('full_name')}", f"Job #{job_id} ({languages})", resp)
+        _persist_output_files_to_db(_user["id"], out_id, resp)
         resp["user"] = updated_user
         return resp
     except Exception as e:
@@ -1437,7 +1516,8 @@ def api_generate_cover_letter(
         "pdf_url": res["pdf_url"],
         "user": updated_user,
     }
-    db.save_user_output(_user["id"], "cover_letter", f"خطاب تقديم — {company_name}", target_role, cl_resp)
+    out_id = db.save_user_output(_user["id"], "cover_letter", f"خطاب تقديم — {company_name}", target_role, cl_resp)
+    _persist_output_files_to_db(_user["id"], out_id, cl_resp)
     return cl_resp
 
 
