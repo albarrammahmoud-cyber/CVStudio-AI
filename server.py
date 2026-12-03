@@ -1863,14 +1863,16 @@ def _execute_find_jobs(
             outputs = db.get_user_outputs(_user["id"], limit=50)
             matched_out = next((o for o in outputs if o.get("id") == oid), None)
             if matched_out:
+                profile_text = _extract_cv_text_from_output_record(matched_out)
                 p = matched_out.get("payload") or {}
                 results_map = p.get("results") or {}
-                cv_json = p.get("tailored_cv") or p.get("cv_data") or results_map.get("en") or results_map.get("ar") or p
-                profile_text = json.dumps(cv_json, ensure_ascii=False)
-                if not target_role and isinstance(cv_json, dict):
-                    inferred_title = str(cv_json.get("target_title") or cv_json.get("job_title") or "").strip()
-                    if inferred_title:
-                        target_role = inferred_title[:120]
+                for cand_obj in (p.get("tailored_cv"), p.get("cv_data"), results_map.get("en"), results_map.get("ar")):
+                    if not target_role and isinstance(cand_obj, dict):
+                        pi = cand_obj.get("personal_info") if isinstance(cand_obj.get("personal_info"), dict) else cand_obj
+                        inferred_title = str(pi.get("target_title") or pi.get("job_title") or "").strip()
+                        if inferred_title:
+                            target_role = inferred_title[:120]
+                            break
         except Exception:
             pass
 

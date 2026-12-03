@@ -34,6 +34,9 @@ _STOP_WORDS = {
     "senior", "junior", "lead", "head", "chief", "mid", "level", "job", "both",
     "any", "remote", "hybrid", "onsite", "on-site", "egypt", "mena", "cairo",
     "cv", "resume", "summary", "profile", "experience", "skills", "title", "name",
+    "page", "count", "pdf", "docx", "html", "json", "url", "output", "previews",
+    "true", "false", "balanced", "complete", "status", "success", "results", "candidate",
+    "1page", "png", "en", "ar", "enthusiast",
 }
 
 
@@ -67,19 +70,29 @@ def _extract_search_keywords(profile_text: str, target_role: str = "") -> List[s
         try:
             obj = json.loads(raw)
             if isinstance(obj, dict):
+                pi = obj.get("personal_info") if isinstance(obj.get("personal_info"), dict) else obj
                 for key in ("target_title", "job_title", "title", "detected_role"):
-                    if obj.get(key):
-                        chunks.append(str(obj[key]))
+                    if pi.get(key):
+                        chunks.append(str(pi[key]))
+                if obj.get("summary"):
+                    chunks.append(str(obj["summary"])[:300])
+                # CVData competencies: [{"category_name": ..., "skills": [...]}]
+                for comp in (obj.get("competencies") or [])[:6]:
+                    if isinstance(comp, dict):
+                        if comp.get("category_name"):
+                            chunks.append(str(comp["category_name"]))
+                        for s in (comp.get("skills") or [])[:8]:
+                            chunks.append(str(s))
                 skills = obj.get("skills") or obj.get("core_skills") or []
                 if isinstance(skills, list):
                     chunks.extend(str(s) for s in skills[:12])
                 elif isinstance(skills, str):
                     chunks.append(skills)
-                exps = obj.get("experience") or []
+                exps = obj.get("work_experience") or obj.get("experience") or []
                 if isinstance(exps, list):
                     for e in exps[:3]:
-                        if isinstance(e, dict) and e.get("title"):
-                            chunks.append(str(e["title"]))
+                        if isinstance(e, dict) and (e.get("job_title") or e.get("title")):
+                            chunks.append(str(e.get("job_title") or e.get("title")))
         except Exception:
             chunks.append(raw[:500])
     else:
@@ -424,7 +437,7 @@ def _fetch_linkedin_jobs(
                             "apply_url": clean_url,
                             "source_platform": "LinkedIn",
                             "posted_date": posted,
-                            "tags": q,
+                            "tags": "",
                             "description": f"{title_txt} at {comp_txt} in {loc_txt}",
                             "is_live": True,
                         })
@@ -559,8 +572,12 @@ Below is a candidate's CV/profile and a list of REAL, LIVE job openings fetched 
 === INSTRUCTIONS ===
 1. Pick the top {min(limit, len(compact_jobs))} MOST RELEVANT jobs strictly from the list above using their exact `job_index`.
 2. NEVER invent, modify, or add any job outside `job_index` 0..{len(compact_jobs) - 1}.
-3. Sort by `match_score` descending.
-4. Return ONLY valid JSON (no markdown fences):
+3. BE STRICT AND HONEST WITH `match_score` (must align with ATS evaluation):
+   - 85–95 ONLY if the job's role, domain, and core skills directly match the candidate's CV.
+   - 60–84 if partially related (transferable skills or adjacent role).
+   - Below 50 if the domain is different (avoid picking unrelated roles like Civil/Construction for Software/Telecom unless no better match exists).
+4. Sort by `match_score` descending.
+5. Return ONLY valid JSON (no markdown fences):
 
 {{
   "detected_role": "<Primary role detected from CV>",
@@ -585,11 +602,11 @@ Below is a candidate's CV/profile and a list of REAL, LIVE job openings fetched 
 
 
 class JobMatcherEngine:
-    FALLBACK_MODELS = ["gemini-2.0-flash", "gemini-1.5-flash", "gemini-2.0-flash-lite"]
+    FALLBACK_MODELS = ["gemini-3.5-flash", "gemini-3.5-flash-lite", "gemini-3.8-flash"]
 
-    def __init__(self, api_key: Optional[str] = None, model: str = "gemini-2.0-flash"):
+    def __init__(self, api_key: Optional[str] = None, model: str = "gemini-3.5-flash"):
         self.api_key = api_key or os.environ.get("GEMINI_API_KEY") or os.environ.get("GOOGLE_API_KEY")
-        self.model = model or "gemini-2.0-flash"
+        self.model = model or "gemini-3.5-flash"
 
     def _get_client(self):
         from google import genai
@@ -689,18 +706,27 @@ class JobMatcherEngine:
             src = real_jobs[idx]
             ai_item = ai_by_idx.get(idx)
             if ai_item:
-                score = max(55, min(99, int(ai_item.get("match_score") or 85)))
+                score = max(25, min(98, int(ai_item.get("match_score") or 75)))
                 matched_req = ai_item.get("key_requirements_matched") or []
                 tip = str(ai_item.get("missing_skills_tip") or "").strip()
                 why_ar = str(ai_item.get("why_fit_ar") or "").strip() or f"وظيفة حقيقية منشورة على {src['source_platform']} تتطابق مع خبراتك."
                 why_en = str(ai_item.get("why_fit_en") or "").strip() or f"Live job opening on {src['source_platform']} matching your profile."
             else:
                 rel = src.get("_rel", 0)
-                score = max(65, min(95, 75 + min(rel, 18)))
-                matched_req = [kw for kw in keywords if kw in (src["title"] + " " + src.get("tags", "")).lower()][:4]
+                if rel <= 0:
+                    score = 30
+                else:
+                    score = max(55, min(92, 55 + min(rel, 37)))
+                matched_req = [kw for kw in keywords if kw in (src["title"] + " " + src.get("tags", "") + " " + src.get("description", "")).lower()][:4]
                 tip = ""
-                why_ar = f"وظيفة حقيقية منشورة حالياً على {src['source_platform']}."
-                why_en = f"Live job opening currently published on {src['source_platform']}."
+                why_ar = (
+                    f"وظيفة حقيقية منشورة على {src['source_platform']} تطابق مهارات: {', '.join(matched_req)}."
+                    if matched_req else f"وظيفة حقيقية منشورة على {src['source_platform']} (تطابق جزئي)."
+                )
+                why_en = (
+                    f"Live job on {src['source_platform']} matching: {', '.join(matched_req)}."
+                    if matched_req else f"Live job on {src['source_platform']} (partial match)."
+                )
 
             return {
                 "title": src["title"],
