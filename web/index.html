@@ -2252,20 +2252,20 @@
         <div>
           <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-violet-500/10 border border-violet-500/20 text-violet-400 text-[11px] font-bold mb-2">
             <i data-lucide="history" class="w-3.5 h-3.5"></i>
-            <span id="admin-sessions-badge">سجل جلساتك ومخرجاتك المحفوظة</span>
+            <span id="admin-sessions-badge" data-ar="مجلدات مخرجاتك وجلساتك المحفوظة" data-en="Your Saved Output Folders & Sessions">مجلدات مخرجاتك وجلساتك المحفوظة</span>
           </div>
-          <h2 id="admin-sessions-title" class="text-2xl font-black text-white">جلساتي ومخرجاتي</h2>
-          <p id="admin-sessions-sub" class="text-xs text-slate-400 mt-1">جميع السير الذاتية وتقارير ATS وخطابات التقديم وتحسينات LinkedIn وفرص العمل الخاصة بحسابك فقط — محفوظة تلقائياً في قاعدة البيانات</p>
+          <h2 id="admin-sessions-title" data-ar="جلساتي ومخرجاتي" data-en="My Sessions & Outputs" class="text-2xl font-black text-white">جلساتي ومخرجاتي</h2>
+          <p id="admin-sessions-sub" data-ar="جميع مخرجاتك مقسمة تلقائياً في مجلدات متخصصة (سيرة ذاتية عربي، إنجليزي، مخصصة، غلاف تقديم، ATS، لينكيدإن، وظائف) — محفوظة لحسابك فقط" data-en="All your outputs automatically organized into dedicated folders (Arabic CV, English CV, Tailored CV, Cover Letter, ATS, LinkedIn, Jobs) — saved privately to your account" class="text-xs text-slate-400 mt-1">جميع مخرجاتك مقسمة تلقائياً في مجلدات متخصصة (سيرة ذاتية عربي، إنجليزي، مخصصة، غلاف تقديم، ATS، لينكيدإن، وظائف) — محفوظة لحسابك فقط</p>
         </div>
         <div class="flex flex-wrap items-center gap-2.5">
           <div class="relative">
             <i data-lucide="search" class="w-3.5 h-3.5 absolute start-3 top-1/2 -translate-y-1/2 text-slate-500"></i>
-            <input type="text" id="admin-sessions-search" oninput="renderSessionsExplorer()" placeholder="ابحث في المجلدات والملفات..."
+            <input type="text" id="admin-sessions-search" oninput="renderSessionsExplorer()" placeholder="ابحث في المجلدات والملفات..." data-ph-ar="ابحث في المجلدات والملفات..." data-ph-en="Search folders and files..."
               class="bg-slate-900 border border-slate-700 rounded-xl ps-8 pe-3 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-violet-500 w-48 sm:w-56">
           </div>
           <button onclick="loadAdminSessions()" class="px-3.5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-slate-200 flex items-center gap-1.5 transition">
             <i data-lucide="refresh-cw" class="w-3.5 h-3.5 text-violet-400"></i>
-            تحديث
+            <span data-ar="تحديث" data-en="Refresh">تحديث</span>
           </button>
           <select id="admin-sessions-filter" onchange="openSessionFolder(this.value || null)" class="hidden">
             <option value="">كل الخدمات</option>
@@ -2279,7 +2279,7 @@
           </select>
           <button onclick="deleteAllAdminSessions()" id="btn-delete-all-admin-sessions" class="px-3.5 py-2.5 rounded-xl bg-red-600/20 hover:bg-red-600/35 border border-red-500/30 text-xs font-bold text-red-300 flex items-center gap-1.5 transition">
             <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
-            مسح الكل
+            <span data-ar="مسح الكل" data-en="Clear All">مسح الكل</span>
           </button>
         </div>
       </div>
@@ -2292,14 +2292,14 @@
         <div class="flex items-center gap-2 text-xs">
           <button type="button" onclick="openSessionFolder(null)" class="text-violet-300 hover:text-white font-bold flex items-center gap-1.5 transition">
             <i data-lucide="folders" class="w-4 h-4"></i>
-            <span>المجلدات الرئيسية</span>
+            <span data-ar="المجلدات الرئيسية" data-en="All Folders">المجلدات الرئيسية</span>
           </button>
           <span class="text-slate-600">›</span>
           <span id="admin-breadcrumb-current" class="text-white font-black flex items-center gap-1.5"></span>
         </div>
         <button type="button" onclick="openSessionFolder(null)" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[11px] font-bold text-slate-200 flex items-center gap-1.5 transition">
           <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
-          العودة للمجلدات
+          <span data-ar="العودة للمجلدات" data-en="Back to Folders">العودة للمجلدات</span>
         </button>
       </div>
 
@@ -3670,7 +3670,7 @@
         sbPermissions: 'Roles & Permissions (RBAC)',
         sbGrpBilling: 'Billing & Subscriptions',
         sbPricing: 'Plans & Micro-Pricing',
-        sbDbStatus: 'SQLite Database Online',
+        sbDbStatus: 'Database Connected',
         subCrmBadge: 'Live Subscribers Database — SQLite CRM',
         subCrmTitle: 'Subscribers & Clients Management (Overview & Dossiers)',
         subCrmSub: 'Monitor overall subscription KPIs, revenue, usage, and inspect detailed individual dossiers per subscriber.',
@@ -4362,6 +4362,10 @@
       if (typeof currentActivePage !== 'undefined') {
         if (currentActivePage === 'page-subscribers') loadSubscribersDashboard();
         if (currentActivePage === 'page-permissions') loadRolesPermissions();
+        if (currentActivePage === 'page-admin-sessions') loadAdminSessions();
+        if (currentActivePage === 'page-jobs') { updateJobsQuotaBadge(); loadJobsPageContext(); }
+        if (currentActivePage === 'page-ats-analyzer') loadAtsPageContext();
+        if (currentActivePage === 'page-linkedin') loadLinkedInPageContext();
       }
 
       lucide.createIcons();
@@ -8197,7 +8201,11 @@
 
     // ── ADMIN MY SESSIONS ──────────────────────────────────────────────
     const SERVICE_LABELS = { cv: 'سيرة ذاتية', tailored_cv: 'سيرة ذاتية مخصصة', ats: 'فحص ATS', cover_letter: 'خطاب تقديم', linkedin: 'تحسين LinkedIn', jobs: 'فرص عمل' };
+    const SERVICE_LABELS_EN = { cv: 'CV / Resume', tailored_cv: 'Tailored CV', ats: 'ATS Report', cover_letter: 'Cover Letter', linkedin: 'LinkedIn SEO', jobs: 'Job Matches' };
     const SERVICE_COLORS = { cv: 'emerald', tailored_cv: 'rose', ats: 'cyan', cover_letter: 'amber', linkedin: 'blue', jobs: 'orange' };
+    function getSvcLabel(svc) {
+      return currentUiLang === 'ar' ? (SERVICE_LABELS[svc] || svc) : (SERVICE_LABELS_EN[svc] || svc);
+    }
 
     function _downloadBlobFile(filename, content, mimeType) {
       const blob = new Blob([content], { type: mimeType });
@@ -8234,14 +8242,16 @@
     }
 
     const SESSION_FOLDERS = [
-      { key: 'cv_ar',        title: 'سيرة ذاتية عربي',        sub: 'نسخ Word & PDF العربية',          color: 'emerald', icon: 'file-text' },
-      { key: 'cv_en',        title: 'سيرة ذاتية إنجليزية',    sub: 'نسخ Word & PDF الإنجليزية',       color: 'sky',     icon: 'globe' },
-      { key: 'tailored_cv',  title: 'سيرة ذاتية مخصصة',       sub: 'مخصصة لسد فجوات ATS (6 ملفات)',   color: 'rose',    icon: 'zap' },
-      { key: 'cover_letter', title: 'غلاف تقديم',              sub: 'خطابات التقديم التنفيذية',        color: 'amber',   icon: 'mail-check' },
-      { key: 'ats',          title: 'تقرير ATS',               sub: 'نتائج التوافق وسحابة الكلمات',    color: 'cyan',    icon: 'target' },
-      { key: 'jobs',         title: 'وظائف',                   sub: 'فرص العمل المتوافقة الحقيقية',    color: 'orange',  icon: 'briefcase' },
-      { key: 'linkedin',     title: 'لينكيدإن',                sub: 'تقارير تحسين LinkedIn SEO',       color: 'indigo',  icon: 'linkedin' },
+      { key: 'cv_ar',        title: 'سيرة ذاتية عربي',        title_en: 'Arabic CV',          sub: 'نسخ Word & PDF العربية',          sub_en: 'Arabic Word & PDF Versions',        color: 'emerald', icon: 'file-text' },
+      { key: 'cv_en',        title: 'سيرة ذاتية إنجليزية',    title_en: 'English CV',         sub: 'نسخ Word & PDF الإنجليزية',       sub_en: 'English Word & PDF Versions',       color: 'sky',     icon: 'globe' },
+      { key: 'tailored_cv',  title: 'سيرة ذاتية مخصصة',       title_en: 'Tailored CV',        sub: 'مخصصة لسد فجوات ATS (6 ملفات)',   sub_en: 'ATS-Tailored CV (6 Files)',         color: 'rose',    icon: 'zap' },
+      { key: 'cover_letter', title: 'غلاف تقديم',              title_en: 'Cover Letter',       sub: 'خطابات التقديم التنفيذية',        sub_en: 'Executive Cover Letters',           color: 'amber',   icon: 'mail-check' },
+      { key: 'ats',          title: 'تقرير ATS',               title_en: 'ATS Report',         sub: 'نتائج التوافق وسحابة الكلمات',    sub_en: 'ATS Match & Keyword Audits',        color: 'cyan',    icon: 'target' },
+      { key: 'jobs',         title: 'وظائف',                   title_en: 'Job Opportunities',  sub: 'فرص العمل المتوافقة الحقيقية',    sub_en: 'Live AI-Matched Job Openings',      color: 'orange',  icon: 'briefcase' },
+      { key: 'linkedin',     title: 'لينكيدإن',                title_en: 'LinkedIn',           sub: 'تقارير تحسين LinkedIn SEO',       sub_en: 'LinkedIn SEO & Profile Audits',     color: 'indigo',  icon: 'linkedin' },
     ];
+    function _folderTitle(f) { return currentUiLang === 'ar' ? f.title : (f.title_en || f.title); }
+    function _folderSub(f)   { return currentUiLang === 'ar' ? f.sub   : (f.sub_en || f.sub); }
 
     let _activeSessionFolder = null;
 
@@ -8266,23 +8276,28 @@
       const statsEl = document.getElementById('admin-sessions-stats');
       if (!listEl && !gridEl) return;
 
+      const isAr = currentUiLang === 'ar';
       const isAdmin = currentUserSession?.user?.role_id === 'admin';
       const badgeEl = document.getElementById('admin-sessions-badge');
       const titleEl = document.getElementById('admin-sessions-title');
       const subEl   = document.getElementById('admin-sessions-sub');
-      if (badgeEl) badgeEl.textContent = isAdmin ? 'سجل جلسات مدير المنصة — مخرجات الأدوات الذكية' : 'مجلدات مخرجاتك وجلساتك المحفوظة';
-      if (titleEl) titleEl.textContent = isAdmin ? 'جلساتي (مخرجات مدير المشروع)' : 'جلساتي ومخرجاتي';
-      if (subEl) subEl.textContent = isAdmin
-        ? 'جميع السير الذاتية وتقارير ATS وخطابات التقديم وتحسينات LinkedIn وفرص العمل مقسمة في مجلدات منظمة'
-        : 'جميع مخرجاتك مقسمة تلقائياً في مجلدات متخصصة (عربي، إنجليزي، مخصصة، غلاف تقديم، ATS، وظائف، لينكيدإن) — محفوظة لحسابك فقط';
+      if (badgeEl) badgeEl.textContent = isAr
+        ? (isAdmin ? 'سجل جلسات مدير المنصة — مخرجات الأدوات الذكية' : 'مجلدات مخرجاتك وجلساتك المحفوظة')
+        : (isAdmin ? 'Platform Admin Sessions — AI Tool Outputs' : 'Your Saved Outputs & Folders');
+      if (titleEl) titleEl.textContent = isAr
+        ? (isAdmin ? 'جلساتي (مخرجات مدير المشروع)' : 'جلساتي ومخرجاتي')
+        : (isAdmin ? 'My Sessions (Admin Outputs)' : 'My Sessions & Outputs');
+      if (subEl) subEl.textContent = isAr
+        ? (isAdmin ? 'جميع السير الذاتية وتقارير ATS وخطابات التقديم وتحسينات LinkedIn وفرص العمل مقسمة في مجلدات منظمة' : 'جميع مخرجاتك مقسمة تلقائياً في مجلدات متخصصة (عربي، إنجليزي، مخصصة، غلاف تقديم، ATS، وظائف، لينكيدإن) — محفوظة لحسابك فقط')
+        : 'All your generated CVs, Tailored CVs, Cover Letters, ATS Reports, Job Matches & LinkedIn Audits organized in dedicated folders — private to your account.';
 
       if (gridEl && !_activeSessionFolder) {
-        gridEl.innerHTML = `<div class="col-span-full p-8 text-center text-slate-400 text-xs animate-pulse">⏳ جاري تحميل المجلدات والمخرجات...</div>`;
+        gridEl.innerHTML = `<div class="col-span-full p-8 text-center text-slate-400 text-xs animate-pulse">${isAr ? '⏳ جاري تحميل المجلدات والمخرجات...' : '⏳ Loading folders & outputs...'}</div>`;
       }
 
       try {
         const res = await fetch('/api/user/outputs', { headers: getAuthHeaders() });
-        if (!res.ok) throw new Error('فشل تحميل الجلسات — ' + res.status);
+        if (!res.ok) throw new Error((isAr ? 'فشل تحميل الجلسات — ' : 'Failed to load sessions — ') + res.status);
         const data = await safeJson(res);
         const allOutputs = data.outputs || [];
         window._adminSessionsCache = allOutputs;
@@ -8292,10 +8307,10 @@
           allOutputs.forEach(o => { counts[o.service_type] = (counts[o.service_type] || 0) + 1; });
           const activeFoldersCount = SESSION_FOLDERS.filter(f => allOutputs.some(o => _itemMatchesFolder(o, f.key))).length;
           const statCards = [
-            { label: 'إجمالي المخرجات', value: allOutputs.length, color: 'violet', icon: 'layers' },
-            { label: 'المجلدات النشطة', value: `${activeFoldersCount} / ${SESSION_FOLDERS.length}`, color: 'emerald', icon: 'folder-kanban' },
-            { label: 'السير الذاتية', value: (counts.cv || 0) + (counts.tailored_cv || 0), color: 'sky', icon: 'file-text' },
-            { label: 'تقارير + وظائف + لينكيدإن', value: (counts.ats || 0) + (counts.jobs || 0) + (counts.linkedin || 0) + (counts.cover_letter || 0), color: 'amber', icon: 'sparkles' },
+            { label: isAr ? 'إجمالي المخرجات' : 'Total Outputs', value: allOutputs.length, color: 'violet', icon: 'layers' },
+            { label: isAr ? 'المجلدات النشطة' : 'Active Folders', value: `${activeFoldersCount} / ${SESSION_FOLDERS.length}`, color: 'emerald', icon: 'folder-kanban' },
+            { label: isAr ? 'السير الذاتية' : 'CVs & Tailored', value: (counts.cv || 0) + (counts.tailored_cv || 0), color: 'sky', icon: 'file-text' },
+            { label: isAr ? 'تقارير + وظائف + لينكيدإن' : 'Reports + Jobs + LinkedIn', value: (counts.ats || 0) + (counts.jobs || 0) + (counts.linkedin || 0) + (counts.cover_letter || 0), color: 'amber', icon: 'sparkles' },
           ];
           statsEl.innerHTML = statCards.map(s => `
             <div class="glass-card rounded-xl p-4 border border-${s.color}-500/20 flex items-center gap-3">
@@ -8316,6 +8331,7 @@
     }
 
     function renderSessionsExplorer() {
+      const isAr = currentUiLang === 'ar';
       const allOutputs = window._adminSessionsCache || [];
       const gridEl = document.getElementById('admin-folders-grid');
       const listCard = document.getElementById('admin-sessions-list-card');
@@ -8326,7 +8342,6 @@
 
       if (!gridEl || !listEl || !listCard) return;
 
-      // Mode 1: Search across all files OR inside an open folder
       if (searchQ || _activeSessionFolder) {
         const folderMeta = SESSION_FOLDERS.find(f => f.key === _activeSessionFolder);
         gridEl.classList.add('hidden');
@@ -8335,8 +8350,8 @@
         if (bcBar && bcCur) {
           bcBar.classList.remove('hidden');
           bcCur.textContent = searchQ
-            ? `نتائج البحث: "${searchQ}"`
-            : `${folderMeta ? folderMeta.title : _activeSessionFolder}`;
+            ? `${isAr ? 'نتائج البحث:' : 'Search:'} "${searchQ}"`
+            : `${folderMeta ? _folderTitle(folderMeta) : _activeSessionFolder}`;
         }
 
         let items = _activeSessionFolder
@@ -8347,15 +8362,15 @@
           items = items.filter(o =>
             (o.title || '').toLowerCase().includes(searchQ) ||
             (o.summary || '').toLowerCase().includes(searchQ) ||
-            (SERVICE_LABELS[o.service_type] || '').toLowerCase().includes(searchQ)
+            (getSvcLabel(o.service_type) || '').toLowerCase().includes(searchQ)
           );
         }
 
         if (!items.length) {
           listEl.innerHTML = `<div class="p-10 text-center text-slate-500 text-sm">
             <i data-lucide="folder-open" class="w-10 h-10 mx-auto mb-3 text-slate-600"></i>
-            <p>${searchQ ? 'لا توجد نتائج مطابقة لبحثك' : 'هذا المجلد فارغ حالياً'}</p>
-            <button type="button" onclick="openSessionFolder(null)" class="mt-3 px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-200 transition">← العودة للمجلدات</button>
+            <p>${searchQ ? (isAr ? 'لا توجد نتائج مطابقة لبحثك' : 'No matching items found') : (isAr ? 'هذا المجلد فارغ حالياً' : 'This folder is currently empty')}</p>
+            <button type="button" onclick="openSessionFolder(null)" class="mt-3 px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-200 transition">${isAr ? '← العودة للمجلدات' : '← Back to Folders'}</button>
           </div>`;
           lucide.createIcons();
           return;
@@ -8363,7 +8378,7 @@
 
         const folderHint = (_activeSessionFolder === 'cv_ar' || _activeSessionFolder === 'cv_en') ? _activeSessionFolder : '';
         listEl.innerHTML = items.map(o => {
-          const svc   = folderMeta ? folderMeta.title : (SERVICE_LABELS[o.service_type] || o.service_type);
+          const svc   = folderMeta ? _folderTitle(folderMeta) : getSvcLabel(o.service_type);
           const color = folderMeta ? folderMeta.color : (SERVICE_COLORS[o.service_type] || 'slate');
           const date  = (o.created_at || '').replace('T', ' ').slice(0, 16);
           return `<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-5 py-4 hover:bg-slate-800/40 transition cursor-pointer" onclick="showAdminSessionDetail(${o.id}, '${folderHint}')">
@@ -8377,15 +8392,15 @@
             <div class="flex items-center gap-2 shrink-0 self-end sm:self-auto">
               <button onclick="event.stopPropagation(); showAdminSessionDetail(${o.id}, '${folderHint}')" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[10px] font-bold text-slate-200 flex items-center gap-1 transition">
                 <i data-lucide="eye" class="w-3 h-3 text-violet-400"></i>
-                معاينة
+                ${isAr ? 'معاينة' : 'Preview'}
               </button>
               <button onclick="event.stopPropagation(); downloadAdminSession(${o.id}, '${folderHint}')" class="px-3 py-1.5 rounded-lg bg-emerald-600/20 hover:bg-emerald-600/35 border border-emerald-500/30 text-[10px] font-bold text-emerald-300 flex items-center gap-1 transition">
                 <i data-lucide="download" class="w-3 h-3"></i>
-                تحميل
+                ${isAr ? 'تحميل' : 'Download'}
               </button>
-              <button onclick="event.stopPropagation(); deleteAdminSession(${o.id})" class="px-3 py-1.5 rounded-lg bg-red-600/15 hover:bg-red-600/30 border border-red-500/30 text-[10px] font-bold text-red-300 flex items-center gap-1 transition" title="حذف هذا المخرج">
+              <button onclick="event.stopPropagation(); deleteAdminSession(${o.id})" class="px-3 py-1.5 rounded-lg bg-red-600/15 hover:bg-red-600/30 border border-red-500/30 text-[10px] font-bold text-red-300 flex items-center gap-1 transition" title="${isAr ? 'حذف هذا المخرج' : 'Delete output'}">
                 <i data-lucide="trash-2" class="w-3 h-3"></i>
-                حذف
+                ${isAr ? 'حذف' : 'Delete'}
               </button>
             </div>
           </div>`;
@@ -8394,7 +8409,6 @@
         return;
       }
 
-      // Mode 2: Root Folders Grid View
       gridEl.classList.remove('hidden');
       listCard.classList.add('hidden');
       if (bcBar) bcBar.classList.add('hidden');
@@ -8407,25 +8421,28 @@
         const iconHtml = f.icon === 'linkedin'
           ? liSvg
           : `<i data-lucide="${f.icon}" class="w-5 h-5"></i>`;
+        const countBadge = cnt > 0
+          ? (isAr ? `${cnt} ملف` : `${cnt} ${cnt === 1 ? 'file' : 'files'}`)
+          : (isAr ? 'فارغ' : 'Empty');
         return `
           <button type="button" onclick="openSessionFolder('${f.key}')"
-            class="group text-right glass-card rounded-2xl p-5 border border-slate-800 hover:border-${f.color}-500/50 hover:-translate-y-0.5 transition-all duration-200 flex flex-col justify-between gap-4 relative overflow-hidden">
+            class="group ${isAr ? 'text-right' : 'text-left'} glass-card rounded-2xl p-5 border border-slate-800 hover:border-${f.color}-500/50 hover:-translate-y-0.5 transition-all duration-200 flex flex-col justify-between gap-4 relative overflow-hidden">
             <div class="absolute top-0 inset-x-0 h-1 bg-gradient-to-r from-${f.color}-500/60 to-transparent opacity-60 group-hover:opacity-100 transition"></div>
             <div class="flex items-start justify-between gap-3 w-full">
               <div class="w-11 h-11 rounded-2xl bg-${f.color}-500/15 border border-${f.color}-500/30 flex items-center justify-center text-${f.color}-400 group-hover:scale-105 transition">
                 ${iconHtml}
               </div>
               <span class="px-2.5 py-1 rounded-full text-[11px] font-black ${cnt > 0 ? `bg-${f.color}-500/20 text-${f.color}-300 border border-${f.color}-500/30` : 'bg-slate-800/80 text-slate-500 border border-slate-700/60'}">
-                ${cnt > 0 ? `${cnt} ملف` : 'فارغ'}
+                ${countBadge}
               </span>
             </div>
             <div class="space-y-1 w-full">
               <div class="text-sm font-black text-white group-hover:text-${f.color}-300 transition flex items-center justify-between">
-                <span>${escapeHtml(f.title)}</span>
+                <span>${escapeHtml(_folderTitle(f))}</span>
                 <i data-lucide="folder-open" class="w-4 h-4 opacity-0 group-hover:opacity-100 transition text-${f.color}-400"></i>
               </div>
-              <p class="text-[11px] text-slate-400">${escapeHtml(f.sub)}</p>
-              ${latestDate ? `<div class="text-[10px] text-slate-500 pt-1">آخر تحديث: ${escapeHtml(latestDate)}</div>` : ''}
+              <p class="text-[11px] text-slate-400">${escapeHtml(_folderSub(f))}</p>
+              ${latestDate ? `<div class="text-[10px] text-slate-500 pt-1">${isAr ? 'آخر تحديث:' : 'Updated:'} ${escapeHtml(latestDate)}</div>` : ''}
             </div>
           </button>`;
       }).join('');
@@ -8600,25 +8617,26 @@
       const footerEl = document.getElementById('admin-session-modal-footer');
       if (!modal || !titleEl || !bodyEl) return;
 
-      titleEl.textContent = 'جارٍ تحميل الجلسة...';
+      const isAr = (typeof currentUiLang === 'undefined' || currentUiLang === 'ar');
+      titleEl.textContent = isAr ? 'جارٍ تحميل الجلسة...' : 'Loading session...';
       metaEl.textContent  = '';
-      bodyEl.innerHTML = `<div class="text-center py-8 text-slate-400 animate-pulse">⏳ جاري استرجاع بيانات الجلسة...</div>`;
+      bodyEl.innerHTML = `<div class="text-center py-8 text-slate-400 animate-pulse">${isAr ? '⏳ جاري استرجاع بيانات الجلسة...' : '⏳ Retrieving session data...'}</div>`;
       if (footerEl) footerEl.innerHTML = '';
       modal.classList.remove('hidden');
 
       try {
         const res  = await fetch(`/api/user/outputs/${outputId}`, { headers: getAuthHeaders() });
         const data = await safeJson(res);
-        if (!data.success || !data.output) throw new Error(data.detail || 'جلسة غير موجودة');
+        if (!data.success || !data.output) throw new Error(data.detail || (isAr ? 'جلسة غير موجودة' : 'Session not found'));
         const o = data.output;
         const p = _parseSessionPayload(o);
         const svc = o.service_type;
 
-        titleEl.textContent = o.title || 'جلسة #' + o.id;
-        metaEl.textContent  = [SERVICE_LABELS[svc] || svc, o.summary, (o.created_at || '').slice(0, 16)].filter(Boolean).join(' · ');
+        titleEl.textContent = o.title || (isAr ? 'جلسة #' : 'Session #') + o.id;
+        metaEl.textContent  = [getSvcLabel(svc), o.summary, (o.created_at || '').slice(0, 16)].filter(Boolean).join(' · ');
 
         const html = _renderSessionContentHtml(o, p);
-        bodyEl.innerHTML = html || `<div class="text-slate-500 text-sm text-center py-6">لا توجد بيانات للعرض</div>`;
+        bodyEl.innerHTML = html || `<div class="text-slate-500 text-sm text-center py-6">${isAr ? 'لا توجد بيانات للعرض' : 'No data to display'}</div>`;
 
         window._currentAdminSessionOutput = o;
 
@@ -8628,22 +8646,22 @@
             const prefLang = folderHint === 'cv_ar' ? 'ar' : (folderHint === 'cv_en' ? 'en' : null);
             const firstCv = (prefLang && p.results[prefLang]) || p.results.en || p.results.ar || Object.values(p.results)[0] || {};
             if (firstCv.pdf_url) {
-              btns.push(`<a href="${escapeHtml(firstCv.pdf_url)}" target="_blank" download class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold flex items-center gap-1.5 transition">📄 تحميل PDF</a>`);
+              btns.push(`<a href="${escapeHtml(firstCv.pdf_url)}" target="_blank" download class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold flex items-center gap-1.5 transition">📄 ${isAr ? 'تحميل PDF' : 'Download PDF'}</a>`);
             }
             if (firstCv.docx_url) {
-              btns.push(`<a href="${escapeHtml(firstCv.docx_url)}" target="_blank" download class="px-3.5 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold flex items-center gap-1.5 transition">📝 تحميل Word</a>`);
+              btns.push(`<a href="${escapeHtml(firstCv.docx_url)}" target="_blank" download class="px-3.5 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold flex items-center gap-1.5 transition">📝 ${isAr ? 'تحميل Word' : 'Download Word'}</a>`);
             }
-            btns.push(`<button onclick="restoreSessionToStudio(${o.id})" class="px-3.5 py-2 rounded-xl bg-gradient-to-r from-violet-600 to-indigo-600 hover:from-violet-500 hover:to-indigo-500 text-white text-xs font-bold flex items-center gap-1.5 shadow transition">▶ استكمال في الاستوديو ↗</button>`);
+            btns.push(`<button onclick="restoreSessionToStudio(${o.id})" class="px-3.5 py-2 rounded-xl bg-gradient-to-r from-violet-600 to-indigo-600 hover:from-violet-500 hover:to-indigo-500 text-white text-xs font-bold flex items-center gap-1.5 shadow transition">▶ ${isAr ? 'استكمال في الاستوديو ↗' : 'Resume in Studio ↗'}</button>`);
           } else if (svc === 'cover_letter' && p.pdf_url) {
-            btns.push(`<a href="${escapeHtml(p.pdf_url)}" target="_blank" download class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold flex items-center gap-1.5 transition">📄 تحميل PDF</a>`);
+            btns.push(`<a href="${escapeHtml(p.pdf_url)}" target="_blank" download class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold flex items-center gap-1.5 transition">📄 ${isAr ? 'تحميل PDF' : 'Download PDF'}</a>`);
           }
           if (svc === 'jobs') {
-            btns.push(`<button onclick="downloadCurrentAdminSession('csv')" class="px-3.5 py-2 rounded-xl bg-orange-600 hover:bg-orange-500 text-white text-xs font-bold flex items-center gap-1.5 transition">📊 تحميل Excel (CSV)</button>`);
+            btns.push(`<button onclick="downloadCurrentAdminSession('csv')" class="px-3.5 py-2 rounded-xl bg-orange-600 hover:bg-orange-500 text-white text-xs font-bold flex items-center gap-1.5 transition">📊 ${isAr ? 'تحميل Excel (CSV)' : 'Download Excel (CSV)'}</button>`);
           }
-          btns.push(`<button onclick="downloadCurrentAdminSession('html')" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-bold flex items-center gap-1.5 transition">⬇ تحميل التقرير (HTML)</button>`);
-          btns.push(`<button onclick="downloadCurrentAdminSession('print')" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-bold flex items-center gap-1.5 transition">🖨️ طباعة / PDF</button>`);
+          btns.push(`<button onclick="downloadCurrentAdminSession('html')" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-bold flex items-center gap-1.5 transition">⬇ ${isAr ? 'تحميل التقرير (HTML)' : 'Download Report (HTML)'}</button>`);
+          btns.push(`<button onclick="downloadCurrentAdminSession('print')" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-bold flex items-center gap-1.5 transition">🖨️ ${isAr ? 'طباعة / PDF' : 'Print / PDF'}</button>`);
           btns.push(`<button onclick="downloadCurrentAdminSession('json')" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 text-xs font-bold flex items-center gap-1.5 transition">📦 JSON</button>`);
-          btns.push(`<button onclick="deleteAdminSession(${o.id}, true)" class="px-3.5 py-2 rounded-xl bg-red-600/20 hover:bg-red-600/35 border border-red-500/30 text-red-300 text-xs font-bold flex items-center gap-1.5 transition ms-auto">🗑️ حذف</button>`);
+          btns.push(`<button onclick="deleteAdminSession(${o.id}, true)" class="px-3.5 py-2 rounded-xl bg-red-600/20 hover:bg-red-600/35 border border-red-500/30 text-red-300 text-xs font-bold flex items-center gap-1.5 transition ms-auto">🗑️ ${isAr ? 'حذف' : 'Delete'}</button>`);
           footerEl.innerHTML = `<div class="flex flex-wrap items-center gap-2 w-full">${btns.join('')}</div>`;
         }
 
