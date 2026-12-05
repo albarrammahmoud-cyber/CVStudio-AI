@@ -2258,18 +2258,24 @@
           <p id="admin-sessions-sub" class="text-xs text-slate-400 mt-1">جميع السير الذاتية وتقارير ATS وخطابات التقديم وتحسينات LinkedIn وفرص العمل الخاصة بحسابك فقط — محفوظة تلقائياً في قاعدة البيانات</p>
         </div>
         <div class="flex flex-wrap items-center gap-2.5">
+          <div class="relative">
+            <i data-lucide="search" class="w-3.5 h-3.5 absolute start-3 top-1/2 -translate-y-1/2 text-slate-500"></i>
+            <input type="text" id="admin-sessions-search" oninput="renderSessionsExplorer()" placeholder="ابحث في المجلدات والملفات..."
+              class="bg-slate-900 border border-slate-700 rounded-xl ps-8 pe-3 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-violet-500 w-48 sm:w-56">
+          </div>
           <button onclick="loadAdminSessions()" class="px-3.5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-slate-200 flex items-center gap-1.5 transition">
             <i data-lucide="refresh-cw" class="w-3.5 h-3.5 text-violet-400"></i>
-            تحديث الجلسات
+            تحديث
           </button>
-          <select id="admin-sessions-filter" onchange="loadAdminSessions()" class="bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-xs text-white focus:outline-none focus:border-violet-500">
+          <select id="admin-sessions-filter" onchange="openSessionFolder(this.value || null)" class="hidden">
             <option value="">كل الخدمات</option>
-            <option value="cv">سيرة ذاتية (CV)</option>
+            <option value="cv_ar">سيرة ذاتية عربية</option>
+            <option value="cv_en">سيرة ذاتية إنجليزية</option>
             <option value="tailored_cv">سيرة ذاتية مخصصة</option>
-            <option value="ats">فحص ATS</option>
-            <option value="cover_letter">خطاب تقديم</option>
-            <option value="linkedin">تحسين LinkedIn</option>
-            <option value="jobs">فرص العمل (Jobs)</option>
+            <option value="cover_letter">غلاف تقديم</option>
+            <option value="ats">تقارير ATS</option>
+            <option value="jobs">وظائف</option>
+            <option value="linkedin">لينكدإن</option>
           </select>
           <button onclick="deleteAllAdminSessions()" id="btn-delete-all-admin-sessions" class="px-3.5 py-2.5 rounded-xl bg-red-600/20 hover:bg-red-600/35 border border-red-500/30 text-xs font-bold text-red-300 flex items-center gap-1.5 transition">
             <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
@@ -2281,12 +2287,31 @@
       <!-- Stats Row -->
       <div id="admin-sessions-stats" class="grid grid-cols-2 md:grid-cols-4 gap-3"></div>
 
-      <!-- Sessions List -->
-      <div class="glass-card rounded-2xl border border-slate-700/60 overflow-hidden">
+      <!-- Breadcrumb Navigation Bar (shown when inside a folder) -->
+      <div id="admin-folders-breadcrumb" class="hidden flex flex-wrap items-center justify-between gap-3 px-4 py-3 rounded-2xl bg-slate-900/90 border border-slate-800">
+        <div class="flex items-center gap-2 text-xs">
+          <button type="button" onclick="openSessionFolder(null)" class="text-violet-300 hover:text-white font-bold flex items-center gap-1.5 transition">
+            <i data-lucide="folders" class="w-4 h-4"></i>
+            <span>المجلدات الرئيسية</span>
+          </button>
+          <span class="text-slate-600">›</span>
+          <span id="admin-breadcrumb-current" class="text-white font-black flex items-center gap-1.5"></span>
+        </div>
+        <button type="button" onclick="openSessionFolder(null)" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[11px] font-bold text-slate-200 flex items-center gap-1.5 transition">
+          <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+          العودة للمجلدات
+        </button>
+      </div>
+
+      <!-- 7 Categorized Enterprise Folders Grid -->
+      <div id="admin-folders-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4"></div>
+
+      <!-- Folder Contents / Search Results List -->
+      <div id="admin-sessions-list-card" class="hidden glass-card rounded-2xl border border-slate-700/60 overflow-hidden">
         <div id="admin-sessions-list" class="divide-y divide-slate-800">
           <div class="p-8 text-center text-slate-500 text-sm">
-            <i data-lucide="history" class="w-8 h-8 mx-auto mb-3 text-violet-400/40"></i>
-            <p>اضغط على <strong>تحديث الجلسات</strong> لعرض مخرجاتك</p>
+            <i data-lucide="folder-open" class="w-8 h-8 mx-auto mb-3 text-violet-400/40"></i>
+            <p>اختر مجلداً لعرض محتوياته</p>
           </div>
         </div>
       </div>
@@ -8208,40 +8233,69 @@
       try { return JSON.parse((o && o.payload) || '{}'); } catch (_) { return {}; }
     }
 
+    const SESSION_FOLDERS = [
+      { key: 'cv_ar',        title: 'سيرة ذاتية عربي',        sub: 'نسخ Word & PDF العربية',          color: 'emerald', icon: 'file-text' },
+      { key: 'cv_en',        title: 'سيرة ذاتية إنجليزية',    sub: 'نسخ Word & PDF الإنجليزية',       color: 'sky',     icon: 'globe' },
+      { key: 'tailored_cv',  title: 'سيرة ذاتية مخصصة',       sub: 'مخصصة لسد فجوات ATS (6 ملفات)',   color: 'rose',    icon: 'zap' },
+      { key: 'cover_letter', title: 'غلاف تقديم',              sub: 'خطابات التقديم التنفيذية',        color: 'amber',   icon: 'mail-check' },
+      { key: 'ats',          title: 'تقرير ATS',               sub: 'نتائج التوافق وسحابة الكلمات',    color: 'cyan',    icon: 'target' },
+      { key: 'jobs',         title: 'وظائف',                   sub: 'فرص العمل المتوافقة الحقيقية',    color: 'orange',  icon: 'briefcase' },
+      { key: 'linkedin',     title: 'لينكيدإن',                sub: 'تقارير تحسين LinkedIn SEO',       color: 'indigo',  icon: 'linkedin' },
+    ];
+
+    let _activeSessionFolder = null;
+
+    function _itemMatchesFolder(o, folderKey) {
+      const p = _parseSessionPayload(o);
+      const svc = o.service_type;
+      if (folderKey === 'cv_ar') return svc === 'cv' && Boolean(p.results && p.results.ar);
+      if (folderKey === 'cv_en') return svc === 'cv' && Boolean(p.results && p.results.en);
+      return svc === folderKey;
+    }
+
+    function openSessionFolder(folderKey) {
+      _activeSessionFolder = folderKey || null;
+      const sel = document.getElementById('admin-sessions-filter');
+      if (sel) sel.value = _activeSessionFolder || '';
+      renderSessionsExplorer();
+    }
+
     async function loadAdminSessions() {
-      const listEl    = document.getElementById('admin-sessions-list');
-      const statsEl   = document.getElementById('admin-sessions-stats');
-      const filterVal = (document.getElementById('admin-sessions-filter')?.value || '').trim();
-      if (!listEl) return;
+      const gridEl = document.getElementById('admin-folders-grid');
+      const listEl = document.getElementById('admin-sessions-list');
+      const statsEl = document.getElementById('admin-sessions-stats');
+      if (!listEl && !gridEl) return;
 
       const isAdmin = currentUserSession?.user?.role_id === 'admin';
       const badgeEl = document.getElementById('admin-sessions-badge');
       const titleEl = document.getElementById('admin-sessions-title');
       const subEl   = document.getElementById('admin-sessions-sub');
-      if (badgeEl) badgeEl.textContent = isAdmin ? 'سجل جلسات مدير المنصة — مخرجات الأدوات الذكية' : 'سجل جلساتك ومخرجاتك المحفوظة';
+      if (badgeEl) badgeEl.textContent = isAdmin ? 'سجل جلسات مدير المنصة — مخرجات الأدوات الذكية' : 'مجلدات مخرجاتك وجلساتك المحفوظة';
       if (titleEl) titleEl.textContent = isAdmin ? 'جلساتي (مخرجات مدير المشروع)' : 'جلساتي ومخرجاتي';
       if (subEl) subEl.textContent = isAdmin
-        ? 'جميع السير الذاتية وتقارير ATS وخطابات التقديم وتحسينات LinkedIn وفرص العمل الخاصة بالمدير — محفوظة تلقائياً في قاعدة البيانات'
-        : 'جميع السير الذاتية وتقارير ATS وخطابات التقديم وتحسينات LinkedIn وفرص العمل الخاصة بحسابك فقط — يمكنك معاينتها وتحميلها واستكمالها في أي وقت';
+        ? 'جميع السير الذاتية وتقارير ATS وخطابات التقديم وتحسينات LinkedIn وفرص العمل مقسمة في مجلدات منظمة'
+        : 'جميع مخرجاتك مقسمة تلقائياً في مجلدات متخصصة (عربي، إنجليزي، مخصصة، غلاف تقديم، ATS، وظائف، لينكيدإن) — محفوظة لحسابك فقط';
 
-      listEl.innerHTML = `<div class="p-6 text-center text-slate-400 text-xs animate-pulse">⏳ جاري تحميل الجلسات...</div>`;
+      if (gridEl && !_activeSessionFolder) {
+        gridEl.innerHTML = `<div class="col-span-full p-8 text-center text-slate-400 text-xs animate-pulse">⏳ جاري تحميل المجلدات والمخرجات...</div>`;
+      }
 
       try {
         const res = await fetch('/api/user/outputs', { headers: getAuthHeaders() });
         if (!res.ok) throw new Error('فشل تحميل الجلسات — ' + res.status);
         const data = await safeJson(res);
-        let outputs = data.outputs || [];
-
-        if (filterVal) outputs = outputs.filter(o => o.service_type === filterVal);
+        const allOutputs = data.outputs || [];
+        window._adminSessionsCache = allOutputs;
 
         if (statsEl) {
           const counts = {};
-          (data.outputs || []).forEach(o => { counts[o.service_type] = (counts[o.service_type] || 0) + 1; });
+          allOutputs.forEach(o => { counts[o.service_type] = (counts[o.service_type] || 0) + 1; });
+          const activeFoldersCount = SESSION_FOLDERS.filter(f => allOutputs.some(o => _itemMatchesFolder(o, f.key))).length;
           const statCards = [
-            { label: 'إجمالي الجلسات', value: (data.outputs || []).length, color: 'violet', icon: 'history' },
-            { label: 'سير ذاتية (عادية + مخصصة)', value: (counts.cv || 0) + (counts.tailored_cv || 0), color: 'emerald', icon: 'file-text' },
-            { label: 'فحص ATS', value: counts.ats || 0, color: 'cyan', icon: 'bar-chart-2' },
-            { label: 'LinkedIn + خطابات + وظائف', value: (counts.cover_letter || 0) + (counts.linkedin || 0) + (counts.jobs || 0), color: 'amber', icon: 'send' },
+            { label: 'إجمالي المخرجات', value: allOutputs.length, color: 'violet', icon: 'layers' },
+            { label: 'المجلدات النشطة', value: `${activeFoldersCount} / ${SESSION_FOLDERS.length}`, color: 'emerald', icon: 'folder-kanban' },
+            { label: 'السير الذاتية', value: (counts.cv || 0) + (counts.tailored_cv || 0), color: 'sky', icon: 'file-text' },
+            { label: 'تقارير + وظائف + لينكيدإن', value: (counts.ats || 0) + (counts.jobs || 0) + (counts.linkedin || 0) + (counts.cover_letter || 0), color: 'amber', icon: 'sparkles' },
           ];
           statsEl.innerHTML = statCards.map(s => `
             <div class="glass-card rounded-xl p-4 border border-${s.color}-500/20 flex items-center gap-3">
@@ -8253,37 +8307,79 @@
                 <div class="text-[10px] text-slate-400">${s.label}</div>
               </div>
             </div>`).join('');
-          lucide.createIcons();
         }
 
-        if (!outputs.length) {
+        renderSessionsExplorer();
+      } catch (err) {
+        if (gridEl) gridEl.innerHTML = `<div class="col-span-full p-6 text-center text-red-400 text-xs">⚠️ ${escapeHtml(err.message || String(err))}</div>`;
+      }
+    }
+
+    function renderSessionsExplorer() {
+      const allOutputs = window._adminSessionsCache || [];
+      const gridEl = document.getElementById('admin-folders-grid');
+      const listCard = document.getElementById('admin-sessions-list-card');
+      const listEl = document.getElementById('admin-sessions-list');
+      const bcBar = document.getElementById('admin-folders-breadcrumb');
+      const bcCur = document.getElementById('admin-breadcrumb-current');
+      const searchQ = (document.getElementById('admin-sessions-search')?.value || '').trim().toLowerCase();
+
+      if (!gridEl || !listEl || !listCard) return;
+
+      // Mode 1: Search across all files OR inside an open folder
+      if (searchQ || _activeSessionFolder) {
+        const folderMeta = SESSION_FOLDERS.find(f => f.key === _activeSessionFolder);
+        gridEl.classList.add('hidden');
+        listCard.classList.remove('hidden');
+
+        if (bcBar && bcCur) {
+          bcBar.classList.remove('hidden');
+          bcCur.textContent = searchQ
+            ? `نتائج البحث: "${searchQ}"`
+            : `${folderMeta ? folderMeta.title : _activeSessionFolder}`;
+        }
+
+        let items = _activeSessionFolder
+          ? allOutputs.filter(o => _itemMatchesFolder(o, _activeSessionFolder))
+          : [...allOutputs];
+
+        if (searchQ) {
+          items = items.filter(o =>
+            (o.title || '').toLowerCase().includes(searchQ) ||
+            (o.summary || '').toLowerCase().includes(searchQ) ||
+            (SERVICE_LABELS[o.service_type] || '').toLowerCase().includes(searchQ)
+          );
+        }
+
+        if (!items.length) {
           listEl.innerHTML = `<div class="p-10 text-center text-slate-500 text-sm">
-            <i data-lucide="inbox" class="w-10 h-10 mx-auto mb-3 text-slate-600"></i>
-            <p>لا توجد جلسات محفوظة${filterVal ? ' لهذه الخدمة' : ''} حتى الآن</p>
-            <p class="text-xs mt-1 text-slate-600">استخدم أي خدمة (CV / ATS / Cover Letter / LinkedIn / Jobs) وستظهر هنا تلقائياً</p>
+            <i data-lucide="folder-open" class="w-10 h-10 mx-auto mb-3 text-slate-600"></i>
+            <p>${searchQ ? 'لا توجد نتائج مطابقة لبحثك' : 'هذا المجلد فارغ حالياً'}</p>
+            <button type="button" onclick="openSessionFolder(null)" class="mt-3 px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-200 transition">← العودة للمجلدات</button>
           </div>`;
           lucide.createIcons();
           return;
         }
 
-        listEl.innerHTML = outputs.map(o => {
-          const svc   = SERVICE_LABELS[o.service_type] || o.service_type;
-          const color = SERVICE_COLORS[o.service_type] || 'slate';
+        const folderHint = (_activeSessionFolder === 'cv_ar' || _activeSessionFolder === 'cv_en') ? _activeSessionFolder : '';
+        listEl.innerHTML = items.map(o => {
+          const svc   = folderMeta ? folderMeta.title : (SERVICE_LABELS[o.service_type] || o.service_type);
+          const color = folderMeta ? folderMeta.color : (SERVICE_COLORS[o.service_type] || 'slate');
           const date  = (o.created_at || '').replace('T', ' ').slice(0, 16);
-          return `<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-5 py-4 hover:bg-slate-800/40 transition cursor-pointer" onclick="showAdminSessionDetail(${o.id})">
+          return `<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-5 py-4 hover:bg-slate-800/40 transition cursor-pointer" onclick="showAdminSessionDetail(${o.id}, '${folderHint}')">
             <div class="flex items-center gap-3 min-w-0">
-              <span class="shrink-0 px-2 py-0.5 rounded-full text-[10px] font-bold bg-${color}-500/15 text-${color}-300 border border-${color}-500/20">${escapeHtml(svc)}</span>
+              <span class="shrink-0 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-${color}-500/15 text-${color}-300 border border-${color}-500/20">${escapeHtml(svc)}</span>
               <div class="min-w-0">
                 <div class="text-xs font-semibold text-white truncate">${escapeHtml(o.title || '—')}</div>
                 <div class="text-[10px] text-slate-500 truncate">${escapeHtml(o.summary || '')} ${date ? '· ' + date : ''}</div>
               </div>
             </div>
             <div class="flex items-center gap-2 shrink-0 self-end sm:self-auto">
-              <button onclick="event.stopPropagation(); showAdminSessionDetail(${o.id})" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[10px] font-bold text-slate-200 flex items-center gap-1 transition">
+              <button onclick="event.stopPropagation(); showAdminSessionDetail(${o.id}, '${folderHint}')" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[10px] font-bold text-slate-200 flex items-center gap-1 transition">
                 <i data-lucide="eye" class="w-3 h-3 text-violet-400"></i>
                 معاينة
               </button>
-              <button onclick="event.stopPropagation(); downloadAdminSession(${o.id})" class="px-3 py-1.5 rounded-lg bg-emerald-600/20 hover:bg-emerald-600/35 border border-emerald-500/30 text-[10px] font-bold text-emerald-300 flex items-center gap-1 transition">
+              <button onclick="event.stopPropagation(); downloadAdminSession(${o.id}, '${folderHint}')" class="px-3 py-1.5 rounded-lg bg-emerald-600/20 hover:bg-emerald-600/35 border border-emerald-500/30 text-[10px] font-bold text-emerald-300 flex items-center gap-1 transition">
                 <i data-lucide="download" class="w-3 h-3"></i>
                 تحميل
               </button>
@@ -8295,11 +8391,45 @@
           </div>`;
         }).join('');
         lucide.createIcons();
-
-        window._adminSessionsCache = outputs;
-      } catch (err) {
-        listEl.innerHTML = `<div class="p-6 text-center text-red-400 text-xs">⚠️ ${escapeHtml(err.message || String(err))}</div>`;
+        return;
       }
+
+      // Mode 2: Root Folders Grid View
+      gridEl.classList.remove('hidden');
+      listCard.classList.add('hidden');
+      if (bcBar) bcBar.classList.add('hidden');
+
+      const liSvg = `<svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19 3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14m-.5 15.5v-5.3a3.26 3.26 0 0 0-3.26-3.26c-.85 0-1.84.52-2.28 1.3v-1.11h-2.79v8.37h2.79v-4.93c0-.77.62-1.4 1.39-1.4a1.4 1.4 0 0 1 1.4 1.4v4.93h2.75M6.88 8.56a1.68 1.68 0 0 0 1.68-1.68c0-.93-.75-1.69-1.68-1.69a1.69 1.69 0 0 0-1.69 1.69c0 .93.76 1.68 1.69 1.68m1.39 9.94v-8.37H5.5v8.37h2.77z"/></svg>`;
+      gridEl.innerHTML = SESSION_FOLDERS.map(f => {
+        const folderItems = allOutputs.filter(o => _itemMatchesFolder(o, f.key));
+        const cnt = folderItems.length;
+        const latestDate = cnt ? (folderItems[0].created_at || '').slice(0, 10) : '';
+        const iconHtml = f.icon === 'linkedin'
+          ? liSvg
+          : `<i data-lucide="${f.icon}" class="w-5 h-5"></i>`;
+        return `
+          <button type="button" onclick="openSessionFolder('${f.key}')"
+            class="group text-right glass-card rounded-2xl p-5 border border-slate-800 hover:border-${f.color}-500/50 hover:-translate-y-0.5 transition-all duration-200 flex flex-col justify-between gap-4 relative overflow-hidden">
+            <div class="absolute top-0 inset-x-0 h-1 bg-gradient-to-r from-${f.color}-500/60 to-transparent opacity-60 group-hover:opacity-100 transition"></div>
+            <div class="flex items-start justify-between gap-3 w-full">
+              <div class="w-11 h-11 rounded-2xl bg-${f.color}-500/15 border border-${f.color}-500/30 flex items-center justify-center text-${f.color}-400 group-hover:scale-105 transition">
+                ${iconHtml}
+              </div>
+              <span class="px-2.5 py-1 rounded-full text-[11px] font-black ${cnt > 0 ? `bg-${f.color}-500/20 text-${f.color}-300 border border-${f.color}-500/30` : 'bg-slate-800/80 text-slate-500 border border-slate-700/60'}">
+                ${cnt > 0 ? `${cnt} ملف` : 'فارغ'}
+              </span>
+            </div>
+            <div class="space-y-1 w-full">
+              <div class="text-sm font-black text-white group-hover:text-${f.color}-300 transition flex items-center justify-between">
+                <span>${escapeHtml(f.title)}</span>
+                <i data-lucide="folder-open" class="w-4 h-4 opacity-0 group-hover:opacity-100 transition text-${f.color}-400"></i>
+              </div>
+              <p class="text-[11px] text-slate-400">${escapeHtml(f.sub)}</p>
+              ${latestDate ? `<div class="text-[10px] text-slate-500 pt-1">آخر تحديث: ${escapeHtml(latestDate)}</div>` : ''}
+            </div>
+          </button>`;
+      }).join('');
+      lucide.createIcons();
     }
 
     function _renderSessionContentHtml(o, p) {
@@ -8462,7 +8592,7 @@
 </html>`;
     }
 
-    async function showAdminSessionDetail(outputId) {
+    async function showAdminSessionDetail(outputId, folderHint = '') {
       const modal   = document.getElementById('admin-session-detail-modal');
       const titleEl = document.getElementById('admin-session-modal-title');
       const metaEl  = document.getElementById('admin-session-modal-meta');
@@ -8495,7 +8625,8 @@
         if (footerEl) {
           const btns = [];
           if ((svc === 'cv' || svc === 'tailored_cv') && p.results) {
-            const firstCv = p.results.en || p.results.ar || Object.values(p.results)[0] || {};
+            const prefLang = folderHint === 'cv_ar' ? 'ar' : (folderHint === 'cv_en' ? 'en' : null);
+            const firstCv = (prefLang && p.results[prefLang]) || p.results.en || p.results.ar || Object.values(p.results)[0] || {};
             if (firstCv.pdf_url) {
               btns.push(`<a href="${escapeHtml(firstCv.pdf_url)}" target="_blank" download class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold flex items-center gap-1.5 transition">📄 تحميل PDF</a>`);
             }
@@ -8559,7 +8690,7 @@
       showToast('✅ تم تحميل التقرير الكامل', 'success');
     }
 
-    async function downloadAdminSession(outputId) {
+    async function downloadAdminSession(outputId, folderHint = '') {
       try {
         showToast('⏳ جاري تجهيز التحميل...', 'info');
         const res = await fetch(`/api/user/outputs/${outputId}`, { headers: getAuthHeaders() });
@@ -8571,7 +8702,8 @@
         const slug = _safeFileSlug(o.title || `session_${o.id}`);
 
         if ((svc === 'cv' || svc === 'tailored_cv') && p.results) {
-          const firstCv = p.results.en || p.results.ar || Object.values(p.results)[0] || {};
+          const prefLang = folderHint === 'cv_ar' ? 'ar' : (folderHint === 'cv_en' ? 'en' : null);
+          const firstCv = (prefLang && p.results[prefLang]) || p.results.en || p.results.ar || Object.values(p.results)[0] || {};
           if (firstCv.pdf_url) {
             _triggerUrlDownload(firstCv.pdf_url, `${slug}.pdf`);
             showToast('✅ تم بدء تحميل ملف PDF للسيرة الذاتية', 'success');
@@ -8651,17 +8783,19 @@
     }
 
     async function deleteAllAdminSessions() {
-      const filterVal = (document.getElementById('admin-sessions-filter')?.value || '').trim();
-      const filterLabel = filterVal ? (SERVICE_LABELS[filterVal] || filterVal) : 'كل المخرجات';
-      const msg = filterVal
-        ? `هل أنت متأكد من مسح جميع مخرجات (${filterLabel}) نهائياً؟`
-        : 'هل أنت متأكد من مسح كل مخرجات مدير المشروع نهائياً بضغطة واحدة؟';
+      const folderKey = _activeSessionFolder || '';
+      const folderMeta = SESSION_FOLDERS.find(f => f.key === folderKey);
+      const apiSvc = (folderKey === 'cv_ar' || folderKey === 'cv_en') ? 'cv' : folderKey;
+      const filterLabel = folderMeta ? folderMeta.title : 'كل المخرجات';
+      const msg = folderKey
+        ? `هل أنت متأكد من مسح جميع محتويات مجلد (${filterLabel}) نهائياً؟`
+        : 'هل أنت متأكد من مسح كل المجلدات والمخرجات نهائياً بضغطة واحدة؟';
       if (!confirm(msg)) return;
 
       const btn = document.getElementById('btn-delete-all-admin-sessions');
       if (btn) btn.disabled = true;
       try {
-        const qs = filterVal ? `?service_type=${encodeURIComponent(filterVal)}` : '';
+        const qs = apiSvc ? `?service_type=${encodeURIComponent(apiSvc)}` : '';
         const res = await fetch(`/api/user/outputs${qs}`, {
           method: 'DELETE',
           headers: getAuthHeaders(),
