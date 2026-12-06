@@ -2197,7 +2197,7 @@ async def api_interview_prep(
     )
 
     try:
-        blueprint = engine.generate_blueprint(
+        bilingual = engine.generate_bilingual_blueprints(
             cv_text=resolved_cv,
             jd_text=resolved_jd,
             target_role=target_role,
@@ -2205,10 +2205,33 @@ async def api_interview_prep(
             interview_stage=interview_stage,
             language=language,
         )
+        blueprint = bilingual["primary"]
+        ar_bp = bilingual["ar"]
+        en_bp = bilingual["en"]
     except ValueError as ve:
         raise HTTPException(status_code=400, detail=str(ve))
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"تعذر توليد خطة التجهيز للانترفيو: {e}")
+
+    # Build BOTH Arabic & English executive A4 PDFs
+    pdf_ar_url = ""
+    pdf_en_url = ""
+    try:
+        from cv_agent.interview_report_builder import InterviewReportBuilder
+        rep_builder = InterviewReportBuilder()
+        iv_out_dir = os.path.join(OUTPUT_DIR, "interview_reports")
+        cand_name = _user.get("full_name") or _user.get("username") or "Executive Candidate"
+        ar_res = rep_builder.generate_report(ar_bp, language="ar", candidate_name=cand_name, output_dir=iv_out_dir)
+        en_res = rep_builder.generate_report(en_bp, language="en", candidate_name=cand_name, output_dir=iv_out_dir)
+        pdf_ar_url = ar_res.get("pdf_url") or ""
+        pdf_en_url = en_res.get("pdf_url") or ""
+    except Exception as pdf_err:
+        print(f"⚠️ InterviewPrep PDF generation warning: {pdf_err}")
+
+    blueprint["pdf_ar_url"] = pdf_ar_url
+    blueprint["pdf_en_url"] = pdf_en_url
+    blueprint["ar_report"] = ar_bp
+    blueprint["en_report"] = en_bp
 
     role_label = blueprint.get("target_role") or target_role or "المقابلة الشخصية"
     comp_label = blueprint.get("company_name") or company_name or ""
@@ -2224,12 +2247,15 @@ async def api_interview_prep(
             summary_str,
             blueprint,
         )
+        _persist_output_files_to_db(_user["id"], out_id, blueprint)
     except Exception as save_err:
         print(f"⚠️ InterviewPrep save_user_output warning: {save_err}")
 
     return {
         "status": "success",
         "output_id": out_id,
+        "pdf_ar_url": pdf_ar_url,
+        "pdf_en_url": pdf_en_url,
         "report": blueprint,
     }
 

@@ -2269,14 +2269,18 @@
               <button type="button" onclick="switchInterviewTab('pitch_gaps')" id="iv-tab-btn-pitch_gaps" class="iv-tab-btn px-3.5 py-2 rounded-xl text-xs font-bold text-slate-300 hover:bg-slate-800 transition" data-ar="النبذة وسد الفجوات" data-en="Pitch & Gap Defense">النبذة وسد الفجوات</button>
               <button type="button" onclick="switchInterviewTab('ask_negotiate')" id="iv-tab-btn-ask_negotiate" class="iv-tab-btn px-3.5 py-2 rounded-xl text-xs font-bold text-slate-300 hover:bg-slate-800 transition" data-ar="أسئلتك والتفاوض" data-en="Ask & Negotiate">أسئلتك والتفاوض</button>
               <button type="button" onclick="switchInterviewTab('simulator')" id="iv-tab-btn-simulator" class="iv-tab-btn px-3.5 py-2 rounded-xl text-xs font-bold text-slate-300 hover:bg-slate-800 transition" data-ar="محاكي التقييم الفوري" data-en="Live Answer Simulator">محاكي التقييم الفوري</button>
-              <div class="ms-auto flex items-center gap-2">
-                <button type="button" onclick="exportInterviewPlaybook('print')" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[11px] font-bold text-slate-200 flex items-center gap-1.5 transition">
-                  <i data-lucide="printer" class="w-3.5 h-3.5 text-emerald-400"></i>
-                  <span data-ar="طباعة / PDF" data-en="Print / PDF">طباعة / PDF</span>
+              <div class="ms-auto flex flex-wrap items-center gap-2">
+                <button type="button" onclick="downloadInterviewPdf('ar')" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-[11px] font-bold text-white flex items-center gap-1.5 transition">
+                  <i data-lucide="file-text" class="w-3.5 h-3.5"></i>
+                  <span data-ar="تحميل PDF (عربي)" data-en="Arabic PDF">تحميل PDF (عربي)</span>
                 </button>
-                <button type="button" onclick="exportInterviewPlaybook('html')" class="px-3 py-1.5 rounded-xl bg-fuchsia-600/20 hover:bg-fuchsia-600/35 border border-fuchsia-500/30 text-[11px] font-bold text-fuchsia-200 flex items-center gap-1.5 transition">
-                  <i data-lucide="download" class="w-3.5 h-3.5"></i>
-                  <span data-ar="تحميل الخطة (HTML)" data-en="Download Playbook">تحميل الخطة (HTML)</span>
+                <button type="button" onclick="downloadInterviewPdf('en')" class="px-3 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-[11px] font-bold text-white flex items-center gap-1.5 transition">
+                  <i data-lucide="file-text" class="w-3.5 h-3.5"></i>
+                  <span data-ar="تحميل PDF (إنجليزي)" data-en="English PDF">تحميل PDF (إنجليزي)</span>
+                </button>
+                <button type="button" onclick="exportInterviewPlaybook('print')" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[11px] font-bold text-slate-200 flex items-center gap-1.5 transition">
+                  <i data-lucide="printer" class="w-3.5 h-3.5 text-fuchsia-400"></i>
+                  <span data-ar="طباعة" data-en="Print">طباعة</span>
                 </button>
               </div>
             </div>
@@ -8620,6 +8624,14 @@
           const svc   = folderMeta ? _folderTitle(folderMeta) : getSvcLabel(o.service_type);
           const color = folderMeta ? folderMeta.color : (SERVICE_COLORS[o.service_type] || 'slate');
           const date  = (o.created_at || '').replace('T', ' ').slice(0, 16);
+          const pRow  = _parseSessionPayload(o);
+          const ivBtns = (o.service_type === 'interview_prep' && (pRow.pdf_ar_url || pRow.pdf_en_url))
+            ? `${pRow.pdf_ar_url ? `<a href="${escapeHtml(pRow.pdf_ar_url)}" target="_blank" download onclick="event.stopPropagation();" class="px-2.5 py-1.5 rounded-lg bg-emerald-600/20 hover:bg-emerald-600/35 border border-emerald-500/30 text-[10px] font-bold text-emerald-300 flex items-center gap-1 transition">📄 ${isAr ? 'PDF عربي' : 'AR PDF'}</a>` : ''}
+               ${pRow.pdf_en_url ? `<a href="${escapeHtml(pRow.pdf_en_url)}" target="_blank" download onclick="event.stopPropagation();" class="px-2.5 py-1.5 rounded-lg bg-sky-600/20 hover:bg-sky-600/35 border border-sky-500/30 text-[10px] font-bold text-sky-300 flex items-center gap-1 transition">📄 ${isAr ? 'PDF إنجليزي' : 'EN PDF'}</a>` : ''}`
+            : `<button onclick="event.stopPropagation(); downloadAdminSession(${o.id}, '${folderHint}')" class="px-3 py-1.5 rounded-lg bg-emerald-600/20 hover:bg-emerald-600/35 border border-emerald-500/30 text-[10px] font-bold text-emerald-300 flex items-center gap-1 transition">
+                <i data-lucide="download" class="w-3 h-3"></i>
+                ${isAr ? 'تحميل' : 'Download'}
+              </button>`;
           return `<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-5 py-4 hover:bg-slate-800/40 transition cursor-pointer" onclick="showAdminSessionDetail(${o.id}, '${folderHint}')">
             <div class="flex items-center gap-3 min-w-0">
               <span class="shrink-0 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-${color}-500/15 text-${color}-300 border border-${color}-500/20">${escapeHtml(svc)}</span>
@@ -8633,10 +8645,7 @@
                 <i data-lucide="eye" class="w-3 h-3 text-violet-400"></i>
                 ${isAr ? 'معاينة' : 'Preview'}
               </button>
-              <button onclick="event.stopPropagation(); downloadAdminSession(${o.id}, '${folderHint}')" class="px-3 py-1.5 rounded-lg bg-emerald-600/20 hover:bg-emerald-600/35 border border-emerald-500/30 text-[10px] font-bold text-emerald-300 flex items-center gap-1 transition">
-                <i data-lucide="download" class="w-3 h-3"></i>
-                ${isAr ? 'تحميل' : 'Download'}
-              </button>
+              ${ivBtns}
               <button onclick="event.stopPropagation(); deleteAdminSession(${o.id})" class="px-3 py-1.5 rounded-lg bg-red-600/15 hover:bg-red-600/30 border border-red-500/30 text-[10px] font-bold text-red-300 flex items-center gap-1 transition" title="${isAr ? 'حذف هذا المخرج' : 'Delete output'}">
                 <i data-lucide="trash-2" class="w-3 h-3"></i>
                 ${isAr ? 'حذف' : 'Delete'}
@@ -8909,11 +8918,20 @@
             btns.push(`<button onclick="restoreSessionToStudio(${o.id})" class="px-3.5 py-2 rounded-xl bg-gradient-to-r from-violet-600 to-indigo-600 hover:from-violet-500 hover:to-indigo-500 text-white text-xs font-bold flex items-center gap-1.5 shadow transition">▶ ${isAr ? 'استكمال في الاستوديو ↗' : 'Resume in Studio ↗'}</button>`);
           } else if (svc === 'cover_letter' && p.pdf_url) {
             btns.push(`<a href="${escapeHtml(p.pdf_url)}" target="_blank" download class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold flex items-center gap-1.5 transition">📄 ${isAr ? 'تحميل PDF' : 'Download PDF'}</a>`);
+          } else if (svc === 'interview_prep') {
+            if (p.pdf_ar_url) {
+              btns.push(`<a href="${escapeHtml(p.pdf_ar_url)}" target="_blank" download class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold flex items-center gap-1.5 transition">📄 ${isAr ? 'تحميل PDF (عربي)' : 'Download Arabic PDF'}</a>`);
+            }
+            if (p.pdf_en_url) {
+              btns.push(`<a href="${escapeHtml(p.pdf_en_url)}" target="_blank" download class="px-3.5 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold flex items-center gap-1.5 transition">📄 ${isAr ? 'تحميل PDF (إنجليزي)' : 'Download English PDF'}</a>`);
+            }
           }
           if (svc === 'jobs') {
             btns.push(`<button onclick="downloadCurrentAdminSession('csv')" class="px-3.5 py-2 rounded-xl bg-orange-600 hover:bg-orange-500 text-white text-xs font-bold flex items-center gap-1.5 transition">📊 ${isAr ? 'تحميل Excel (CSV)' : 'Download Excel (CSV)'}</button>`);
           }
-          btns.push(`<button onclick="downloadCurrentAdminSession('html')" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-bold flex items-center gap-1.5 transition">⬇ ${isAr ? 'تحميل التقرير (HTML)' : 'Download Report (HTML)'}</button>`);
+          if (svc !== 'interview_prep' || (!p.pdf_ar_url && !p.pdf_en_url)) {
+            btns.push(`<button onclick="downloadCurrentAdminSession('html')" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-bold flex items-center gap-1.5 transition">⬇ ${isAr ? 'تحميل التقرير (HTML)' : 'Download Report (HTML)'}</button>`);
+          }
           btns.push(`<button onclick="downloadCurrentAdminSession('print')" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-bold flex items-center gap-1.5 transition">🖨️ ${isAr ? 'طباعة / PDF' : 'Print / PDF'}</button>`);
           btns.push(`<button onclick="downloadCurrentAdminSession('json')" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 text-xs font-bold flex items-center gap-1.5 transition">📦 JSON</button>`);
           btns.push(`<button onclick="deleteAdminSession(${o.id}, true)" class="px-3.5 py-2 rounded-xl bg-red-600/20 hover:bg-red-600/35 border border-red-500/30 text-red-300 text-xs font-bold flex items-center gap-1.5 transition ms-auto">🗑️ ${isAr ? 'حذف' : 'Delete'}</button>`);
@@ -8998,6 +9016,14 @@
           if (txt) {
             _downloadBlobFile(`${slug}.txt`, txt, 'text/plain;charset=utf-8');
             showToast('✅ تم تحميل خطاب التقديم (TXT)', 'success');
+            return;
+          }
+        }
+        if (svc === 'interview_prep') {
+          const targetPdf = (currentUiLang === 'ar' ? (p.pdf_ar_url || p.pdf_en_url) : (p.pdf_en_url || p.pdf_ar_url));
+          if (targetPdf) {
+            _triggerUrlDownload(targetPdf, `${slug}.pdf`);
+            showToast(currentUiLang === 'ar' ? '✅ تم بدء تحميل ملف PDF للتجهيز للانترفيو' : '✅ Downloading Interview Prep PDF', 'success');
             return;
           }
         }
@@ -9214,6 +9240,14 @@
           const txt = p.plain_text || p.cover_letter || '';
           if (txt) { _downloadBlobFile(`${slug}.txt`, txt, 'text/plain;charset=utf-8'); showToast('✅ تم تحميل الخطاب (TXT)', 'success'); return; }
         }
+        if (svc === 'interview_prep') {
+          const targetPdf = (currentUiLang === 'ar' ? (p.pdf_ar_url || p.pdf_en_url) : (p.pdf_en_url || p.pdf_ar_url));
+          if (targetPdf) {
+            _triggerUrlDownload(targetPdf, `${slug}.pdf`);
+            showToast(currentUiLang === 'ar' ? '✅ تم بدء تحميل ملف PDF للتجهيز للانترفيو' : '✅ Downloading Interview Prep PDF', 'success');
+            return;
+          }
+        }
         if (svc === 'jobs') {
           window._currentAdminSessionOutput = o;
           downloadCurrentAdminSession('csv');
@@ -9337,6 +9371,10 @@
         }
 
         window._lastInterviewReport = data.report;
+        window._lastInterviewPdfs = {
+          ar: data.pdf_ar_url || data.report.pdf_ar_url || '',
+          en: data.pdf_en_url || data.report.pdf_en_url || '',
+        };
         window._activeInterviewCategory = 'ALL';
         renderInterviewResults(data.report);
         loadEl?.classList.add('hidden');
@@ -9631,6 +9669,19 @@
         fbEl.innerHTML = `<div class="text-xs text-rose-400">⚠️ ${escapeHtml(err.message || String(err))}</div>`;
       } finally {
         if (btn) btn.disabled = false;
+      }
+    }
+
+    function downloadInterviewPdf(lang = 'ar') {
+      const isAr = currentUiLang === 'ar';
+      const pdfs = window._lastInterviewPdfs || {};
+      const r = window._lastInterviewReport || {};
+      const url = lang === 'ar' ? (pdfs.ar || r.pdf_ar_url) : (pdfs.en || r.pdf_en_url);
+      if (url) {
+        _triggerUrlDownload(url, `${_safeFileSlug('Interview_Playbook_' + lang.toUpperCase() + '_' + (r.target_role || 'Role'))}.pdf`);
+        showToast(isAr ? '✅ جاري تحميل ملف PDF...' : '✅ Downloading PDF...', 'success');
+      } else {
+        showToast(isAr ? '⚠️ ملف PDF غير متاح، استخدم زر الطباعة' : '⚠️ PDF unavailable, please use Print', 'error');
       }
     }
 

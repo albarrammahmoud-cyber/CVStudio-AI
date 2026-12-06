@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="UTF-8">
+  <title>Executive Interview Playbook - {{ r.target_role }}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+  <style>
+    @page { size: A4; margin: 12mm 14mm; }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, Arial, sans-serif;
+      color: #0f172a;
+      background: #ffffff;
+      line-height: 1.48;
+      font-size: 9pt;
+      direction: ltr;
+      text-align: left;
+    }
+    .header-box {
+      border-bottom: 2.5px solid #581c87;
+      padding-bottom: 10px;
+      margin-bottom: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+    }
+    .brand-title { font-size: 16pt; font-weight: 900; color: #3b0764; }
+    .brand-sub { font-size: 8.2pt; font-weight: 700; color: #9333ea; margin-top: 2px; }
+    .meta-box { text-align: right; font-size: 7.8pt; color: #64748b; }
+    .meta-box strong { color: #0f172a; }
+
+    .banner {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 10px 14px;
+      margin-bottom: 14px;
+      display: grid;
+      grid-template-columns: 1.2fr 1.4fr 1.2fr;
+      gap: 10px;
+    }
+    .b-lbl { font-size: 7.3pt; font-weight: 700; color: #64748b; text-transform: uppercase; }
+    .b-val { font-size: 9.5pt; font-weight: 800; color: #0f172a; }
+
+    .hero {
+      background: linear-gradient(135deg, #1e1b4b 0%, #3b0764 100%);
+      color: #ffffff;
+      border-radius: 10px;
+      padding: 14px 16px;
+      margin-bottom: 14px;
+      display: grid;
+      grid-template-columns: 130px 1fr;
+      gap: 16px;
+      align-items: center;
+    }
+    .score-box { text-align: center; border-right: 1px solid rgba(255,255,255,0.2); padding-right: 14px; }
+    .score-num { font-size: 32pt; font-weight: 900; line-height: 1; color: #f0abfc; }
+    .score-grade {
+      display: inline-block; margin-top: 5px; padding: 2px 10px;
+      border-radius: 12px; background: rgba(240,171,252,0.2);
+      color: #f5d0fe; font-weight: 900; font-size: 9pt;
+    }
+    .verdict-title { font-size: 10pt; font-weight: 800; color: #f5d0fe; margin-bottom: 4px; }
+    .verdict-txt { font-size: 8.5pt; color: #e2e8f0; line-height: 1.5; }
+
+    .axes-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    .axis-card {
+      background: #faf5ff;
+      border: 1px solid #e9d5ff;
+      border-radius: 8px;
+      padding: 8px 10px;
+    }
+    .axis-top { display: flex; justify-content: space-between; font-size: 7.3pt; font-weight: 800; color: #4c1d95; margin-bottom: 4px; }
+    .bar-bg { height: 5px; background: #e9d5ff; border-radius: 99px; overflow: hidden; }
+    .bar-fill { height: 100%; background: linear-gradient(90deg, #9333ea, #06b6d4); border-radius: 99px; }
+
+    .sec-title {
+      font-size: 11pt;
+      font-weight: 900;
+      color: #3b0764;
+      border-bottom: 1.5px solid #e9d5ff;
+      padding-bottom: 4px;
+      margin: 14px 0 8px;
+    }
+    .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
+    .card {
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 10px 12px;
+      background: #ffffff;
+      margin-bottom: 8px;
+      page-break-inside: avoid;
+    }
+    .card-purple { background: #faf5ff; border-color: #d8b4fe; }
+    .card-green { background: #f0fdf4; border-color: #bbf7d0; }
+    .card-red { background: #fff1f2; border-color: #fecdd3; }
+    .card-amber { background: #fffbeb; border-color: #fde68a; }
+    .card-cyan { background: #ecfeff; border-color: #a5f3fc; }
+
+    ul { padding-left: 16px; margin-top: 4px; }
+    li { margin-bottom: 3px; font-size: 8.4pt; }
+
+    .badge {
+      display: inline-block;
+      padding: 1px 7px;
+      border-radius: 5px;
+      font-size: 7pt;
+      font-weight: 800;
+      background: #f3e8ff;
+      color: #6b21a8;
+      margin-right: 5px;
+    }
+    .badge-dark { background: #e2e8f0; color: #1e293b; }
+    .q-title { font-size: 9.6pt; font-weight: 800; color: #0f172a; margin: 4px 0 6px; }
+    .q-intent { font-size: 8pt; color: #92400e; background: #fffbeb; border: 1px solid #fde68a; border-radius: 6px; padding: 5px 8px; margin-bottom: 6px; }
+    .q-answer { font-size: 8.5pt; color: #0f172a; background: #f8fafc; border-left: 3px solid #10b981; padding: 7px 10px; border-radius: 4px; margin-bottom: 6px; }
+    .star-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 5px; }
+    .star-box { font-size: 7.8pt; background: #f1f5f9; border-radius: 5px; padding: 5px 7px; }
+    .avoid-txt { font-size: 7.8pt; color: #be123c; }
+
+    .footer {
+      margin-top: 16px;
+      padding-top: 8px;
+      border-top: 1px solid #cbd5e1;
+      display: flex;
+      justify-content: space-between;
+      font-size: 7.5pt;
+      color: #64748b;
+    }
+  </style>
+</head>
+<body>
+  <div class="header-box">
+    <div>
+      <div class="brand-title">HirePath AI™ — Executive Interview Playbook</div>
+      <div class="brand-sub">Job-Specific Interview Preparation | 25-Year Global Talent Acquisition Intelligence</div>
+    </div>
+    <div class="meta-box">
+      <div>Ref: <strong>{{ ref_id }}</strong></div>
+      <div>Date: <strong>{{ report_date }}</strong></div>
+    </div>
+  </div>
+
+  <div class="banner">
+    <div><div class="b-lbl">Candidate</div><div class="b-val">{{ candidate_name }}</div></div>
+    <div><div class="b-lbl">Target Role &amp; Company</div><div class="b-val">{{ r.target_role }} — {{ r.company_name }}</div></div>
+    <div><div class="b-lbl">Interview Stage</div><div class="b-val">{{ stage_label }}</div></div>
+  </div>
+
+  <div class="hero">
+    <div class="score-box">
+      <div class="score-num">{{ r.readiness_score }}%</div>
+      <div class="score-grade">Grade: {{ r.grade }}</div>
+    </div>
+    <div>
+      <div class="verdict-title">Executive Interview Readiness Assessment</div>
+      <div class="verdict-txt">{{ r.fit_verdict_en or r.fit_verdict_ar }}</div>
+    </div>
+  </div>
+
+  <div class="axes-grid">
+    {% set axes = [
+      ('role_alignment', 'Role Alignment'),
+      ('star_story_readiness', 'STAR Readiness'),
+      ('technical_depth', 'Technical Depth'),
+      ('executive_presence', 'Exec Presence'),
+      ('gap_defense', 'Gap Defense')
+    ] %}
+    {% for key, label in axes %}
+      {% set val = r.section_scores[key] | default(r.readiness_score) %}
+      <div class="axis-card">
+        <div class="axis-top"><span>{{ label }}</span><span>{{ val }}%</span></div>
+        <div class="bar-bg"><div class="bar-fill" style="width: {{ val }}%;"></div></div>
+      </div>
+    {% endfor %}
+  </div>
+
+  <div class="sec-title">1. Hiring Manager Mindset &amp; Hidden Evaluation Criteria</div>
+  {% if r.interviewer_mindset.winning_positioning %}
+  <div class="card card-purple">
+    <strong style="color:#6b21a8;">Winning Positioning Angle:</strong> {{ r.interviewer_mindset.winning_positioning }}
+  </div>
+  {% endif %}
+  <div class="two-col">
+    <div class="card card-green">
+      <strong style="color:#15803d;">✅ What They Really Want:</strong>
+      <ul>{% for item in r.interviewer_mindset.what_they_really_want %}<li>{{ item }}</li>{% endfor %}</ul>
+    </div>
+    <div class="card card-red">
+      <strong style="color:#be123c;">🚩 Red Flags to Avoid:</strong>
+      <ul>{% for item in r.interviewer_mindset.red_flags_to_avoid %}<li>{{ item }}</li>{% endfor %}</ul>
+    </div>
+  </div>
+
+  <div class="sec-title">2. Tailored Elevator Pitch ("Tell Me About Yourself")</div>
+  <div class="two-col">
+    <div class="card card-cyan">
+      <strong style="color:#0e7490;">🎤 30-Second Pitch:</strong>
+      <p style="margin-top:4px;font-size:8.3pt;">{{ r.elevator_pitch.pitch_30s }}</p>
+    </div>
+    <div class="card card-purple">
+      <strong style="color:#6b21a8;">🎯 90-Second Executive Narrative:</strong>
+      <p style="margin-top:4px;font-size:8.3pt;">{{ r.elevator_pitch.pitch_90s }}</p>
+    </div>
+  </div>
+  {% if r.elevator_pitch.key_proof_points %}
+  <div class="card">
+    <strong>Top 3 CV Proof Points:</strong>
+    <ul>{% for pt in r.elevator_pitch.key_proof_points %}<li>{{ pt }}</li>{% endfor %}</ul>
+  </div>
+  {% endif %}
+
+  {% if r.gap_defense_strategies %}
+  <div class="sec-title">3. Diplomatic Gap Defense (Bridge &amp; Pivot Scripts)</div>
+  {% for g in r.gap_defense_strategies %}
+  <div class="card card-amber">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:5px;">
+      <strong>{{ g.gap }}</strong>
+      <span class="badge">{{ g.risk_level | default('Medium') }}</span>
+    </div>
+    <div style="font-size:8.2pt;color:#be123c;margin-bottom:4px;"><strong>❌ Don't Say:</strong> {{ g.dont_say }}</div>
+    <div style="font-size:8.3pt;color:#14532d;margin-bottom:4px;"><strong>✅ Say Instead:</strong> {{ g.say_instead }}</div>
+    {% if g.bridge_proof %}<div style="font-size:8pt;color:#0e7490;"><strong>Bridge Proof:</strong> {{ g.bridge_proof }}</div>{% endif %}
+  </div>
+  {% endfor %}
+  {% endif %}
+
+  <div class="sec-title">4. Tailored Interview Questions &amp; Model STAR Answers ({{ r.questions | length }} Questions)</div>
+  {% for q in r.questions %}
+  <div class="card">
+    <div>
+      <span class="badge">{{ q.category }}</span>
+      <span class="badge badge-dark">{{ q.difficulty }}</span>
+    </div>
+    <div class="q-title">{{ loop.index }}. {{ q.question }}</div>
+    {% if q.why_they_ask %}<div class="q-intent"><strong>Recruiter Intent:</strong> {{ q.why_they_ask }}</div>{% endif %}
+    <div class="q-answer"><strong>Tailored Executive Answer:</strong><br>{{ q.model_answer }}</div>
+    {% set st = q.star_breakdown or {} %}
+    {% if st.situation or st.task or st.action or st.result %}
+    <div class="star-grid">
+      {% if st.situation %}<div class="star-box"><strong>S (Situation):</strong> {{ st.situation }}</div>{% endif %}
+      {% if st.task %}<div class="star-box"><strong>T (Task):</strong> {{ st.task }}</div>{% endif %}
+      {% if st.action %}<div class="star-box"><strong>A (Action):</strong> {{ st.action }}</div>{% endif %}
+      {% if st.result %}<div class="star-box"><strong>R (Result):</strong> {{ st.result }}</div>{% endif %}
+    </div>
+    {% endif %}
+    {% if q.avoid_mistakes %}<div class="avoid-txt"><strong>Avoid:</strong> {{ q.avoid_mistakes }}</div>{% endif %}
+  </div>
+  {% endfor %}
+
+  {% if r.questions_to_ask_interviewer %}
+  <div class="sec-title">5. 5 High-IQ Questions to Ask the Interviewer</div>
+  {% for aq in r.questions_to_ask_interviewer %}
+  <div class="card card-cyan">
+    <span class="badge badge-dark">{{ aq.audience }}</span>
+    <div style="font-weight:800;margin:4px 0 2px;">{{ loop.index }}. {{ aq.question }}</div>
+    <div style="font-size:8pt;color:#334155;">{{ aq.why_it_impresses }}</div>
+  </div>
+  {% endfor %}
+  {% endif %}
+
+  <div class="sec-title">6. Salary Negotiation Playbook &amp; 48h Follow-Up Email</div>
+  <div class="card card-green">
+    {% if r.negotiation_playbook.anchor_strategy %}<p style="margin-bottom:5px;"><strong>Anchor Strategy:</strong> {{ r.negotiation_playbook.anchor_strategy }}</p>{% endif %}
+    {% if r.negotiation_playbook.value_levers %}
+    <strong>Unique Value Levers:</strong>
+    <ul>{% for v in r.negotiation_playbook.value_levers %}<li>{{ v }}</li>{% endfor %}</ul>
+    {% endif %}
+    {% if r.negotiation_playbook.closing_statement %}<p style="margin-top:5px;"><strong>Closing Statement:</strong> {{ r.negotiation_playbook.closing_statement }}</p>{% endif %}
+  </div>
+  {% if r.negotiation_playbook.thank_you_email_body %}
+  <div class="card">
+    <strong style="color:#3b0764;">48-Hour Post-Interview Thank-You Email:</strong>
+    <div style="font-size:8pt;color:#64748b;margin:4px 0;">Subject: {{ r.negotiation_playbook.thank_you_email_subject }}</div>
+    <div style="font-size:8.2pt;white-space:pre-line;">{{ r.negotiation_playbook.thank_you_email_body }}</div>
+  </div>
+  {% endif %}
+
+  {% if r.prep_checklist %}
+  <div class="sec-title">7. Pre-Interview Action Checklist</div>
+  <div class="two-col">
+    {% for c in r.prep_checklist %}
+    <div class="card" style="margin-bottom:0;">
+      <strong style="color:#6b21a8;">{{ c.timeframe }}:</strong> {{ c.task }}
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  <div class="footer">
+    <span>HirePath AI™ — Enterprise Career &amp; Interview Intelligence Platform</span>
+    <span>Developed &amp; Owned by Dr. Eng. Mahmoud Mohamed Mahmoud Al-Barram</span>
+  </div>
+</body>
+</html>

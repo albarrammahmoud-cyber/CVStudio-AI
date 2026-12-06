@@ -333,6 +333,78 @@ class InterviewPrepEngine:
         data.setdefault("prep_checklist", [])
         return data
 
+    def translate_blueprint(self, blueprint: Dict[str, Any], target_lang: str) -> Dict[str, Any]:
+        """Translate all narrative fields of an interview blueprint into 'ar' or 'en' preserving JSON structure."""
+        is_ar = target_lang.lower().startswith("ar")
+        lang_desc = (
+            "modern executive Arabic (keep standard technical terms, frameworks, company names, and acronyms like STAR, ATS, Python, React, ISO 9001 in English)"
+            if is_ar
+            else "crisp, executive Fortune-500 English"
+        )
+        prompt = f"""You are a senior bilingual HR & Executive Career Translator.
+Translate ALL text values inside the JSON object below into {lang_desc}.
+
+RULES:
+- Return ONLY a valid JSON object with the EXACT SAME keys, array lengths, integers, and structure.
+- Do NOT translate JSON keys or numeric scores.
+- Translate every question, model_answer, star_breakdown (situation, task, action, result), why_they_ask, avoid_mistakes, elevator_pitch (pitch_30s, pitch_90s, key_proof_points), gap_defense_strategies (gap, dont_say, say_instead, bridge_proof), interviewer_mindset, questions_to_ask_interviewer, negotiation_playbook (anchor_strategy, value_levers, closing_statement, thank_you_email_subject, thank_you_email_body), and prep_checklist tasks.
+- Keep `category` in English/Arabic cleanly (e.g., if Arabic: "سلوكي (STAR)" / "فني / تخصصي" / "أسئلة ضغط وتحدي"; if English: "Behavioral (STAR)" / "Technical / Role-Specific" / "Curveball & Stress").
+
+=== SOURCE JSON ===
+{json.dumps(blueprint, ensure_ascii=False)}
+"""
+        translated = self._call_json(prompt)
+        if not isinstance(translated, dict) or not translated.get("questions"):
+            return dict(blueprint)
+        translated["readiness_score"] = blueprint.get("readiness_score", translated.get("readiness_score", 76))
+        translated["grade"] = blueprint.get("grade", translated.get("grade", "A"))
+        translated["section_scores"] = blueprint.get("section_scores", translated.get("section_scores", {}))
+        return translated
+
+    def generate_bilingual_blueprints(
+        self,
+        cv_text: str,
+        jd_text: str,
+        target_role: str = "",
+        company_name: str = "",
+        interview_stage: str = "technical_functional",
+        language: str = "both",
+    ) -> Dict[str, Any]:
+        """Generate primary blueprint plus complete Arabic and English versions for dual PDF export."""
+        primary = self.generate_blueprint(
+            cv_text=cv_text,
+            jd_text=jd_text,
+            target_role=target_role,
+            company_name=company_name,
+            interview_stage=interview_stage,
+            language=language,
+        )
+        sample_txt = " ".join([
+            str((primary.get("elevator_pitch") or {}).get("pitch_30s") or ""),
+            str(((primary.get("questions") or [{}])[0] if primary.get("questions") else {}).get("question") or ""),
+        ])
+        ar_chars = sum(1 for ch in sample_txt if "\u0600" <= ch <= "\u06FF")
+        primary_is_ar = ar_chars >= 20
+
+        if primary_is_ar:
+            ar_bp = primary
+            try:
+                en_bp = self.translate_blueprint(primary, "en")
+            except Exception:
+                en_bp = dict(primary)
+        else:
+            en_bp = primary
+            try:
+                ar_bp = self.translate_blueprint(primary, "ar")
+            except Exception:
+                ar_bp = dict(primary)
+
+        return {
+            "primary": primary,
+            "ar": ar_bp,
+            "en": en_bp,
+        }
+
     def evaluate_answer(
         self,
         question: str,
