@@ -8625,9 +8625,9 @@
           const color = folderMeta ? folderMeta.color : (SERVICE_COLORS[o.service_type] || 'slate');
           const date  = (o.created_at || '').replace('T', ' ').slice(0, 16);
           const pRow  = _parseSessionPayload(o);
-          const ivBtns = (o.service_type === 'interview_prep' && (pRow.pdf_ar_url || pRow.pdf_en_url))
-            ? `${pRow.pdf_ar_url ? `<a href="${escapeHtml(pRow.pdf_ar_url)}" target="_blank" download onclick="event.stopPropagation();" class="px-2.5 py-1.5 rounded-lg bg-emerald-600/20 hover:bg-emerald-600/35 border border-emerald-500/30 text-[10px] font-bold text-emerald-300 flex items-center gap-1 transition">📄 ${isAr ? 'PDF عربي' : 'AR PDF'}</a>` : ''}
-               ${pRow.pdf_en_url ? `<a href="${escapeHtml(pRow.pdf_en_url)}" target="_blank" download onclick="event.stopPropagation();" class="px-2.5 py-1.5 rounded-lg bg-sky-600/20 hover:bg-sky-600/35 border border-sky-500/30 text-[10px] font-bold text-sky-300 flex items-center gap-1 transition">📄 ${isAr ? 'PDF إنجليزي' : 'EN PDF'}</a>` : ''}`
+          const ivBtns = (o.service_type === 'interview_prep')
+            ? `<button type="button" onclick="event.stopPropagation(); downloadSavedInterviewPdf(${o.id}, 'ar', '${escapeHtml(pRow.pdf_ar_url || '')}')" class="px-2.5 py-1.5 rounded-lg bg-emerald-600/20 hover:bg-emerald-600/35 border border-emerald-500/30 text-[10px] font-bold text-emerald-300 flex items-center gap-1 transition">📄 ${isAr ? 'PDF عربي' : 'AR PDF'}</button>
+               <button type="button" onclick="event.stopPropagation(); downloadSavedInterviewPdf(${o.id}, 'en', '${escapeHtml(pRow.pdf_en_url || '')}')" class="px-2.5 py-1.5 rounded-lg bg-sky-600/20 hover:bg-sky-600/35 border border-sky-500/30 text-[10px] font-bold text-sky-300 flex items-center gap-1 transition">📄 ${isAr ? 'PDF إنجليزي' : 'EN PDF'}</button>`
             : `<button onclick="event.stopPropagation(); downloadAdminSession(${o.id}, '${folderHint}')" class="px-3 py-1.5 rounded-lg bg-emerald-600/20 hover:bg-emerald-600/35 border border-emerald-500/30 text-[10px] font-bold text-emerald-300 flex items-center gap-1 transition">
                 <i data-lucide="download" class="w-3 h-3"></i>
                 ${isAr ? 'تحميل' : 'Download'}
@@ -8919,17 +8919,13 @@
           } else if (svc === 'cover_letter' && p.pdf_url) {
             btns.push(`<a href="${escapeHtml(p.pdf_url)}" target="_blank" download class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold flex items-center gap-1.5 transition">📄 ${isAr ? 'تحميل PDF' : 'Download PDF'}</a>`);
           } else if (svc === 'interview_prep') {
-            if (p.pdf_ar_url) {
-              btns.push(`<a href="${escapeHtml(p.pdf_ar_url)}" target="_blank" download class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold flex items-center gap-1.5 transition">📄 ${isAr ? 'تحميل PDF (عربي)' : 'Download Arabic PDF'}</a>`);
-            }
-            if (p.pdf_en_url) {
-              btns.push(`<a href="${escapeHtml(p.pdf_en_url)}" target="_blank" download class="px-3.5 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold flex items-center gap-1.5 transition">📄 ${isAr ? 'تحميل PDF (إنجليزي)' : 'Download English PDF'}</a>`);
-            }
+            btns.push(`<button type="button" onclick="downloadSavedInterviewPdf(${o.id}, 'ar', '${escapeHtml(p.pdf_ar_url || '')}')" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold flex items-center gap-1.5 transition">📄 ${isAr ? 'تحميل PDF (عربي)' : 'Download Arabic PDF'}</button>`);
+            btns.push(`<button type="button" onclick="downloadSavedInterviewPdf(${o.id}, 'en', '${escapeHtml(p.pdf_en_url || '')}')" class="px-3.5 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold flex items-center gap-1.5 transition">📄 ${isAr ? 'تحميل PDF (إنجليزي)' : 'Download English PDF'}</button>`);
           }
           if (svc === 'jobs') {
             btns.push(`<button onclick="downloadCurrentAdminSession('csv')" class="px-3.5 py-2 rounded-xl bg-orange-600 hover:bg-orange-500 text-white text-xs font-bold flex items-center gap-1.5 transition">📊 ${isAr ? 'تحميل Excel (CSV)' : 'Download Excel (CSV)'}</button>`);
           }
-          if (svc !== 'interview_prep' || (!p.pdf_ar_url && !p.pdf_en_url)) {
+          if (svc !== 'interview_prep') {
             btns.push(`<button onclick="downloadCurrentAdminSession('html')" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-bold flex items-center gap-1.5 transition">⬇ ${isAr ? 'تحميل التقرير (HTML)' : 'Download Report (HTML)'}</button>`);
           }
           btns.push(`<button onclick="downloadCurrentAdminSession('print')" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-bold flex items-center gap-1.5 transition">🖨️ ${isAr ? 'طباعة / PDF' : 'Print / PDF'}</button>`);
@@ -9020,12 +9016,10 @@
           }
         }
         if (svc === 'interview_prep') {
-          const targetPdf = (currentUiLang === 'ar' ? (p.pdf_ar_url || p.pdf_en_url) : (p.pdf_en_url || p.pdf_ar_url));
-          if (targetPdf) {
-            _triggerUrlDownload(targetPdf, `${slug}.pdf`);
-            showToast(currentUiLang === 'ar' ? '✅ تم بدء تحميل ملف PDF للتجهيز للانترفيو' : '✅ Downloading Interview Prep PDF', 'success');
-            return;
-          }
+          const langPick = currentUiLang === 'ar' ? 'ar' : 'en';
+          const direct = langPick === 'ar' ? (p.pdf_ar_url || '') : (p.pdf_en_url || '');
+          await downloadSavedInterviewPdf(o.id, langPick, direct);
+          return;
         }
         if (svc === 'jobs') {
           window._currentAdminSessionOutput = o;
@@ -9241,12 +9235,10 @@
           if (txt) { _downloadBlobFile(`${slug}.txt`, txt, 'text/plain;charset=utf-8'); showToast('✅ تم تحميل الخطاب (TXT)', 'success'); return; }
         }
         if (svc === 'interview_prep') {
-          const targetPdf = (currentUiLang === 'ar' ? (p.pdf_ar_url || p.pdf_en_url) : (p.pdf_en_url || p.pdf_ar_url));
-          if (targetPdf) {
-            _triggerUrlDownload(targetPdf, `${slug}.pdf`);
-            showToast(currentUiLang === 'ar' ? '✅ تم بدء تحميل ملف PDF للتجهيز للانترفيو' : '✅ Downloading Interview Prep PDF', 'success');
-            return;
-          }
+          const langPick = currentUiLang === 'ar' ? 'ar' : 'en';
+          const direct = langPick === 'ar' ? (p.pdf_ar_url || '') : (p.pdf_en_url || '');
+          await downloadSavedInterviewPdf(o.id, langPick, direct);
+          return;
         }
         if (svc === 'jobs') {
           window._currentAdminSessionOutput = o;
@@ -9669,6 +9661,28 @@
         fbEl.innerHTML = `<div class="text-xs text-rose-400">⚠️ ${escapeHtml(err.message || String(err))}</div>`;
       } finally {
         if (btn) btn.disabled = false;
+      }
+    }
+
+    async function downloadSavedInterviewPdf(outputId, lang = 'ar', directUrl = '') {
+      const isAr = currentUiLang === 'ar';
+      if (directUrl) {
+        _triggerUrlDownload(directUrl, `Interview_Playbook_${lang.toUpperCase()}_${outputId}.pdf`);
+        showToast(isAr ? '✅ جاري تحميل ملف PDF...' : '✅ Downloading PDF...', 'success');
+        return;
+      }
+      try {
+        showToast(isAr ? '⏳ جاري تجهيز ملف PDF الاحترافي...' : '⏳ Preparing executive PDF...', 'info');
+        const res = await fetch(`/api/user/outputs/${outputId}/interview-pdf?lang=${encodeURIComponent(lang)}`, {
+          method: 'POST',
+          headers: getAuthHeaders(),
+        });
+        const data = await safeJson(res);
+        if (!res.ok || !data.pdf_url) throw new Error(data.detail || 'PDF generation failed');
+        _triggerUrlDownload(data.pdf_url, `Interview_Playbook_${lang.toUpperCase()}_${outputId}.pdf`);
+        showToast(isAr ? '✅ تم تجهيز وتحميل ملف PDF بنجاح' : '✅ PDF ready and downloading', 'success');
+      } catch (err) {
+        showToast('⚠️ ' + (err.message || String(err)), 'error');
       }
     }
 

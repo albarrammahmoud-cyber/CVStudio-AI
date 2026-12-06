@@ -137,8 +137,9 @@ def _guess_output_mime(url_path: str) -> str:
 def _persist_output_files_to_db(user_id: int, output_id: int, resp_payload: Dict[str, Any]) -> None:
     """Persist all generated /output/... files referenced by resp_payload into DB."""
     urls = []
-    if isinstance(resp_payload.get("pdf_url"), str):
-        urls.append(resp_payload["pdf_url"])
+    for top_k in ("pdf_url", "pdf_ar_url", "pdf_en_url", "html_url"):
+        if isinstance(resp_payload.get(top_k), str) and resp_payload[top_k].startswith("/output/"):
+            urls.append(resp_payload[top_k])
     results = resp_payload.get("results")
     if isinstance(results, dict):
         for lang_data in results.values():
@@ -2292,6 +2293,72 @@ def api_interview_evaluate(
         raise HTTPException(status_code=400, detail=str(ve))
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"تعذر تقييم الإجابة: {e}")
+
+
+@app.post("/api/user/outputs/{output_id}/interview-pdf")
+def api_generate_saved_interview_pdf(
+    output_id: int,
+    lang: str = "ar",
+    _user: Dict[str, Any] = Depends(_require_user),
+):
+    """Ensure AR & EN PDFs exist for any saved interview_prep output (including older sessions) and return pdf_url."""
+    target_lang = "ar" if str(lang).lower().startswith("ar") else "en"
+    outputs = db.get_user_outputs(_user["id"], limit=200)
+    matched = next((o for o in outputs if o.get("id") == output_id), None)
+    if not matched:
+        raise HTTPException(status_code=404, detail="الجلسة غير موجودة")
+    if matched.get("service_type") != "interview_prep":
+        raise HTTPException(status_code=400, detail="هذا المخرج ليس من نوع التجهيز للانترفيو")
+
+    p = matched.get("payload") or {}
+    if isinstance(p, str):
+        try:
+            p = json.loads(p)
+        except Exception:
+            p = {}
+
+    url_key = "pdf_ar_url" if target_lang == "ar" else "pdf_en_url"
+    existing_url = p.get(url_key)
+    if isinstance(existing_url, str) and existing_url.startswith("/output/"):
+        rel = existing_url[len("/output/"):].lstrip("/\\")
+        disk_path = os.path.abspath(os.path.join(OUTPUT_DIR, rel))
+        if os.path.isfile(disk_path) or db.get_stored_file(existing_url):
+            return {"status": "success", "pdf_url": existing_url}
+
+    # Build missing PDF on-the-fly
+    from cv_agent.interview_prep import InterviewPrepEngine
+    from cv_agent.interview_report_builder import InterviewReportBuilder
+
+    sub_key = "ar_report" if target_lang == "ar" else "en_report"
+    bp = p.get(sub_key)
+    if not isinstance(bp, dict) or not bp.get("questions"):
+        sample_txt = " ".join([
+            str((p.get("elevator_pitch") or {}).get("pitch_30s") or ""),
+            str(((p.get("questions") or [{}])[0] if p.get("questions") else {}).get("question") or ""),
+        ])
+        ar_chars = sum(1 for ch in sample_txt if "\u0600" <= ch <= "\u06FF")
+        src_is_ar = ar_chars >= 20
+        if (target_lang == "ar" and src_is_ar) or (target_lang == "en" and not src_is_ar):
+            bp = p
+        else:
+            try:
+                engine = InterviewPrepEngine(api_key=resolve_api_key(None), model="gemini-3.5-flash")
+                bp = engine.translate_blueprint(p, target_lang)
+            except Exception:
+                bp = p
+
+    rep_builder = InterviewReportBuilder()
+    iv_out_dir = os.path.join(OUTPUT_DIR, "interview_reports")
+    cand_name = _user.get("full_name") or _user.get("username") or "Executive Candidate"
+    res = rep_builder.generate_report(bp, language=target_lang, candidate_name=cand_name, output_dir=iv_out_dir)
+    pdf_url = res.get("pdf_url") or ""
+    if not pdf_url:
+        raise HTTPException(status_code=500, detail="تعذر إنشاء ملف PDF")
+
+    p[url_key] = pdf_url
+    p[sub_key] = bp
+    _persist_output_files_to_db(_user["id"], output_id, {url_key: pdf_url})
+    return {"status": "success", "pdf_url": pdf_url}
 
 
 if __name__ == "__main__":
