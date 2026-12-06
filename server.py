@@ -2095,6 +2095,179 @@ async def api_find_jobs_file(
     )
 
 
+def _extract_upload_text_temp(upload: Optional[UploadFile], prefix: str) -> str:
+    if not upload or not upload.filename:
+        return ""
+    temp_path = None
+    try:
+        temp_path = _safe_save_upload(upload, UPLOADS_DIR, prefix=f"{prefix}_{uuid.uuid4().hex[:8]}_")
+        ext = os.path.splitext(temp_path)[1].lower()
+        if ext == ".txt":
+            with open(temp_path, "r", encoding="utf-8", errors="ignore") as f:
+                return f.read().strip()
+        from cv_agent.extractor import DocumentExtractor
+        return (DocumentExtractor.extract_text(temp_path) or "").strip()
+    finally:
+        if temp_path and os.path.exists(temp_path):
+            try:
+                os.remove(temp_path)
+            except Exception:
+                pass
+
+
+@app.post("/api/interview-prep")
+async def api_interview_prep(
+    request: Request,
+    cv_text: str = Form(""),
+    jd_text: str = Form(""),
+    target_role: str = Form(""),
+    company_name: str = Form(""),
+    interview_stage: str = Form("technical_functional"),
+    language: str = Form("both"),
+    output_id: str = Form(""),
+    job_id: str = Form(""),
+    api_key: str = Form(""),
+    model: str = Form("gemini-3.5-flash"),
+    cv_file: Optional[UploadFile] = File(None),
+    jd_file: Optional[UploadFile] = File(None),
+    _user: Dict[str, Any] = Depends(_require_user),
+):
+    """
+    25-Year Global HR & Talent Acquisition Interview Prep Engine:
+    Generates tailored STAR answers, gap defense scripts, recruiter mindset,
+    reverse questions, and salary negotiation playbook for a specific job.
+    """
+    _check_rate_limit(request, "ai", max_req=25, window_sec=60)
+    if _user.get("role_id") != "admin":
+        st = (_user.get("subscription_status") or "").lower()
+        if st in ("pending", "suspended", "expired"):
+            raise HTTPException(
+                status_code=403,
+                detail="حسابك معطّل حالياً وبانتظار مراجعة وموافقة الإدارة."
+            )
+
+    resolved_cv = (cv_text or "").strip()
+    if output_id and output_id.strip():
+        try:
+            oid = int(output_id.strip())
+            outputs = db.get_user_outputs(_user["id"], limit=60)
+            matched_out = next((o for o in outputs if o.get("id") == oid), None)
+            if matched_out:
+                p = matched_out.get("payload") or {}
+                cv_json = p.get("tailored_cv") or p.get("cv_data") or p
+                resolved_cv = (resolved_cv + "\n\n=== PLATFORM CV DATA ===\n" + json.dumps(cv_json, ensure_ascii=False)).strip()
+        except Exception:
+            pass
+    elif job_id and job_id.strip() and job_id.strip() != "demo":
+        try:
+            clean_jid = _validate_job_id(job_id.strip())
+            cache_path = os.path.join(CACHE_DIR, f"{clean_jid}.json")
+            if os.path.exists(cache_path):
+                with open(cache_path, "r", encoding="utf-8") as cf:
+                    resolved_cv = (resolved_cv + "\n\n" + cf.read()).strip()
+        except Exception:
+            pass
+
+    if cv_file and cv_file.filename:
+        try:
+            ext_cv = _extract_upload_text_temp(cv_file, "iv_cv")
+            if ext_cv:
+                resolved_cv = (ext_cv + "\n\n" + resolved_cv).strip()
+        except Exception as e:
+            raise HTTPException(status_code=400, detail=f"تعذر قراءة ملف السيرة الذاتية ({cv_file.filename}): {e}")
+
+    resolved_jd = (jd_text or "").strip()
+    if jd_file and jd_file.filename:
+        try:
+            ext_jd = _extract_upload_text_temp(jd_file, "iv_jd")
+            if ext_jd:
+                resolved_jd = (ext_jd + "\n\n" + resolved_jd).strip()
+        except Exception as e:
+            raise HTTPException(status_code=400, detail=f"تعذر قراءة ملف الوصف الوظيفي ({jd_file.filename}): {e}")
+
+    if not resolved_cv:
+        raise HTTPException(status_code=400, detail="يرجى اختيار سيرة ذاتية من المنصة أو رفع/لصق سيرتك الذاتية.")
+    if not resolved_jd:
+        raise HTTPException(status_code=400, detail="يرجى إدخال الوصف الوظيفي (نص أو ملف) للوظيفة المستهدفة.")
+
+    from cv_agent.interview_prep import InterviewPrepEngine
+    engine = InterviewPrepEngine(
+        api_key=resolve_api_key(api_key),
+        model=model or "gemini-3.5-flash",
+    )
+
+    try:
+        blueprint = engine.generate_blueprint(
+            cv_text=resolved_cv,
+            jd_text=resolved_jd,
+            target_role=target_role,
+            company_name=company_name,
+            interview_stage=interview_stage,
+            language=language,
+        )
+    except ValueError as ve:
+        raise HTTPException(status_code=400, detail=str(ve))
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"تعذر توليد خطة التجهيز للانترفيو: {e}")
+
+    role_label = blueprint.get("target_role") or target_role or "المقابلة الشخصية"
+    comp_label = blueprint.get("company_name") or company_name or ""
+    title_str = f"تجهيز انترفيو — {role_label}" + (f" ({comp_label})" if comp_label else "")
+    summary_str = f"Readiness {blueprint.get('readiness_score', 0)}% · {interview_stage}"
+
+    out_id = None
+    try:
+        out_id = db.save_user_output(
+            _user["id"],
+            "interview_prep",
+            title_str,
+            summary_str,
+            blueprint,
+        )
+    except Exception as save_err:
+        print(f"⚠️ InterviewPrep save_user_output warning: {save_err}")
+
+    return {
+        "status": "success",
+        "output_id": out_id,
+        "report": blueprint,
+    }
+
+
+@app.post("/api/interview-evaluate")
+def api_interview_evaluate(
+    request: Request,
+    payload: Dict[str, Any] = Body(...),
+    _user: Dict[str, Any] = Depends(_require_user),
+):
+    """Live Mock Interview Answer Evaluator (25-Year HR Coach Feedback)."""
+    _check_rate_limit(request, "ai", max_req=30, window_sec=60)
+    if _user.get("role_id") != "admin":
+        st = (_user.get("subscription_status") or "").lower()
+        if st in ("pending", "suspended", "expired"):
+            raise HTTPException(status_code=403, detail="حسابك معطّل حالياً وبانتظار مراجعة وموافقة الإدارة.")
+
+    from cv_agent.interview_prep import InterviewPrepEngine
+    engine = InterviewPrepEngine(
+        api_key=resolve_api_key(payload.get("api_key")),
+        model=str(payload.get("model") or "gemini-3.5-flash"),
+    )
+    try:
+        ev = engine.evaluate_answer(
+            question=str(payload.get("question") or ""),
+            user_answer=str(payload.get("user_answer") or ""),
+            jd_text=str(payload.get("jd_text") or ""),
+            target_role=str(payload.get("target_role") or ""),
+            company_name=str(payload.get("company_name") or ""),
+            language=str(payload.get("language") or "both"),
+        )
+        return {"status": "success", "evaluation": ev}
+    except ValueError as ve:
+        raise HTTPException(status_code=400, detail=str(ve))
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"تعذر تقييم الإجابة: {e}")
+
+
 if __name__ == "__main__":
     import uvicorn
     print("\n========================================================")

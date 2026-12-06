@@ -390,6 +390,15 @@
             <span class="text-[9px] px-1.5 py-0.5 rounded bg-orange-500/20 text-orange-300 font-mono">NEW</span>
           </button>
 
+          <button onclick="switchPage('page-interview')" id="nav-page-interview"
+            class="sidebar-nav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-semibold transition text-slate-400 hover:text-white hover:bg-slate-800/70 border border-transparent">
+            <span class="flex items-center gap-2.5">
+              <i data-lucide="mic" class="w-4 h-4 text-fuchsia-400"></i>
+              <span data-ar="التجهيز للانترفيو (HR)" data-en="Interview Prep Coach">التجهيز للانترفيو (HR)</span>
+            </span>
+            <span class="text-[9px] px-1.5 py-0.5 rounded bg-fuchsia-500/20 text-fuchsia-300 font-mono">PREP</span>
+          </button>
+
           <!-- My Sessions & Outputs (available to ALL logged-in users, strictly scoped to own data) -->
           <button onclick="switchPage('page-admin-sessions')" id="nav-page-admin-sessions"
             class="sidebar-nav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-semibold transition text-slate-400 hover:text-white hover:bg-slate-800/70 border border-transparent">
@@ -2081,6 +2090,232 @@
         </div>
       </div>
     </div> <!-- END #page-jobs -->
+
+    <!-- ============================================================ -->
+    <!-- PAGE 3D: EXECUTIVE INTERVIEW PREP COACH (25-Year HR Engine)  -->
+    <!-- ============================================================ -->
+    <div id="page-interview" class="app-page hidden max-w-7xl mx-auto space-y-6">
+      <!-- Hero Header -->
+      <div class="glass-card rounded-3xl p-6 sm:p-7 border border-fuchsia-500/25 bg-gradient-to-br from-slate-900/95 via-slate-900/90 to-fuchsia-950/30 relative overflow-hidden">
+        <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-5">
+          <div class="space-y-2 max-w-3xl">
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-fuchsia-500/15 border border-fuchsia-500/30 text-fuchsia-300 text-[11px] font-bold">
+              <i data-lucide="award" class="w-3.5 h-3.5"></i>
+              <span data-ar="مستشار استقطاب الكفاءات والتجهيز للمقابلات — خبرة 25 عاماً" data-en="25-Year Global Talent Acquisition & Executive Interview Coach">مستشار استقطاب الكفاءات والتجهيز للمقابلات — خبرة 25 عاماً</span>
+            </div>
+            <h2 class="text-2xl sm:text-3xl font-black text-white tracking-tight" data-ar="التجهيز الاحترافي للانترفيو لـوظيفة محددة" data-en="Job-Specific Executive Interview Preparation">التجهيز الاحترافي للانترفيو لـوظيفة محددة</h2>
+            <p class="text-xs sm:text-sm text-slate-300 leading-relaxed" data-ar="ارفع سيرتك الذاتية وألصق الوصف الوظيفي للفرصة المستهدفة ليقوم محرك الموارد البشرية ببناء خطة مقابلة متكاملة: أسئلة متوقعة وإجابات STAR مخصصة من واقع خبراتك، سد الفجوات بدبلوماسية، استراتيجية التفاوض على الراتب، ومحاكي تقييم فوري لإجاباتك." data-en="Pair your CV with any target Job Description to generate a Fortune-500 interview blueprint: tailored STAR answers grounded in your real experience, diplomatic gap-defense scripts, recruiter mindset insights, salary negotiation playbook, and a live AI answer evaluator.">ارفع سيرتك الذاتية وألصق الوصف الوظيفي للفرصة المستهدفة ليقوم محرك الموارد البشرية ببناء خطة مقابلة متكاملة: أسئلة متوقعة وإجابات STAR مخصصة من واقع خبراتك، سد الفجوات بدبلوماسية، استراتيجية التفاوض على الراتب، ومحاكي تقييم فوري لإجاباتك.</p>
+          </div>
+          <div class="grid grid-cols-2 gap-2.5 shrink-0 text-[11px]">
+            <div class="px-3.5 py-2.5 rounded-2xl bg-slate-950/70 border border-slate-800 flex items-center gap-2">
+              <i data-lucide="target" class="w-4 h-4 text-fuchsia-400 shrink-0"></i>
+              <span class="text-slate-200 font-bold" data-ar="تحليل عقلية المحاور" data-en="Recruiter Mindset">تحليل عقلية المحاور</span>
+            </div>
+            <div class="px-3.5 py-2.5 rounded-2xl bg-slate-950/70 border border-slate-800 flex items-center gap-2">
+              <i data-lucide="sparkles" class="w-4 h-4 text-emerald-400 shrink-0"></i>
+              <span class="text-slate-200 font-bold" data-ar="إجابات STAR مخصصة" data-en="Tailored STAR">إجابات STAR مخصصة</span>
+            </div>
+            <div class="px-3.5 py-2.5 rounded-2xl bg-slate-950/70 border border-slate-800 flex items-center gap-2">
+              <i data-lucide="shield-check" class="w-4 h-4 text-amber-400 shrink-0"></i>
+              <span class="text-slate-200 font-bold" data-ar="سد الفجوات بذكاء" data-en="Gap Defense">سد الفجوات بذكاء</span>
+            </div>
+            <div class="px-3.5 py-2.5 rounded-2xl bg-slate-950/70 border border-slate-800 flex items-center gap-2">
+              <i data-lucide="mic" class="w-4 h-4 text-cyan-400 shrink-0"></i>
+              <span class="text-slate-200 font-bold" data-ar="محاكي تقييم فوري" data-en="Live Evaluator">محاكي تقييم فوري</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Main 2-Column Studio Grid -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <!-- LEFT PANEL: Intake Form (5 cols) -->
+        <div class="lg:col-span-5 glass-card rounded-3xl p-5 sm:p-6 border border-slate-800 space-y-4">
+          <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+            <h3 class="text-sm font-black text-white flex items-center gap-2">
+              <i data-lucide="sliders" class="w-4 h-4 text-fuchsia-400"></i>
+              <span data-ar="بيانات المقابلة والوظيفة المستهدفة" data-en="Target Interview & CV Setup">بيانات المقابلة والوظيفة المستهدفة</span>
+            </h3>
+            <span class="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 font-bold" data-ar="حفظ تلقائي" data-en="Auto-Saved">حفظ تلقائي</span>
+          </div>
+
+          <!-- 1. Saved CV Selector -->
+          <div class="space-y-1.5">
+            <label class="block text-xs font-bold text-slate-300" data-ar="1) اختر سيرة ذاتية محفوظة من المنصة (اختياري)" data-en="1) Select a Saved Platform CV (Optional)">1) اختر سيرة ذاتية محفوظة من المنصة (اختياري)</label>
+            <select id="iv-cv-select" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-fuchsia-500">
+              <option value="">-- اختر سيرة ذاتية --</option>
+            </select>
+          </div>
+
+          <!-- Or Upload CV File / Paste CV Text -->
+          <div class="grid grid-cols-1 gap-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <label class="text-xs font-bold text-slate-300" data-ar="أو ارفع ملف السيرة الذاتية (PDF / Word)" data-en="Or Upload CV File (PDF / Word)">أو ارفع ملف السيرة الذاتية (PDF / Word)</label>
+              <label for="iv-cv-file" class="cursor-pointer px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[11px] font-bold text-fuchsia-300 flex items-center gap-1.5 transition">
+                <i data-lucide="upload" class="w-3.5 h-3.5"></i>
+                <span id="iv-cv-file-label" data-ar="رفع سيرة ذاتية" data-en="Upload CV">رفع سيرة ذاتية</span>
+              </label>
+              <input type="file" id="iv-cv-file" accept=".pdf,.doc,.docx,.txt" class="hidden" onchange="const l=document.getElementById('iv-cv-file-label'); if(l) l.textContent = this.files[0] ? this.files[0].name : (currentUiLang==='ar'?'رفع سيرة ذاتية':'Upload CV');">
+            </div>
+            <textarea id="iv-cv-text" rows="3" placeholder="أو ألصق ملخص سيرتك الذاتية وخبراتك هنا (إذا لم تختر من القائمة أو ترفع ملفاً)..." data-ph-ar="أو ألصق ملخص سيرتك الذاتية وخبراتك هنا (إذا لم تختر من القائمة أو ترفع ملفاً)..." data-ph-en="Or paste your CV / career summary here (if not importing or uploading)..."
+              class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-fuchsia-500"></textarea>
+          </div>
+
+          <!-- 2. Role, Company, Stage, Language -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-[11px] font-bold text-slate-300 mb-1" data-ar="المسمى الوظيفي المستهدف" data-en="Target Job Title">المسمى الوظيفي المستهدف</label>
+              <input type="text" id="iv-target-role" placeholder="مثال: Senior Quality Control Engineer" data-ph-ar="مثال: Senior Quality Control Engineer" data-ph-en="e.g. Senior Quality Control Engineer"
+                class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-fuchsia-500">
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-300 mb-1" data-ar="اسم الشركة (اختياري)" data-en="Company Name (Optional)">اسم الشركة (اختياري)</label>
+              <input type="text" id="iv-company-name" placeholder="مثال: ADD Properties / Siemens" data-ph-ar="مثال: ADD Properties / Siemens" data-ph-en="e.g. ADD Properties / Siemens"
+                class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-fuchsia-500">
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-[11px] font-bold text-slate-300 mb-1" data-ar="مرحلة المقابلة" data-en="Interview Stage">مرحلة المقابلة</label>
+              <select id="iv-stage" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-fuchsia-500">
+                <option value="hr_screening" data-ar="مقابلة HR أولية (Screening)" data-en="HR Screening (First Round)">مقابلة HR أولية (Screening)</option>
+                <option value="technical_functional" selected data-ar="مقابلة فنية / مدير القسم" data-en="Technical / Hiring Manager">مقابلة فنية / مدير القسم</option>
+                <option value="executive_panel" data-ar="مقابلة تنفيذية / لجنة (Panel)" data-en="Executive / VP Panel">مقابلة تنفيذية / لجنة (Panel)</option>
+                <option value="case_behavioral" data-ar="تقييم سلوكي / دراسة حالة (STAR)" data-en="Behavioral (STAR) & Case">تقييم سلوكي / دراسة حالة (STAR)</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-300 mb-1" data-ar="لغة خطة التجهيز" data-en="Playbook Language">لغة خطة التجهيز</label>
+              <select id="iv-language" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-fuchsia-500">
+                <option value="both" selected data-ar="ثنائي اللغة (تلقائي حسب الوصف)" data-en="Bilingual (Auto-Match JD)">ثنائي اللغة (تلقائي حسب الوصف)</option>
+                <option value="ar" data-ar="العربية (مع مصطلحات إنجليزية)" data-en="Arabic (with EN HR terms)">العربية (مع مصطلحات إنجليزية)</option>
+                <option value="en" data-ar="الإنجليزية التنفيذية (English)" data-en="Executive English">الإنجليزية التنفيذية (English)</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- 3. Target Job Description -->
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between gap-2">
+              <label class="text-xs font-bold text-slate-300" data-ar="2) الوصف الوظيفي للفرصة المستهدفة *" data-en="2) Target Job Description (JD) *">2) الوصف الوظيفي للفرصة المستهدفة *</label>
+              <label for="iv-jd-file" class="cursor-pointer px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[11px] font-bold text-cyan-300 flex items-center gap-1 transition">
+                <i data-lucide="file-up" class="w-3 h-3"></i>
+                <span id="iv-jd-file-label" data-ar="أو رفع ملف JD" data-en="Or Upload JD">أو رفع ملف JD</span>
+              </label>
+              <input type="file" id="iv-jd-file" accept=".pdf,.doc,.docx,.txt" class="hidden" onchange="const l=document.getElementById('iv-jd-file-label'); if(l) l.textContent = this.files[0] ? this.files[0].name : (currentUiLang==='ar'?'أو رفع ملف JD':'Or Upload JD');">
+            </div>
+            <textarea id="iv-jd-text" rows="6" placeholder="ألصق الوصف الوظيفي كاملاً هنا (المسؤوليات، المتطلبات، المهارات، المؤهلات)..." data-ph-ar="ألصق الوصف الوظيفي كاملاً هنا (المسؤوليات، المتطلبات، المهارات، المؤهلات)..." data-ph-en="Paste the full Job Description here (responsibilities, requirements, skills, qualifications)..."
+              class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-fuchsia-500"></textarea>
+          </div>
+
+          <!-- Generate CTA -->
+          <button type="button" id="iv-generate-btn" onclick="generateInterviewPrep()"
+            class="w-full py-3.5 px-5 rounded-2xl bg-gradient-to-r from-fuchsia-600 via-violet-600 to-indigo-600 hover:from-fuchsia-500 hover:via-violet-500 hover:to-indigo-500 text-white font-black text-xs sm:text-sm shadow-lg shadow-fuchsia-950/50 flex items-center justify-center gap-2 transition">
+            <i data-lucide="sparkles" class="w-4 h-4"></i>
+            <span data-ar="إنشاء خطة التجهيز للانترفيو بالذكاء الاصطناعي" data-en="Generate Executive Interview Playbook">إنشاء خطة التجهيز للانترفيو بالذكاء الاصطناعي</span>
+          </button>
+        </div>
+
+        <!-- RIGHT PANEL: Results Workspace (7 cols) -->
+        <div class="lg:col-span-7 space-y-5">
+          <!-- Empty State -->
+          <div id="iv-empty-state" class="glass-card rounded-3xl p-8 border border-slate-800 text-center space-y-5">
+            <div class="w-16 h-16 mx-auto rounded-2xl bg-fuchsia-500/15 border border-fuchsia-500/30 flex items-center justify-center text-fuchsia-400">
+              <i data-lucide="briefcase-business" class="w-8 h-8"></i>
+            </div>
+            <div class="space-y-2 max-w-lg mx-auto">
+              <h3 class="text-lg font-black text-white" data-ar="استعد للمقابلة كأفضل 1% من المرشحين" data-en="Walk Into Your Interview Like the Top 1% Candidate">استعد للمقابلة كأفضل 1% من المرشحين</h3>
+              <p class="text-xs text-slate-400 leading-relaxed" data-ar="بخبرة 25 عاماً في استقطاب الكفاءات للشركات العالمية، يحلل النظام الفجوات والفرص بين سيرتك الذاتية والوصف الوظيفي ليمنحك خطة فوز متكاملة." data-en="Powered by 25 years of global executive recruiting intelligence, HirePath AI maps your CV to the exact Job Description to build your personalized winning playbook.">بخبرة 25 عاماً في استقطاب الكفاءات للشركات العالمية، يحلل النظام الفجوات والفرص بين سيرتك الذاتية والوصف الوظيفي ليمنحك خطة فوز متكاملة.</p>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-start text-xs pt-2">
+              <div class="p-4 rounded-2xl bg-slate-900/80 border border-slate-800 space-y-1">
+                <div class="font-black text-fuchsia-300" data-ar="🎯 أسئلة مخصصة وإجابات STAR" data-en="🎯 Tailored STAR Answers">🎯 أسئلة مخصصة وإجابات STAR</div>
+                <p class="text-[11px] text-slate-400" data-ar="10 أسئلة سلوكية وفنية وإجهادية مع إجابات نموذجية مبنية على خبراتك الحقيقية." data-en="9+ behavioral, technical & curveball questions with answers grounded in your CV.">10 أسئلة سلوكية وفنية وإجهادية مع إجابات نموذجية مبنية على خبراتك الحقيقية.</p>
+              </div>
+              <div class="p-4 rounded-2xl bg-slate-900/80 border border-slate-800 space-y-1">
+                <div class="font-black text-amber-300" data-ar="🛡️ تحويل نقاط الضعف لقوة" data-en="🛡️ Diplomatic Gap Defense">🛡️ تحويل نقاط الضعف لقوة</div>
+                <p class="text-[11px] text-slate-400" data-ar="نصوص جاهزة توضح كيف ترد على الأسئلة الصعبة حول أي متطلب غير مكتمل." data-en="Exact Bridge & Pivot scripts for every missing requirement in the JD.">نصوص جاهزة توضح كيف ترد على الأسئلة الصعبة حول أي متطلب غير مكتمل.</p>
+              </div>
+              <div class="p-4 rounded-2xl bg-slate-900/80 border border-slate-800 space-y-1">
+                <div class="font-black text-cyan-300" data-ar="🧠 محاكي تقييم الإجابات الفوري" data-en="🧠 Live Answer Evaluator">🧠 محاكي تقييم الإجابات الفوري</div>
+                <p class="text-[11px] text-slate-400" data-ar="اكتب إجابتك التدريبية واحصل على درجة فورية وفحص STAR ونسخة محسّنة." data-en="Practice your answer and get instant HR scoring, STAR check & an executive upgrade.">اكتب إجابتك التدريبية واحصل على درجة فورية وفحص STAR ونسخة محسّنة.</p>
+              </div>
+              <div class="p-4 rounded-2xl bg-slate-900/80 border border-slate-800 space-y-1">
+                <div class="font-black text-emerald-300" data-ar="💼 التفاوض ورسالة الشكر" data-en="💼 Negotiation & Follow-Up">💼 التفاوض ورسالة الشكر</div>
+                <p class="text-[11px] text-slate-400" data-ar="استراتيجية التفاوض على الراتب وأذكى 5 أسئلة تطرحها على المحاور." data-en="Salary anchor strategy, 5 high-IQ reverse questions & a 48h follow-up email.">استراتيجية التفاوض على الراتب وأذكى 5 أسئلة تطرحها على المحاور.</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Loading State -->
+          <div id="iv-loading-state" class="hidden glass-card rounded-3xl p-10 border border-fuchsia-500/30 text-center space-y-4">
+            <div class="w-12 h-12 mx-auto rounded-full border-4 border-fuchsia-500/30 border-t-fuchsia-400 animate-spin"></div>
+            <div class="text-sm font-black text-white" data-ar="جاري تحليل سيرتك الذاتية مقابل الوصف الوظيفي وبناء خطة المقابلة..." data-en="Analyzing your CV vs. JD and building your executive interview playbook...">جاري تحليل سيرتك الذاتية مقابل الوصف الوظيفي وبناء خطة المقابلة...</div>
+            <div class="text-xs text-slate-400" data-ar="يتم الآن إعداد الأسئلة المتوقعة، إجابات STAR، خطة سد الفجوات، واستراتيجية التفاوض" data-en="Crafting tailored STAR answers, gap defense scripts, recruiter insights & negotiation strategy">يتم الآن إعداد الأسئلة المتوقعة، إجابات STAR، خطة سد الفجوات، واستراتيجية التفاوض</div>
+          </div>
+
+          <!-- Results Panel -->
+          <div id="iv-results-panel" class="hidden space-y-5">
+            <!-- Top Readiness + Export Bar -->
+            <div id="iv-readiness-card" class="glass-card rounded-3xl p-5 sm:p-6 border border-fuchsia-500/25 space-y-4"></div>
+
+            <!-- Recruiter Mindset Card -->
+            <div id="iv-mindset-card" class="glass-card rounded-3xl p-5 border border-slate-800 space-y-3"></div>
+
+            <!-- Interactive Sub-Tabs -->
+            <div class="flex flex-wrap items-center gap-2 bg-slate-900/90 p-2 rounded-2xl border border-slate-800">
+              <button type="button" onclick="switchInterviewTab('questions')" id="iv-tab-btn-questions" class="iv-tab-btn px-3.5 py-2 rounded-xl text-xs font-black bg-fuchsia-600 text-white transition" data-ar="الأسئلة وإجابات STAR" data-en="Questions & STAR">الأسئلة وإجابات STAR</button>
+              <button type="button" onclick="switchInterviewTab('pitch_gaps')" id="iv-tab-btn-pitch_gaps" class="iv-tab-btn px-3.5 py-2 rounded-xl text-xs font-bold text-slate-300 hover:bg-slate-800 transition" data-ar="النبذة وسد الفجوات" data-en="Pitch & Gap Defense">النبذة وسد الفجوات</button>
+              <button type="button" onclick="switchInterviewTab('ask_negotiate')" id="iv-tab-btn-ask_negotiate" class="iv-tab-btn px-3.5 py-2 rounded-xl text-xs font-bold text-slate-300 hover:bg-slate-800 transition" data-ar="أسئلتك والتفاوض" data-en="Ask & Negotiate">أسئلتك والتفاوض</button>
+              <button type="button" onclick="switchInterviewTab('simulator')" id="iv-tab-btn-simulator" class="iv-tab-btn px-3.5 py-2 rounded-xl text-xs font-bold text-slate-300 hover:bg-slate-800 transition" data-ar="محاكي التقييم الفوري" data-en="Live Answer Simulator">محاكي التقييم الفوري</button>
+              <div class="ms-auto flex items-center gap-2">
+                <button type="button" onclick="exportInterviewPlaybook('print')" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[11px] font-bold text-slate-200 flex items-center gap-1.5 transition">
+                  <i data-lucide="printer" class="w-3.5 h-3.5 text-emerald-400"></i>
+                  <span data-ar="طباعة / PDF" data-en="Print / PDF">طباعة / PDF</span>
+                </button>
+                <button type="button" onclick="exportInterviewPlaybook('html')" class="px-3 py-1.5 rounded-xl bg-fuchsia-600/20 hover:bg-fuchsia-600/35 border border-fuchsia-500/30 text-[11px] font-bold text-fuchsia-200 flex items-center gap-1.5 transition">
+                  <i data-lucide="download" class="w-3.5 h-3.5"></i>
+                  <span data-ar="تحميل الخطة (HTML)" data-en="Download Playbook">تحميل الخطة (HTML)</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Tab Content Containers -->
+            <div id="iv-tab-questions" class="iv-tab-pane space-y-4"></div>
+            <div id="iv-tab-pitch_gaps" class="iv-tab-pane hidden space-y-4"></div>
+            <div id="iv-tab-ask_negotiate" class="iv-tab-pane hidden space-y-4"></div>
+            <div id="iv-tab-simulator" class="iv-tab-pane hidden space-y-4">
+              <div class="glass-card rounded-3xl p-5 border border-cyan-500/25 space-y-4">
+                <div class="flex items-center justify-between">
+                  <h4 class="text-sm font-black text-white flex items-center gap-2">
+                    <i data-lucide="mic" class="w-4 h-4 text-cyan-400"></i>
+                    <span data-ar="محاكي تقييم الإجابة الفوري (Live HR Coach)" data-en="Live Mock Interview Answer Evaluator">محاكي تقييم الإجابة الفوري (Live HR Coach)</span>
+                  </h4>
+                  <span class="text-[10px] px-2 py-0.5 rounded-full bg-cyan-500/15 text-cyan-300 font-bold">STAR Check</span>
+                </div>
+                <div class="space-y-1.5">
+                  <label class="block text-xs font-bold text-slate-300" data-ar="السؤال الذي تتدرب عليه:" data-en="Interview Question to Practice:">السؤال الذي تتدرب عليه:</label>
+                  <input type="text" id="iv-sim-question" placeholder="اختر سؤالاً من التبويب الأول أو اكتب أي سؤال هنا..." data-ph-ar="اختر سؤالاً من التبويب الأول أو اكتب أي سؤال هنا..." data-ph-en="Pick a question from Tab 1 or type any interview question here..."
+                    class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-cyan-500">
+                </div>
+                <div class="space-y-1.5">
+                  <label class="block text-xs font-bold text-slate-300" data-ar="اكتب إجابتك كما لو كنت في المقابلة:" data-en="Write your practice answer:">اكتب إجابتك كما لو كنت في المقابلة:</label>
+                  <textarea id="iv-sim-answer" rows="5" placeholder="اكتب إجابتك بالتفصيل (الموقف، المهمة، الإجراء الذي قمت به، والنتيجة بالأرقام إن أمكن)..." data-ph-ar="اكتب إجابتك بالتفصيل (الموقف، المهمة، الإجراء الذي قمت به، والنتيجة بالأرقام إن أمكن)..." data-ph-en="Type your answer in detail (Situation, Task, Action you took, and quantifiable Result)..."
+                    class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-cyan-500"></textarea>
+                </div>
+                <button type="button" id="iv-sim-eval-btn" onclick="evaluatePracticeAnswer()"
+                  class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-cyan-600 to-blue-600 hover:from-cyan-500 hover:to-blue-500 text-white text-xs font-black flex items-center gap-2 transition">
+                  <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+                  <span data-ar="قيّم إجابتي فوراً كخبير HR" data-en="Evaluate My Answer Now">قيّم إجابتي فوراً كخبير HR</span>
+                </button>
+                <div id="iv-sim-feedback" class="hidden space-y-3 pt-2 border-t border-slate-800"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div> <!-- END #page-interview -->
 
     <!-- ============================================================ -->
     <!-- PAGE 4: SUBSCRIBERS CRM & DETAILED ANALYTICS DASHBOARD       -->
@@ -4366,6 +4601,7 @@
         if (currentActivePage === 'page-jobs') { updateJobsQuotaBadge(); loadJobsPageContext(); }
         if (currentActivePage === 'page-ats-analyzer') loadAtsPageContext();
         if (currentActivePage === 'page-linkedin') loadLinkedInPageContext();
+        if (currentActivePage === 'page-interview') { loadInterviewPageContext(); if (window._lastInterviewReport) renderInterviewResults(window._lastInterviewReport); }
       }
 
       lucide.createIcons();
@@ -7599,6 +7835,8 @@
         loadJobsPageContext();
       } else if (pageId === 'page-linkedin') {
         loadLinkedInPageContext();
+      } else if (pageId === 'page-interview') {
+        loadInterviewPageContext();
       }
 
       window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -8200,9 +8438,9 @@
     }
 
     // ── ADMIN MY SESSIONS ──────────────────────────────────────────────
-    const SERVICE_LABELS = { cv: 'سيرة ذاتية', tailored_cv: 'سيرة ذاتية مخصصة', ats: 'فحص ATS', cover_letter: 'خطاب تقديم', linkedin: 'تحسين LinkedIn', jobs: 'فرص عمل' };
-    const SERVICE_LABELS_EN = { cv: 'CV / Resume', tailored_cv: 'Tailored CV', ats: 'ATS Report', cover_letter: 'Cover Letter', linkedin: 'LinkedIn SEO', jobs: 'Job Matches' };
-    const SERVICE_COLORS = { cv: 'emerald', tailored_cv: 'rose', ats: 'cyan', cover_letter: 'amber', linkedin: 'blue', jobs: 'orange' };
+    const SERVICE_LABELS = { cv: 'سيرة ذاتية', tailored_cv: 'سيرة ذاتية مخصصة', ats: 'فحص ATS', cover_letter: 'خطاب تقديم', linkedin: 'تحسين LinkedIn', jobs: 'فرص عمل', interview_prep: 'تجهيز انترفيو' };
+    const SERVICE_LABELS_EN = { cv: 'CV / Resume', tailored_cv: 'Tailored CV', ats: 'ATS Report', cover_letter: 'Cover Letter', linkedin: 'LinkedIn SEO', jobs: 'Job Matches', interview_prep: 'Interview Prep' };
+    const SERVICE_COLORS = { cv: 'emerald', tailored_cv: 'rose', ats: 'cyan', cover_letter: 'amber', linkedin: 'blue', jobs: 'orange', interview_prep: 'fuchsia' };
     function getSvcLabel(svc) {
       return currentUiLang === 'ar' ? (SERVICE_LABELS[svc] || svc) : (SERVICE_LABELS_EN[svc] || svc);
     }
@@ -8247,8 +8485,9 @@
       { key: 'tailored_cv',  title: 'سيرة ذاتية مخصصة',       title_en: 'Tailored CV',        sub: 'مخصصة لسد فجوات ATS (6 ملفات)',   sub_en: 'ATS-Tailored CV (6 Files)',         color: 'rose',    icon: 'zap' },
       { key: 'cover_letter', title: 'غلاف تقديم',              title_en: 'Cover Letter',       sub: 'خطابات التقديم التنفيذية',        sub_en: 'Executive Cover Letters',           color: 'amber',   icon: 'mail-check' },
       { key: 'ats',          title: 'تقرير ATS',               title_en: 'ATS Report',         sub: 'نتائج التوافق وسحابة الكلمات',    sub_en: 'ATS Match & Keyword Audits',        color: 'cyan',    icon: 'target' },
-      { key: 'jobs',         title: 'وظائف',                   title_en: 'Job Opportunities',  sub: 'فرص العمل المتوافقة الحقيقية',    sub_en: 'Live AI-Matched Job Openings',      color: 'orange',  icon: 'briefcase' },
-      { key: 'linkedin',     title: 'لينكيدإن',                title_en: 'LinkedIn',           sub: 'تقارير تحسين LinkedIn SEO',       sub_en: 'LinkedIn SEO & Profile Audits',     color: 'indigo',  icon: 'linkedin' },
+      { key: 'jobs',           title: 'وظائف',                   title_en: 'Job Opportunities',  sub: 'فرص العمل المتوافقة الحقيقية',    sub_en: 'Live AI-Matched Job Openings',      color: 'orange',  icon: 'briefcase' },
+      { key: 'linkedin',       title: 'لينكيدإن',                title_en: 'LinkedIn',           sub: 'تقارير تحسين LinkedIn SEO',       sub_en: 'LinkedIn SEO & Profile Audits',     color: 'indigo',  icon: 'linkedin' },
+      { key: 'interview_prep', title: 'التجهيز للانترفيو',       title_en: 'Interview Prep',     sub: 'خطط المقابلات وإجابات STAR',      sub_en: 'Tailored Interview & STAR Plans',   color: 'fuchsia', icon: 'mic' },
     ];
     function _folderTitle(f) { return currentUiLang === 'ar' ? f.title : (f.title_en || f.title); }
     function _folderSub(f)   { return currentUiLang === 'ar' ? f.sub   : (f.sub_en || f.sub); }
@@ -8576,6 +8815,22 @@
         } else {
           html += `<div class="text-slate-400 text-xs text-center py-4">لا توجد وظائف مسجلة في هذه الجلسة</div>`;
         }
+      } else if (svc === 'interview_prep') {
+        const qs = Array.isArray(p.questions) ? p.questions : [];
+        const gaps = Array.isArray(p.gap_defense_strategies) ? p.gap_defense_strategies : [];
+        const isAr = currentUiLang === 'ar';
+        html += `<div class="space-y-4">
+          <div class="p-4 rounded-xl bg-fuchsia-950/30 border border-fuchsia-500/30 flex items-center justify-between gap-4">
+            <div>
+              <div class="text-xs font-black text-fuchsia-300">${escapeHtml(p.target_role || '')}${p.company_name ? ' — ' + escapeHtml(p.company_name) : ''}</div>
+              <div class="text-xs text-slate-300 mt-1">${escapeHtml(isAr ? (p.fit_verdict_ar || p.fit_verdict_en || '') : (p.fit_verdict_en || p.fit_verdict_ar || ''))}</div>
+            </div>
+            <div class="text-2xl font-black text-fuchsia-400 shrink-0">${escapeHtml(String(p.readiness_score ?? '—'))}%</div>
+          </div>
+          ${(p.elevator_pitch && p.elevator_pitch.pitch_30s) ? `<div class="p-3.5 rounded-xl bg-slate-900 border border-slate-800 text-xs text-slate-200"><div class="font-black text-emerald-300 mb-1">${isAr ? 'النبذة الافتتاحية (30 ثانية)' : '30s Elevator Pitch'}</div>${escapeHtml(p.elevator_pitch.pitch_30s)}</div>` : ''}
+          ${qs.length ? `<div class="space-y-2"><div class="text-xs font-black text-white">${isAr ? 'الأسئلة المتوقعة وإجابات STAR' : 'Tailored Questions & STAR Answers'} (${qs.length})</div>${qs.slice(0, 6).map((q, i) => `<div class="p-3 rounded-xl bg-slate-900 border border-slate-800 space-y-1"><div class="text-xs font-bold text-fuchsia-300">${i + 1}. ${escapeHtml(q.question || '')}</div><div class="text-[11px] text-slate-300 leading-relaxed">${escapeHtml(q.model_answer || '')}</div></div>`).join('')}</div>` : ''}
+          ${gaps.length ? `<div class="space-y-2"><div class="text-xs font-black text-amber-300">${isAr ? 'استراتيجيات سد الفجوات' : 'Gap Defense Scripts'}</div>${gaps.map(g => `<div class="p-3 rounded-xl bg-slate-900 border border-slate-800 text-[11px] text-slate-300"><strong class="text-amber-300">${escapeHtml(g.gap || '')}:</strong> ${escapeHtml(g.say_instead || '')}</div>`).join('')}</div>` : ''}
+        </div>`;
       } else {
         html += `<pre class="text-slate-300 text-[11px] whitespace-pre-wrap leading-relaxed">${escapeHtml(JSON.stringify(p, null, 2))}</pre>`;
       }
@@ -8986,6 +9241,409 @@
       } catch (err) {
         showToast('⚠️ ' + (err.message || String(err)), 'error');
       }
+    }
+
+    // ── INTERVIEW PREP COACH (25-YEAR HR ENGINE) ─────────────────────
+    window._lastInterviewReport = null;
+    window._activeInterviewCategory = 'ALL';
+
+    async function loadInterviewPageContext() {
+      const sel = document.getElementById('iv-cv-select');
+      if (!sel) return;
+      const prevVal = sel.value;
+      try {
+        const res = await fetch('/api/user/outputs', { headers: getAuthHeaders() });
+        if (!res.ok) return;
+        const data = await safeJson(res);
+        const cvOutputs = (data.outputs || []).filter(o => o.service_type === 'cv' || o.service_type === 'tailored_cv');
+        const isAr = currentUiLang === 'ar';
+        const defaultOpt = isAr
+          ? '<option value="">-- بدون استيراد (اعتماداً على الملف أو النص بالأسفل) --</option>'
+          : '<option value="">-- No import (use uploaded file or pasted text below) --</option>';
+        const activeOpt = currentJobId
+          ? `<option value="__current__">${isAr ? '✨ السيرة الذاتية الحالية المفتوحة في الاستوديو' : '✨ Current Active CV in Studio'} (#${escapeHtml(currentJobId)})</option>`
+          : '';
+        sel.innerHTML = defaultOpt + activeOpt + cvOutputs.map(o =>
+          `<option value="${o.id}">${escapeHtml(o.title || ('CV #' + o.id))} (${escapeHtml((o.created_at || '').slice(0, 10))})</option>`
+        ).join('');
+        if (prevVal && [...sel.options].some(o => o.value === prevVal)) sel.value = prevVal;
+      } catch (e) {}
+    }
+
+    function copyInterviewText(text) {
+      if (!text) return;
+      navigator.clipboard?.writeText(text).then(() => {
+        showToast(currentUiLang === 'ar' ? '✅ تم النسخ إلى الحافظة' : '✅ Copied to clipboard', 'success');
+      }).catch(() => {});
+    }
+
+    async function generateInterviewPrep() {
+      const isAr = currentUiLang === 'ar';
+      const cvSel = document.getElementById('iv-cv-select')?.value || '';
+      const cvFile = document.getElementById('iv-cv-file')?.files?.[0] || null;
+      const cvText = (document.getElementById('iv-cv-text')?.value || '').trim();
+      const jdFile = document.getElementById('iv-jd-file')?.files?.[0] || null;
+      const jdText = (document.getElementById('iv-jd-text')?.value || '').trim();
+      const targetRole = (document.getElementById('iv-target-role')?.value || '').trim();
+      const companyName = (document.getElementById('iv-company-name')?.value || '').trim();
+      const stage = document.getElementById('iv-stage')?.value || 'technical_functional';
+      const language = document.getElementById('iv-language')?.value || 'both';
+
+      if (!cvSel && !cvFile && !cvText) {
+        showToast(isAr ? '⚠️ يرجى اختيار سيرة ذاتية من المنصة أو رفع/لصق سيرتك الذاتية' : '⚠️ Please select a saved CV, upload a CV file, or paste your CV text', 'error');
+        return;
+      }
+      if (!jdFile && !jdText) {
+        showToast(isAr ? '⚠️ يرجى إدخال الوصف الوظيفي (نص أو ملف) للوظيفة المستهدفة' : '⚠️ Please paste or upload the target Job Description', 'error');
+        return;
+      }
+
+      const emptyEl = document.getElementById('iv-empty-state');
+      const loadEl = document.getElementById('iv-loading-state');
+      const resEl = document.getElementById('iv-results-panel');
+      const btn = document.getElementById('iv-generate-btn');
+
+      emptyEl?.classList.add('hidden');
+      resEl?.classList.add('hidden');
+      loadEl?.classList.remove('hidden');
+      if (btn) btn.disabled = true;
+
+      try {
+        const fd = new FormData();
+        fd.append('cv_text', cvText);
+        fd.append('jd_text', jdText);
+        fd.append('target_role', targetRole);
+        fd.append('company_name', companyName);
+        fd.append('interview_stage', stage);
+        fd.append('language', language);
+        if (cvSel === '__current__' && currentJobId) {
+          fd.append('job_id', currentJobId);
+        } else if (cvSel) {
+          fd.append('output_id', cvSel);
+        }
+        if (cvFile) fd.append('cv_file', cvFile);
+        if (jdFile) fd.append('jd_file', jdFile);
+        const userApiKey = document.getElementById('gemini-api-key-input')?.value?.trim();
+        if (userApiKey) fd.append('api_key', userApiKey);
+
+        const res = await fetch('/api/interview-prep', {
+          method: 'POST',
+          headers: getAuthHeaders(),
+          body: fd,
+        });
+        const data = await safeJson(res);
+        if (!res.ok || data.status !== 'success' || !data.report) {
+          throw new Error(data.detail || (isAr ? 'تعذر إنشاء خطة التجهيز للانترفيو' : 'Failed to generate interview playbook'));
+        }
+
+        window._lastInterviewReport = data.report;
+        window._activeInterviewCategory = 'ALL';
+        renderInterviewResults(data.report);
+        loadEl?.classList.add('hidden');
+        resEl?.classList.remove('hidden');
+        switchInterviewTab('questions');
+        showToast(isAr ? '✅ تم إعداد خطة الانترفيو وحفظها في مجلد التجهيز للانترفيو' : '✅ Interview Playbook ready & saved to My Sessions', 'success');
+      } catch (err) {
+        loadEl?.classList.add('hidden');
+        if (!window._lastInterviewReport) emptyEl?.classList.remove('hidden');
+        else resEl?.classList.remove('hidden');
+        showToast('⚠️ ' + (err.message || String(err)), 'error');
+      } finally {
+        if (btn) btn.disabled = false;
+      }
+    }
+
+    function switchInterviewTab(tabKey) {
+      document.querySelectorAll('.iv-tab-pane').forEach(el => el.classList.add('hidden'));
+      document.querySelectorAll('.iv-tab-btn').forEach(btn => {
+        btn.className = 'iv-tab-btn px-3.5 py-2 rounded-xl text-xs font-bold text-slate-300 hover:bg-slate-800 transition';
+      });
+      const pane = document.getElementById(`iv-tab-${tabKey}`);
+      const activeBtn = document.getElementById(`iv-tab-btn-${tabKey}`);
+      if (pane) pane.classList.remove('hidden');
+      if (activeBtn) activeBtn.className = 'iv-tab-btn px-3.5 py-2 rounded-xl text-xs font-black bg-fuchsia-600 text-white transition';
+      lucide.createIcons();
+    }
+
+    function filterInterviewQuestions(cat) {
+      window._activeInterviewCategory = cat;
+      if (window._lastInterviewReport) renderInterviewQuestionsTab(window._lastInterviewReport);
+    }
+
+    function openPracticeQuestion(idx) {
+      const r = window._lastInterviewReport;
+      if (!r || !Array.isArray(r.questions) || !r.questions[idx]) return;
+      const q = r.questions[idx];
+      const qInput = document.getElementById('iv-sim-question');
+      const aInput = document.getElementById('iv-sim-answer');
+      const fb = document.getElementById('iv-sim-feedback');
+      if (qInput) qInput.value = q.question || '';
+      if (aInput) aInput.value = '';
+      if (fb) { fb.innerHTML = ''; fb.classList.add('hidden'); }
+      switchInterviewTab('simulator');
+      aInput?.focus();
+    }
+
+    function renderInterviewResults(r) {
+      const isAr = currentUiLang === 'ar';
+      const score = Number(r.readiness_score ?? 75);
+      const sec = r.section_scores || {};
+      const axisLabels = isAr
+        ? { role_alignment: 'التوافق مع الدور', star_story_readiness: 'جاهزية قصص STAR', technical_depth: 'العمق الفني', executive_presence: 'الحضور التنفيذي', gap_defense: 'تغطية الفجوات' }
+        : { role_alignment: 'Role Alignment', star_story_readiness: 'STAR Readiness', technical_depth: 'Technical Depth', executive_presence: 'Executive Presence', gap_defense: 'Gap Defense' };
+
+      const readinessCard = document.getElementById('iv-readiness-card');
+      if (readinessCard) {
+        readinessCard.innerHTML = `
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div class="space-y-1">
+              <div class="text-[11px] font-bold text-fuchsia-300 uppercase tracking-wider">${escapeHtml(r.company_name || '')} · ${escapeHtml(r.target_role || '')}</div>
+              <h3 class="text-lg font-black text-white">${isAr ? 'مؤشر الجاهزية للمقابلة' : 'Executive Interview Readiness'}</h3>
+              <p class="text-xs text-slate-300 leading-relaxed">${escapeHtml(isAr ? (r.fit_verdict_ar || r.fit_verdict_en || '') : (r.fit_verdict_en || r.fit_verdict_ar || ''))}</p>
+            </div>
+            <div class="shrink-0 flex items-center gap-3 px-4 py-3 rounded-2xl bg-slate-950/90 border border-fuchsia-500/30">
+              <div class="text-center">
+                <div class="text-3xl font-black text-fuchsia-400">${score}%</div>
+                <div class="text-[10px] text-slate-400 font-bold">${isAr ? 'الجاهزية' : 'Readiness'}</div>
+              </div>
+              <div class="px-3 py-1.5 rounded-xl bg-fuchsia-500/20 text-fuchsia-300 font-black text-base">${escapeHtml(r.grade || 'A')}</div>
+            </div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-5 gap-3 pt-2 border-t border-slate-800/80">
+            ${Object.entries(axisLabels).map(([k, lbl]) => {
+              const v = Math.max(0, Math.min(100, Number(sec[k] ?? score)));
+              return `<div class="space-y-1">
+                <div class="flex items-center justify-between text-[11px]"><span class="text-slate-300 font-semibold">${escapeHtml(lbl)}</span><span class="text-fuchsia-300 font-black">${v}%</span></div>
+                <div class="h-1.5 rounded-full bg-slate-800 overflow-hidden"><div class="h-full rounded-full bg-gradient-to-r from-fuchsia-500 to-cyan-400" style="width:${v}%"></div></div>
+              </div>`;
+            }).join('')}
+          </div>`;
+      }
+
+      const mindset = r.interviewer_mindset || {};
+      const mindsetCard = document.getElementById('iv-mindset-card');
+      if (mindsetCard) {
+        mindsetCard.innerHTML = `
+          <div class="flex items-center justify-between">
+            <h4 class="text-sm font-black text-white flex items-center gap-2">
+              <i data-lucide="brain" class="w-4 h-4 text-amber-400"></i>
+              <span>${isAr ? 'عقلية المحاور ومعايير التقييم الخفية' : 'Hiring Manager Mindset & Hidden Criteria'}</span>
+            </h4>
+          </div>
+          ${mindset.winning_positioning ? `<div class="p-3 rounded-xl bg-fuchsia-500/10 border border-fuchsia-500/25 text-xs text-fuchsia-100"><strong class="text-fuchsia-300">${isAr ? 'زاوية التموضع الفائزة:' : 'Winning Positioning:'}</strong> ${escapeHtml(mindset.winning_positioning)}</div>` : ''}
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+            <div class="p-3.5 rounded-2xl bg-slate-950/70 border border-emerald-500/20 space-y-1.5">
+              <div class="font-black text-emerald-300">${isAr ? '✅ ما يبحث عنه المحاور فعلياً' : '✅ What They Really Want'}</div>
+              <ul class="space-y-1 text-[11px] text-slate-300 list-disc list-inside">${(mindset.what_they_really_want || []).map(x => `<li>${escapeHtml(x)}</li>`).join('')}</ul>
+            </div>
+            <div class="p-3.5 rounded-2xl bg-slate-950/70 border border-rose-500/20 space-y-1.5">
+              <div class="font-black text-rose-300">${isAr ? '🚩 إشارات خطر يجب تجنبها' : '🚩 Red Flags to Avoid'}</div>
+              <ul class="space-y-1 text-[11px] text-slate-300 list-disc list-inside">${(mindset.red_flags_to_avoid || []).map(x => `<li>${escapeHtml(x)}</li>`).join('')}</ul>
+            </div>
+          </div>`;
+      }
+
+      renderInterviewQuestionsTab(r);
+      renderInterviewPitchAndGapsTab(r);
+      renderInterviewAskAndNegotiateTab(r);
+      lucide.createIcons();
+    }
+
+    function renderInterviewQuestionsTab(r) {
+      const isAr = currentUiLang === 'ar';
+      const pane = document.getElementById('iv-tab-questions');
+      if (!pane) return;
+      const qs = Array.isArray(r.questions) ? r.questions : [];
+      const cats = ['ALL', ...Array.from(new Set(qs.map(q => q.category).filter(Boolean)))];
+      const activeCat = window._activeInterviewCategory || 'ALL';
+      const filtered = activeCat === 'ALL' ? qs : qs.filter(q => q.category === activeCat);
+
+      const filterBar = `<div class="flex flex-wrap items-center gap-2">
+        ${cats.map(c => {
+          const label = c === 'ALL' ? (isAr ? `الكل (${qs.length})` : `All (${qs.length})`) : c;
+          const active = c === activeCat;
+          return `<button type="button" onclick="filterInterviewQuestions('${escapeHtml(c).replace(/'/g, "\\'")}')" class="px-3 py-1.5 rounded-xl text-[11px] font-bold transition ${active ? 'bg-fuchsia-600 text-white' : 'bg-slate-900 border border-slate-700 text-slate-300 hover:bg-slate-800'}">${escapeHtml(label)}</button>`;
+        }).join('')}
+      </div>`;
+
+      const cards = filtered.map((q) => {
+        const origIdx = qs.indexOf(q);
+        const star = q.star_breakdown || {};
+        const hasStar = star.situation || star.task || star.action || star.result;
+        return `<div class="glass-card rounded-2xl p-5 border border-slate-800 space-y-3">
+          <div class="flex flex-wrap items-start justify-between gap-2">
+            <div class="space-y-1">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="px-2 py-0.5 rounded-md bg-fuchsia-500/20 text-fuchsia-300 text-[10px] font-black">${escapeHtml(q.category || 'Interview')}</span>
+                <span class="px-2 py-0.5 rounded-md bg-slate-800 text-slate-300 text-[10px] font-bold">${escapeHtml(q.difficulty || 'Standard')}</span>
+              </div>
+              <h5 class="text-sm font-black text-white">${origIdx + 1}. ${escapeHtml(q.question || '')}</h5>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button type="button" onclick="openPracticeQuestion(${origIdx})" class="px-2.5 py-1.5 rounded-lg bg-cyan-600/20 hover:bg-cyan-600/35 border border-cyan-500/30 text-[11px] font-bold text-cyan-200 transition">${isAr ? '🎙️ تدرب الآن' : '🎙️ Practice'}</button>
+              <button type="button" onclick="copyInterviewText(window._lastInterviewReport.questions[${origIdx}].model_answer)" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[11px] font-bold text-slate-200 transition">${isAr ? 'نسخ' : 'Copy'}</button>
+            </div>
+          </div>
+          ${q.why_they_ask ? `<div class="text-[11px] text-amber-300/90 bg-amber-500/10 border border-amber-500/20 rounded-xl px-3 py-2"><strong>${isAr ? 'هدف المحاور:' : 'Recruiter Intent:'}</strong> ${escapeHtml(q.why_they_ask)}</div>` : ''}
+          <div class="p-3.5 rounded-xl bg-slate-950/80 border border-emerald-500/20 text-xs text-slate-200 leading-relaxed">
+            <div class="text-[11px] font-black text-emerald-300 mb-1">${isAr ? 'الإجابة النموذجية المخصصة:' : 'Tailored Executive Answer:'}</div>
+            ${escapeHtml(q.model_answer || '')}
+          </div>
+          ${hasStar ? `<div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px]">
+            ${star.situation ? `<div class="p-2.5 rounded-xl bg-slate-900 border border-slate-800"><strong class="text-cyan-300">S:</strong> ${escapeHtml(star.situation)}</div>` : ''}
+            ${star.task ? `<div class="p-2.5 rounded-xl bg-slate-900 border border-slate-800"><strong class="text-cyan-300">T:</strong> ${escapeHtml(star.task)}</div>` : ''}
+            ${star.action ? `<div class="p-2.5 rounded-xl bg-slate-900 border border-slate-800"><strong class="text-cyan-300">A:</strong> ${escapeHtml(star.action)}</div>` : ''}
+            ${star.result ? `<div class="p-2.5 rounded-xl bg-slate-900 border border-slate-800"><strong class="text-emerald-300">R:</strong> ${escapeHtml(star.result)}</div>` : ''}
+          </div>` : ''}
+          ${q.avoid_mistakes ? `<div class="text-[11px] text-rose-300"><strong>${isAr ? 'تجنب:' : 'Avoid:'}</strong> ${escapeHtml(q.avoid_mistakes)}</div>` : ''}
+        </div>`;
+      }).join('');
+
+      pane.innerHTML = filterBar + cards;
+    }
+
+    function renderInterviewPitchAndGapsTab(r) {
+      const isAr = currentUiLang === 'ar';
+      const pane = document.getElementById('iv-tab-pitch_gaps');
+      if (!pane) return;
+      const pitch = r.elevator_pitch || {};
+      const gaps = Array.isArray(r.gap_defense_strategies) ? r.gap_defense_strategies : [];
+
+      pane.innerHTML = `
+        <div class="glass-card rounded-2xl p-5 border border-emerald-500/25 space-y-3">
+          <h4 class="text-sm font-black text-emerald-300">${isAr ? '🎤 النبذة الافتتاحية (Tell Me About Yourself)' : '🎤 Tailored Elevator Pitch'}</h4>
+          <div class="p-3.5 rounded-xl bg-slate-950 border border-slate-800 space-y-1.5">
+            <div class="flex items-center justify-between"><span class="text-[11px] font-black text-cyan-300">${isAr ? 'نسخة سريعة (30 ثانية)' : '30-Second Pitch'}</span><button type="button" onclick="copyInterviewText(window._lastInterviewReport.elevator_pitch.pitch_30s)" class="text-[10px] px-2 py-0.5 rounded bg-slate-800 text-slate-300">${isAr ? 'نسخ' : 'Copy'}</button></div>
+            <p class="text-xs text-slate-200 leading-relaxed">${escapeHtml(pitch.pitch_30s || '')}</p>
+          </div>
+          <div class="p-3.5 rounded-xl bg-slate-950 border border-slate-800 space-y-1.5">
+            <div class="flex items-center justify-between"><span class="text-[11px] font-black text-fuchsia-300">${isAr ? 'نسخة تنفيذية شاملة (90 ثانية)' : '90-Second Executive Narrative'}</span><button type="button" onclick="copyInterviewText(window._lastInterviewReport.elevator_pitch.pitch_90s)" class="text-[10px] px-2 py-0.5 rounded bg-slate-800 text-slate-300">${isAr ? 'نسخ' : 'Copy'}</button></div>
+            <p class="text-xs text-slate-200 leading-relaxed">${escapeHtml(pitch.pitch_90s || '')}</p>
+          </div>
+          ${(pitch.key_proof_points || []).length ? `<div class="text-[11px] text-slate-300"><strong class="text-white">${isAr ? 'أقوى 3 أدلة من سيرتك:' : 'Top 3 CV Proof Points:'}</strong><ul class="list-disc list-inside mt-1 space-y-1">${pitch.key_proof_points.map(x => `<li>${escapeHtml(x)}</li>`).join('')}</ul></div>` : ''}
+        </div>
+        <div class="space-y-3">
+          <h4 class="text-sm font-black text-amber-300 px-1">${isAr ? '🛡️ استراتيجيات سد الفجوات والرد الدبلوماسي' : '🛡️ Diplomatic Gap Defense (Bridge & Pivot)'}</h4>
+          ${gaps.map(g => `<div class="glass-card rounded-2xl p-4 border border-amber-500/25 space-y-2 text-xs">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-black text-white">${escapeHtml(g.gap || '')}</span>
+              <span class="px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 text-[10px] font-black">${escapeHtml(g.risk_level || 'Medium')}</span>
+            </div>
+            <div class="p-2.5 rounded-xl bg-rose-950/30 border border-rose-500/20 text-[11px] text-rose-200"><strong>${isAr ? '❌ لا تقل:' : "❌ Don't Say:"}</strong> ${escapeHtml(g.dont_say || '')}</div>
+            <div class="p-2.5 rounded-xl bg-emerald-950/30 border border-emerald-500/20 text-[11px] text-emerald-100"><strong>${isAr ? '✅ قل بدلاً من ذلك:' : '✅ Say Instead:'}</strong> ${escapeHtml(g.say_instead || '')}</div>
+            ${g.bridge_proof ? `<div class="text-[11px] text-cyan-300"><strong>${isAr ? 'الدليل الداعم من خبراتك:' : 'Bridge Proof:'}</strong> ${escapeHtml(g.bridge_proof)}</div>` : ''}
+          </div>`).join('')}
+        </div>`;
+    }
+
+    function renderInterviewAskAndNegotiateTab(r) {
+      const isAr = currentUiLang === 'ar';
+      const pane = document.getElementById('iv-tab-ask_negotiate');
+      if (!pane) return;
+      const askQs = Array.isArray(r.questions_to_ask_interviewer) ? r.questions_to_ask_interviewer : [];
+      const neg = r.negotiation_playbook || {};
+      const chk = Array.isArray(r.prep_checklist) ? r.prep_checklist : [];
+
+      pane.innerHTML = `
+        <div class="glass-card rounded-2xl p-5 border border-cyan-500/25 space-y-3">
+          <h4 class="text-sm font-black text-cyan-300">${isAr ? '💡 أذكى 5 أسئلة تطرحها على المحاور' : '💡 5 High-IQ Questions to Ask the Interviewer'}</h4>
+          <div class="space-y-2.5">
+            ${askQs.map((q, i) => `<div class="p-3.5 rounded-xl bg-slate-950 border border-slate-800 space-y-1">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-[10px] px-2 py-0.5 rounded bg-cyan-500/20 text-cyan-300 font-bold">${escapeHtml(q.audience || 'Interviewer')}</span>
+              </div>
+              <div class="text-xs font-bold text-white">${i + 1}. ${escapeHtml(q.question || '')}</div>
+              <div class="text-[11px] text-slate-400">${escapeHtml(q.why_it_impresses || '')}</div>
+            </div>`).join('')}
+          </div>
+        </div>
+        <div class="glass-card rounded-2xl p-5 border border-emerald-500/25 space-y-3 text-xs">
+          <h4 class="text-sm font-black text-emerald-300">${isAr ? '💼 استراتيجية التفاوض على الراتب ورسالة المتابعة' : '💼 Salary Negotiation & 48h Follow-Up Email'}</h4>
+          ${neg.anchor_strategy ? `<div class="p-3 rounded-xl bg-slate-950 border border-slate-800 text-slate-200"><strong class="text-amber-300">${isAr ? 'استراتيجية الراتب:' : 'Anchor Strategy:'}</strong> ${escapeHtml(neg.anchor_strategy)}</div>` : ''}
+          ${neg.closing_statement ? `<div class="p-3 rounded-xl bg-slate-950 border border-slate-800 text-slate-200"><strong class="text-fuchsia-300">${isAr ? 'جملة الختام القوية:' : 'Closing Statement:'}</strong> ${escapeHtml(neg.closing_statement)}</div>` : ''}
+          ${neg.thank_you_email_body ? `<div class="p-3.5 rounded-xl bg-slate-950 border border-slate-800 space-y-1.5">
+            <div class="flex items-center justify-between"><span class="font-black text-emerald-300">${isAr ? 'رسالة شكر بعد المقابلة (48 ساعة)' : '48h Thank-You Email'}</span><button type="button" onclick="copyInterviewText((window._lastInterviewReport.negotiation_playbook.thank_you_email_subject||'') + '\\n\\n' + (window._lastInterviewReport.negotiation_playbook.thank_you_email_body||''))" class="text-[10px] px-2 py-0.5 rounded bg-slate-800 text-slate-300">${isAr ? 'نسخ الرسالة' : 'Copy Email'}</button></div>
+            <div class="text-[11px] text-slate-400">Subject: ${escapeHtml(neg.thank_you_email_subject || '')}</div>
+            <div class="text-xs text-slate-200 whitespace-pre-wrap leading-relaxed">${escapeHtml(neg.thank_you_email_body || '')}</div>
+          </div>` : ''}
+        </div>
+        ${chk.length ? `<div class="glass-card rounded-2xl p-5 border border-slate-800 space-y-2">
+          <h4 class="text-sm font-black text-white">${isAr ? '⏱️ قائمة المراجعة قبل المقابلة' : '⏱️ Pre-Interview Action Checklist'}</h4>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">${chk.map(c => `<div class="p-3 rounded-xl bg-slate-950 border border-slate-800 text-[11px]"><span class="text-fuchsia-300 font-black">${escapeHtml(c.timeframe || '')}:</span> <span class="text-slate-300">${escapeHtml(c.task || '')}</span></div>`).join('')}</div>
+        </div>` : ''}`;
+    }
+
+    async function evaluatePracticeAnswer() {
+      const isAr = currentUiLang === 'ar';
+      const question = (document.getElementById('iv-sim-question')?.value || '').trim();
+      const userAnswer = (document.getElementById('iv-sim-answer')?.value || '').trim();
+      const fbEl = document.getElementById('iv-sim-feedback');
+      const btn = document.getElementById('iv-sim-eval-btn');
+      const r = window._lastInterviewReport || {};
+
+      if (!question || userAnswer.length < 15) {
+        showToast(isAr ? '⚠️ اكتب السؤال وإجابتك التدريبية (15 حرفاً على الأقل)' : '⚠️ Enter a question and your practice answer (at least 15 chars)', 'error');
+        return;
+      }
+      if (btn) btn.disabled = true;
+      if (fbEl) {
+        fbEl.classList.remove('hidden');
+        fbEl.innerHTML = `<div class="text-xs text-cyan-300 animate-pulse py-3">${isAr ? '⏳ جاري تقييم إجابتك كخبير موارد بشرية...' : '⏳ Evaluating your answer as a 25-year HR Coach...'}</div>`;
+      }
+      try {
+        const res = await fetch('/api/interview-evaluate', {
+          method: 'POST',
+          headers: { ...getAuthHeaders(), 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            question,
+            user_answer: userAnswer,
+            jd_text: (document.getElementById('iv-jd-text')?.value || '').trim(),
+            target_role: r.target_role || document.getElementById('iv-target-role')?.value || '',
+            company_name: r.company_name || document.getElementById('iv-company-name')?.value || '',
+            language: document.getElementById('iv-language')?.value || 'both',
+            api_key: document.getElementById('gemini-api-key-input')?.value?.trim() || '',
+          }),
+        });
+        const data = await safeJson(res);
+        if (!res.ok || data.status !== 'success' || !data.evaluation) throw new Error(data.detail || 'Evaluation failed');
+        const ev = data.evaluation;
+        const sc = ev.star_check || {};
+        fbEl.innerHTML = `
+          <div class="p-4 rounded-2xl bg-slate-950 border border-cyan-500/30 space-y-3">
+            <div class="flex items-center justify-between">
+              <div class="text-xs font-black text-cyan-300">${isAr ? 'تقييم خبير الموارد البشرية' : 'HR Coach Evaluation'}</div>
+              <div class="flex items-center gap-2">
+                <span class="text-lg font-black text-white">${ev.score}%</span>
+                <span class="px-2 py-0.5 rounded bg-cyan-500/20 text-cyan-300 text-xs font-black">${escapeHtml(ev.grade || '')}</span>
+              </div>
+            </div>
+            <div class="flex flex-wrap gap-1.5 text-[10px]">
+              ${['situation','task','action','result'].map(k => `<span class="px-2 py-0.5 rounded-full font-bold ${sc[k] ? 'bg-emerald-500/20 text-emerald-300' : 'bg-rose-500/20 text-rose-300'}">${k.toUpperCase()}: ${sc[k] ? '✓' : '✗'}</span>`).join('')}
+            </div>
+            <p class="text-xs text-slate-200">${escapeHtml(isAr ? (ev.feedback_ar || ev.feedback_en || '') : (ev.feedback_en || ev.feedback_ar || ''))}</p>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px]">
+              <div class="p-2.5 rounded-xl bg-emerald-950/30 border border-emerald-500/20 text-emerald-200"><strong>${isAr ? 'نقاط القوة:' : 'Strengths:'}</strong><ul class="list-disc list-inside mt-1">${(ev.strengths || []).map(x => `<li>${escapeHtml(x)}</li>`).join('')}</ul></div>
+              <div class="p-2.5 rounded-xl bg-amber-950/30 border border-amber-500/20 text-amber-200"><strong>${isAr ? 'نقاط التحسين:' : 'Improvements:'}</strong><ul class="list-disc list-inside mt-1">${(ev.improvements || []).map(x => `<li>${escapeHtml(x)}</li>`).join('')}</ul></div>
+            </div>
+            ${ev.upgraded_answer ? `<div class="p-3 rounded-xl bg-slate-900 border border-fuchsia-500/25 text-xs text-slate-100"><div class="flex items-center justify-between mb-1"><strong class="text-fuchsia-300">${isAr ? '✨ النسخة التنفيذية المحسّنة:' : '✨ Upgraded Executive Answer:'}</strong><button type="button" onclick="copyInterviewText(this.parentElement.nextSibling.textContent)" class="text-[10px] px-2 py-0.5 rounded bg-slate-800 text-slate-300">${isAr ? 'نسخ' : 'Copy'}</button></div><div>${escapeHtml(ev.upgraded_answer)}</div></div>` : ''}
+          </div>`;
+      } catch (err) {
+        fbEl.innerHTML = `<div class="text-xs text-rose-400">⚠️ ${escapeHtml(err.message || String(err))}</div>`;
+      } finally {
+        if (btn) btn.disabled = false;
+      }
+    }
+
+    function exportInterviewPlaybook(mode = 'html') {
+      const r = window._lastInterviewReport;
+      if (!r) return;
+      const html = _buildPrintableHtmlReport({ title: `Interview Playbook — ${r.target_role || ''}`, service_type: 'interview_prep', summary: `${r.company_name || ''} · Readiness ${r.readiness_score || 0}%`, created_at: new Date().toISOString().slice(0, 16) }, r);
+      if (mode === 'print') {
+        const w = window.open('', '_blank');
+        if (w) { w.document.write(html); w.document.close(); setTimeout(() => w.print(), 350); }
+        return;
+      }
+      _downloadBlobFile(`${_safeFileSlug('Interview_Playbook_' + (r.target_role || 'Role'))}.html`, html, 'text/html;charset=utf-8');
     }
 
   </script>
