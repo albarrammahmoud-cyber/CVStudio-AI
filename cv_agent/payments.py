@@ -40,6 +40,13 @@ PRICING_CATALOG: Dict[str, Dict[str, Any]] = {
         "type": "micro",
         "quotas": {"cv_quota": 0, "ats_quota": 0, "cl_quota": 0, "linkedin_quota": 1},
     },
+    "interview_prep": {
+        "title_ar": "التجهيز الاحترافي للانترفيو لوظيفة محددة (ملفان PDF عربي وإنجليزي + محاكي)",
+        "title_en": "Executive Job-Specific Interview Prep (AR + EN PDF + Live Simulator)",
+        "amount_egp": 75.0,
+        "type": "micro",
+        "quotas": {"cv_quota": 0, "ats_quota": 0, "cl_quota": 0, "linkedin_quota": 0, "jobs_quota": 0, "interview_quota": 1},
+    },
     "bundle": {
         "title_ar": "الحزمة الكاملة للتقديم الوظيفي",
         "title_en": "All-in-One Job Application Pack",
@@ -62,11 +69,11 @@ PRICING_CATALOG: Dict[str, Dict[str, Any]] = {
         "quotas": {"cv_quota": 0, "ats_quota": 0, "cl_quota": 0, "linkedin_quota": 0, "jobs_quota": 10},
     },
     "career_complete": {
-        "title_ar": "باقة «فرصتك الكاملة™» — جميع خدمات المنصة + 10 فرص عمل",
-        "title_en": "CareerComplete™ — All Platform Services + 10 AI Job Matches",
-        "amount_egp": 230.0,
+        "title_ar": "باقة «فرصتك الكاملة™» — جميع خدمات المنصة + التجهيز للانترفيو + 10 فرص عمل",
+        "title_en": "CareerComplete™ — All Platform Services + Interview Prep + 10 AI Job Matches",
+        "amount_egp": 260.0,
         "type": "micro",
-        "quotas": {"cv_quota": 1, "ats_quota": 1, "cl_quota": 1, "linkedin_quota": 1, "jobs_quota": 10},
+        "quotas": {"cv_quota": 1, "ats_quota": 1, "cl_quota": 1, "linkedin_quota": 1, "jobs_quota": 10, "interview_quota": 1},
     },
     "sub_starter": {
         "title_ar": "اشتراك الباقة التمهيدية Starter",

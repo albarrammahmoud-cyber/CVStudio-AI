@@ -252,6 +252,7 @@ def _require_service_quota(user: Dict[str, Any], service_type: str) -> None:
         "ats": ("ats_quota", "فحص ATS العميق"),
         "cover_letter": ("cl_quota", "خطاب التقديم التنفيذي"),
         "linkedin": ("linkedin_quota", "تحسين ملف LinkedIn الشامل"),
+        "interview_prep": ("interview_quota", "التجهيز الاحترافي للانترفيو"),
     }
     q_key, label_ar = quota_map.get(service_type, ("cv_quota", "الخدمة"))
     if int(user.get(q_key) or 0) < 1:
@@ -2139,13 +2140,7 @@ async def api_interview_prep(
     reverse questions, and salary negotiation playbook for a specific job.
     """
     _check_rate_limit(request, "ai", max_req=25, window_sec=60)
-    if _user.get("role_id") != "admin":
-        st = (_user.get("subscription_status") or "").lower()
-        if st in ("pending", "suspended", "expired"):
-            raise HTTPException(
-                status_code=403,
-                detail="حسابك معطّل حالياً وبانتظار مراجعة وموافقة الإدارة."
-            )
+    _require_service_quota(_user, "interview_prep")
 
     resolved_cv = (cv_text or "").strip()
     if output_id and output_id.strip():
@@ -2252,12 +2247,20 @@ async def api_interview_prep(
     except Exception as save_err:
         print(f"⚠️ InterviewPrep save_user_output warning: {save_err}")
 
+    updated_user = db.consume_user_quota(
+        _user["id"],
+        "interview_prep",
+        "التجهيز الاحترافي للانترفيو",
+        f"{role_label}" + (f" — {comp_label}" if comp_label else ""),
+    )
+
     return {
         "status": "success",
         "output_id": out_id,
         "pdf_ar_url": pdf_ar_url,
         "pdf_en_url": pdf_en_url,
         "report": blueprint,
+        "user": updated_user,
     }
 
 
