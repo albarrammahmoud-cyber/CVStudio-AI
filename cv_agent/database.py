@@ -307,9 +307,13 @@ def init_db():
     cur.execute("SELECT COUNT(*) FROM users")
     if _row_val(cur.fetchone(), 0) == 0:
         now = datetime.utcnow()
+        bootstrap_pw = (os.environ.get("ADMIN_PASSWORD") or "").strip()
+        if not bootstrap_pw:
+            bootstrap_pw = secrets.token_urlsafe(12)
+            print(f"⚠️ [SECURITY] Generated one-time bootstrap admin password: {bootstrap_pw} (set ADMIN_PASSWORD env var or change immediately)")
         seed_users = [
             (
-                "admin", "admin@cvstudio.ai", hash_password("admin123"),
+                "admin", "admin@cvstudio.ai", hash_password(bootstrap_pw),
                 "المهندس المسؤول | Admin", "+20 100 000 0001", "CVStudio AI Enterprise",
                 "admin", "Enterprise", "active",
                 now.strftime("%Y-%m-%d"),
@@ -1472,7 +1476,7 @@ def get_stored_file(url_path: str) -> Optional[Dict[str, Any]]:
     conn = get_conn()
     cur = conn.cursor()
     cur.execute(
-        _q("SELECT mime_type, content_b64 FROM stored_files WHERE url_path = ?"),
+        _q("SELECT mime_type, content_b64, user_id FROM stored_files WHERE url_path = ?"),
         (url_path,),
     )
     row = cur.fetchone()
@@ -1481,6 +1485,10 @@ def get_stored_file(url_path: str) -> Optional[Dict[str, Any]]:
         return None
     try:
         raw_bytes = base64.b64decode(_row_val(row, "content_b64"))
-        return {"mime_type": _row_val(row, "mime_type"), "content": raw_bytes}
+        return {
+            "mime_type": _row_val(row, "mime_type"),
+            "content": raw_bytes,
+            "user_id": _row_val(row, "user_id"),
+        }
     except Exception:
         return None

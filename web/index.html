@@ -4006,17 +4006,17 @@
     let currentUserSession = null;
 
     async function checkAuthState() {
-      const token = localStorage.getItem('cvstudio_auth_token') || sessionStorage.getItem('cvstudio_auth_token');
-      if (!token) {
-        showLoginView();
-        return false;
-      }
+      // S6: Migrate away from localStorage for sensitive credentials; rely on HttpOnly cookie + sessionStorage
+      localStorage.removeItem('cvstudio_auth_token');
+      localStorage.removeItem('cvstudio_apikey');
+      const token = sessionStorage.getItem('cvstudio_auth_token') || '';
 
       try {
         const res = await fetch('/api/auth/verify', {
           method: 'POST',
+          credentials: 'same-origin',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ token })
+          body: JSON.stringify(token ? { token } : {})
         });
         const data = await safeJson(res);
         if (res.ok && (data.valid || data.status === 'valid') && data.user) {
@@ -4116,13 +4116,8 @@
         const data = await safeJson(res);
 
         if (res.ok && (data.success || data.status === 'success') && data.token) {
-          if (remember) {
-            localStorage.setItem('cvstudio_auth_token', data.token);
-            sessionStorage.removeItem('cvstudio_auth_token');
-          } else {
-            sessionStorage.setItem('cvstudio_auth_token', data.token);
-            localStorage.removeItem('cvstudio_auth_token');
-          }
+          sessionStorage.setItem('cvstudio_auth_token', data.token);
+          localStorage.removeItem('cvstudio_auth_token');
           currentUserSession = { token: data.token, user: data.user };
           if (usernameInput) usernameInput.value = '';
           if (passwordInput) {
@@ -4210,8 +4205,8 @@
         });
         const data = await safeJson(res);
         if (res.ok && data.success && data.token) {
-          localStorage.setItem('cvstudio_auth_token', data.token);
-          sessionStorage.removeItem('cvstudio_auth_token');
+          sessionStorage.setItem('cvstudio_auth_token', data.token);
+          localStorage.removeItem('cvstudio_auth_token');
           currentUserSession = { token: data.token, user: data.user };
           const regForm = document.getElementById('register-form');
           const regPass = document.getElementById('reg-password');
@@ -4234,17 +4229,16 @@
     }
 
     async function handleLogout() {
-      const token = localStorage.getItem('cvstudio_auth_token') || sessionStorage.getItem('cvstudio_auth_token');
-      if (token) {
-        try {
-          await fetch('/api/auth/logout', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ token })
-          });
-        } catch (e) {
-          console.warn('Logout notification error:', e);
-        }
+      const token = sessionStorage.getItem('cvstudio_auth_token') || '';
+      try {
+        await fetch('/api/auth/logout', {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(token ? { token } : {})
+        });
+      } catch (e) {
+        console.warn('Logout notification error:', e);
       }
       localStorage.removeItem('cvstudio_auth_token');
       sessionStorage.removeItem('cvstudio_auth_token');
@@ -5222,7 +5216,7 @@
       const languages = document.querySelector('input[name="survey_lang_select"]:checked')?.value || 'both';
       const provider = localStorage.getItem('cvstudio_provider') || 'gemini';
       const model = localStorage.getItem('cvstudio_model') || 'gemini-3.5-flash';
-      const apiKey = localStorage.getItem('cvstudio_apikey') || '';
+      const apiKey = sessionStorage.getItem('cvstudio_apikey') || '';
 
       const restore = setBtn('btn-preview-survey', currentUiLang === 'ar' ? 'جاري تجهيز المعاينة...' : 'Preparing preview...');
       try {
@@ -5263,7 +5257,7 @@
             job_id: currentJobId,
             gap_answers: gapAnswers,
             languages: languages,
-            api_key: localStorage.getItem('cvstudio_apikey') || ''
+            api_key: sessionStorage.getItem('cvstudio_apikey') || ''
           })
         });
         const data = await safeJson(res);
@@ -5282,7 +5276,7 @@
       const languages = document.querySelector('input[name="survey_lang_select"]:checked').value;
       const provider = localStorage.getItem('cvstudio_provider') || 'gemini';
       const model = localStorage.getItem('cvstudio_model') || 'gemini-3.5-flash';
-      const apiKey = localStorage.getItem('cvstudio_apikey') || '';
+      const apiKey = sessionStorage.getItem('cvstudio_apikey') || '';
 
       const restoreSubmit = setBtn('btn-submit-survey', currentUiLang === 'ar' ? 'جاري الإنشاء...' : 'Generating...');
       lockAllActionBtns(true);
@@ -5378,7 +5372,7 @@
       const languages = document.querySelector('input[name="upload_lang_select"]:checked').value;
       const provider = localStorage.getItem('cvstudio_provider') || 'gemini';
       const model = localStorage.getItem('cvstudio_model') || 'gemini-3.5-flash';
-      const apiKey = localStorage.getItem('cvstudio_apikey') || '';
+      const apiKey = sessionStorage.getItem('cvstudio_apikey') || '';
 
       if (enableGapDetection) {
         // Run Stage 1: Extract & Detect Gaps
@@ -5677,7 +5671,7 @@
             job_id: currentJobId,
             gap_answers: gapAnswers,
             languages: languages,
-            api_key: localStorage.getItem('cvstudio_apikey') || ''
+            api_key: sessionStorage.getItem('cvstudio_apikey') || ''
           })
         });
 
@@ -5718,7 +5712,7 @@
             job_id: currentJobId,
             gap_answers: {},
             languages: languages,
-            api_key: localStorage.getItem('cvstudio_apikey') || ''
+            api_key: sessionStorage.getItem('cvstudio_apikey') || ''
           })
         });
 
@@ -5971,7 +5965,9 @@
 
       localStorage.setItem('cvstudio_provider', provider);
       localStorage.setItem('cvstudio_model', model);
-      if (apiKey) localStorage.setItem('cvstudio_apikey', apiKey);
+      localStorage.removeItem('cvstudio_apikey');
+      if (apiKey) sessionStorage.setItem('cvstudio_apikey', apiKey);
+      else sessionStorage.removeItem('cvstudio_apikey');
 
       toggleSettingsModal();
     }
@@ -5979,7 +5975,7 @@
     function loadSavedSettings() {
       const provider = localStorage.getItem('cvstudio_provider') || 'gemini';
       const model = localStorage.getItem('cvstudio_model') || 'gemini-3.5-flash';
-      const apiKey = localStorage.getItem('cvstudio_apikey') || '';
+      const apiKey = sessionStorage.getItem('cvstudio_apikey') || '';
 
       document.getElementById('setting-provider').value = provider;
       updateModelOptions();
@@ -6086,7 +6082,7 @@
 
       const provider = localStorage.getItem('cvstudio_provider') || 'gemini';
       const model = localStorage.getItem('cvstudio_model') || 'gemini-3.5-flash';
-      const apiKey = localStorage.getItem('cvstudio_apikey') || '';
+      const apiKey = sessionStorage.getItem('cvstudio_apikey') || '';
 
       // Show loading state
       const analyzeBtn = document.getElementById('btn-ats-analyze');
@@ -6655,7 +6651,7 @@
         fd.append('jd_text', jdText);
         fd.append('provider', localStorage.getItem('cvstudio_provider') || 'gemini');
         fd.append('model', localStorage.getItem('cvstudio_model') || 'gemini-3.5-flash');
-        const apiKey = localStorage.getItem('cvstudio_apikey') || '';
+        const apiKey = sessionStorage.getItem('cvstudio_apikey') || '';
         if (apiKey) fd.append('api_key', apiKey);
         if (selectedAtsCvFile) fd.append('cv_file', selectedAtsCvFile);
         if (cvOutputId) fd.append('cv_output_id', cvOutputId);
@@ -6772,7 +6768,7 @@
           jd_text: jdText,
           language: language,
           tone: tone,
-          api_key: localStorage.getItem('cvstudio_apikey') || ''
+          api_key: sessionStorage.getItem('cvstudio_apikey') || ''
         };
 
         const res = await fetch('/api/generate-cover-letter', {
@@ -6928,7 +6924,7 @@
           fd.append('work_mode', workMode);
           fd.append('salary_expectation', salaryExp);
           fd.append('model', localStorage.getItem('cvstudio_model') || 'gemini-3.5-flash');
-          fd.append('api_key', localStorage.getItem('cvstudio_apikey') || '');
+          fd.append('api_key', sessionStorage.getItem('cvstudio_apikey') || '');
           res = await fetch('/api/find-jobs-file', {
             method: 'POST',
             headers: getAuthHeaders(),
@@ -6946,7 +6942,7 @@
               work_mode: workMode,
               salary_expectation: salaryExp,
               model: localStorage.getItem('cvstudio_model') || 'gemini-3.5-flash',
-              api_key: localStorage.getItem('cvstudio_apikey') || ''
+              api_key: sessionStorage.getItem('cvstudio_apikey') || ''
             })
           });
         }
@@ -7366,7 +7362,7 @@
           fd.append('output_id', cvSelectVal);
         }
         fd.append('model', localStorage.getItem('cvstudio_model') || 'gemini-3.5-flash');
-        fd.append('api_key', localStorage.getItem('cvstudio_apikey') || '');
+        fd.append('api_key', sessionStorage.getItem('cvstudio_apikey') || '');
         if (selectedLinkedInFile) fd.append('file', selectedLinkedInFile);
 
         const res = await fetch('/api/linkedin-optimize', {
@@ -8057,7 +8053,7 @@
     // SUBSCRIBERS CRM DASHBOARD & INDIVIDUAL DOSSIER
     // ============================================================
     function getAuthHeaders(extra = {}) {
-      const tok = localStorage.getItem('cvstudio_auth_token') || sessionStorage.getItem('cvstudio_auth_token') || '';
+      const tok = sessionStorage.getItem('cvstudio_auth_token') || '';
       const h = { ...extra };
       if (tok) h['Authorization'] = `Bearer ${tok}`;
       return h;

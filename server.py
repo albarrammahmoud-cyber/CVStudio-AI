@@ -29,13 +29,13 @@ from cv_agent.survey import SURVEY_SCHEMA, GOLDEN_SURVEY_DATA, detect_cv_gaps, m
 
 app = FastAPI(title="HirePath AI™ Engine", version="4.0.0")
 
-# Strict CORS configuration
-_raw_origins = os.environ.get("ALLOWED_ORIGINS", "*").strip()
-_allowed_origins = [o.strip() for o in _raw_origins.split(",") if o.strip()] if _raw_origins != "*" else ["*"]
+# Strict CORS configuration (same-origin by default; configure ALLOWED_ORIGINS env for cross-origin)
+_raw_origins = os.environ.get("ALLOWED_ORIGINS", "").strip()
+_allowed_origins = [o.strip() for o in _raw_origins.split(",") if o.strip() and o.strip() != "*"]
 app.add_middleware(
     CORSMiddleware,
     allow_origins=_allowed_origins,
-    allow_credentials=(_allowed_origins != ["*"]),
+    allow_credentials=bool(_allowed_origins),
     allow_methods=["GET", "POST", "PUT", "DELETE", "OPTIONS"],
     allow_headers=["Authorization", "Content-Type", "X-Auth-Token"],
 )
@@ -72,12 +72,19 @@ async def validation_exception_handler(request: Request, exc: RequestValidationE
         content={"success": False, "detail": "بيانات الطلب غير صحيحة", "errors": exc.errors()},
     )
 
+def _server_error_500(exc: Exception, public_msg: str = "حدث خطأ داخلي في الخادم") -> HTTPException:
+    err_id = uuid.uuid4().hex[:8]
+    print(f"❌ Server error [{err_id}]: {type(exc).__name__}: {exc}")
+    return HTTPException(status_code=500, detail=f"{public_msg} (Ref: {err_id})")
+
+
 @app.exception_handler(Exception)
 async def generic_exception_handler(request: Request, exc: Exception):
-    print(f"❌ Unhandled exception on {request.url}: {exc}")
+    err_id = uuid.uuid4().hex[:8]
+    print(f"❌ Unhandled exception [{err_id}] on {request.url.path}: {type(exc).__name__}: {exc}")
     return JSONResponse(
         status_code=500,
-        content={"success": False, "detail": f"خطأ داخلي في الخادم: {type(exc).__name__}: {str(exc)[:300]}"},
+        content={"success": False, "detail": f"خطأ داخلي في الخادم (Ref: {err_id})", "code": 500},
     )
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -90,20 +97,34 @@ os.makedirs(OUTPUT_DIR, exist_ok=True)
 os.makedirs(UPLOADS_DIR, exist_ok=True)
 os.makedirs(CACHE_DIR, exist_ok=True)
 
-# Serve generated outputs from disk when present, or transparently from PostgreSQL stored_files after container restarts
+# Serve generated outputs from disk or PostgreSQL stored_files — strictly authenticated & owner-scoped
 @app.get("/output/{subpath:path}")
-def serve_output_file(subpath: str):
+def serve_output_file(subpath: str, request: Request):
+    _user = _require_user(request)
     clean_rel = subpath.lstrip("/\\")
     target_path = os.path.abspath(os.path.join(OUTPUT_DIR, clean_rel))
     output_root = os.path.abspath(OUTPUT_DIR)
     if not target_path.startswith(output_root):
         raise HTTPException(status_code=403, detail="Access denied")
+
+    url_key = f"/output/{clean_rel.replace(os.sep, '/')}"
+    stored = db.get_stored_file(url_key)
+    is_demo = clean_rel.startswith("job_demo_albarram/") or clean_rel.startswith("Agent_Verified_CV")
+
+    if _user.get("role_id") != "admin" and not is_demo:
+        if stored and stored.get("user_id") is not None:
+            if int(stored["user_id"]) != int(_user["id"]):
+                raise HTTPException(status_code=403, detail="Access denied")
+        else:
+            # Verify this file URL is referenced in the authenticated user's own saved outputs
+            user_outs = db.get_user_outputs(_user["id"], limit=200)
+            owns_file = any(url_key in json.dumps(o.get("payload") or {}, ensure_ascii=False) for o in user_outs)
+            if not owns_file:
+                raise HTTPException(status_code=403, detail="Access denied")
+
     if os.path.isfile(target_path):
         return FileResponse(target_path)
 
-    # Fallback: serve persisted binary/text from PostgreSQL / SQLite stored_files
-    url_key = f"/output/{clean_rel.replace(os.sep, '/')}"
-    stored = db.get_stored_file(url_key)
     if stored:
         headers = {}
         if url_key.lower().endswith((".pdf", ".docx", ".json")):
@@ -187,7 +208,7 @@ db.init_db()
 
 ADMIN_EMAIL = os.environ.get("ADMIN_EMAIL", "admin@cvstudio.ai")
 ADMIN_USERNAME = os.environ.get("ADMIN_USERNAME", "admin")
-ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD", "admin123")
+ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD", "")
 ADMIN_NAME = os.environ.get("ADMIN_NAME", "المهندس المسؤول | Admin")
 
 
@@ -217,7 +238,10 @@ def _extract_token(request: Request) -> str:
     auth = (request.headers.get("Authorization") or "").strip()
     if auth.lower().startswith("bearer "):
         return auth[7:].strip()
-    return (request.headers.get("X-Auth-Token") or "").strip()
+    hdr = (request.headers.get("X-Auth-Token") or "").strip()
+    if hdr:
+        return hdr
+    return (request.cookies.get("cvstudio_session") or "").strip()
 
 
 def _require_user(request: Request) -> Dict[str, Any]:
@@ -310,11 +334,22 @@ def auth_login(request: Request, payload: Dict[str, Any] = Body(...)):
     if not auth_res:
         raise HTTPException(status_code=401, detail="بيانات الدخول غير صحيحة. يرجى التأكد من اسم المستخدم وكلمة المرور.")
 
-    return {
+    resp = JSONResponse(content={
         "success": True,
         "token": auth_res["token"],
         "user": auth_res["user"]
-    }
+    })
+    is_https = (request.url.scheme == "https" or request.headers.get("x-forwarded-proto") == "https")
+    resp.set_cookie(
+        key="cvstudio_session",
+        value=auth_res["token"],
+        httponly=True,
+        samesite="lax",
+        secure=is_https,
+        max_age=7 * 24 * 3600,
+        path="/",
+    )
+    return resp
 
 
 @app.post("/api/auth/register")
@@ -331,19 +366,30 @@ def auth_register(request: Request, payload: Dict[str, Any] = Body(...)):
     except Exception:
         raise HTTPException(status_code=500, detail="تعذر إنشاء الحساب. يرجى المحاولة مرة أخرى.")
 
-    return {
+    resp = JSONResponse(content={
         "success": True,
         "token": reg_res["token"],
         "user": reg_res["user"]
-    }
+    })
+    is_https = (request.url.scheme == "https" or request.headers.get("x-forwarded-proto") == "https")
+    resp.set_cookie(
+        key="cvstudio_session",
+        value=reg_res["token"],
+        httponly=True,
+        samesite="lax",
+        secure=is_https,
+        max_age=7 * 24 * 3600,
+        path="/",
+    )
+    return resp
 
 
 @app.post("/api/auth/verify")
-def auth_verify(payload: Dict[str, Any] = Body(...)):
+def auth_verify(request: Request, payload: Dict[str, Any] = Body(default={})):
     """
-    Verifies if an existing session token is active and returns fresh DB user + permissions.
+    Verifies if an existing session token (header, body, or HttpOnly cookie) is active.
     """
-    token = (payload.get("token") or "").strip()
+    token = (payload.get("token") or "").strip() or _extract_token(request)
     user = db.verify_session_token(token)
     if user:
         return {"valid": True, "user": user}
@@ -351,13 +397,16 @@ def auth_verify(payload: Dict[str, Any] = Body(...)):
 
 
 @app.post("/api/auth/logout")
-def auth_logout(payload: Dict[str, Any] = Body(...)):
+def auth_logout(request: Request, payload: Dict[str, Any] = Body(default={})):
     """
-    Terminates active session token in database.
+    Terminates active session token in database and clears HttpOnly session cookie.
     """
-    token = (payload.get("token") or "").strip()
-    db.revoke_session_token(token)
-    return {"success": True}
+    token = (payload.get("token") or "").strip() or _extract_token(request)
+    if token:
+        db.revoke_session_token(token)
+    resp = JSONResponse(content={"success": True})
+    resp.delete_cookie(key="cvstudio_session", path="/")
+    return resp
 
 
 @app.post("/api/auth/change-password")
@@ -726,12 +775,8 @@ def delete_subscriber_output_admin_api(
 
 
 @app.get("/api/payments/history")
-def get_payments_history_api(request: Request, token: str = ""):
-    tok = _extract_token(request) or token.strip()
-    user = db.verify_session_token(tok) if tok else None
-    if not user:
-        raise HTTPException(status_code=401, detail="Authentication required.")
-    uid = None if user.get("role_id") == "admin" else user["id"]
+def get_payments_history_api(current_user: Dict[str, Any] = Depends(_require_user)):
+    uid = None if current_user.get("role_id") == "admin" else current_user["id"]
     return {"payments": db.get_payment_history(user_id=uid)}
 
 
@@ -852,7 +897,7 @@ def process_file_direct(
         resp["user"] = updated_user
         return resp
     except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        raise _server_error_500(e)
 
 
 @app.post("/api/extract-and-detect-gaps")
@@ -917,7 +962,7 @@ async def extract_and_detect_gaps(
             }
         }
     except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        raise _server_error_500(e)
 
 
 @app.post("/api/fill-gaps-and-generate")
@@ -975,7 +1020,7 @@ def fill_gaps_and_generate(
         resp["user"] = updated_user
         return resp
     except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        raise _server_error_500(e)
 
 
 @app.post("/api/preview-cv")
@@ -1049,7 +1094,7 @@ def preview_cv_before_generate(
             "remaining_previews": preview_status["remaining"],
         }
     except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        raise _server_error_500(e)
 
 
 @app.post("/api/survey-submit")
@@ -1099,7 +1144,7 @@ def submit_survey(
         resp["user"] = updated_user
         return resp
     except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        raise _server_error_500(e)
 
 
 @app.post("/api/demo")
@@ -1348,7 +1393,7 @@ def ats_score_from_text(
     except FileNotFoundError as e:
         raise HTTPException(status_code=404, detail=str(e))
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"ATS analysis failed: {str(e)}")
+        raise _server_error_500(e, "تعذر إتمام تحليل ATS")
 
 
 @app.post("/api/ats-score-cv-file")
@@ -1382,7 +1427,7 @@ def ats_score_with_cv_file(
     except HTTPException:
         raise
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"ATS CV file analysis failed: {str(e)}")
+        raise _server_error_500(e, "تعذر تحليل ملف السيرة الذاتية")
 
 
 @app.post("/api/ats-score-file")
@@ -1444,7 +1489,7 @@ def ats_score_from_file(
     except FileNotFoundError as e:
         raise HTTPException(status_code=404, detail=str(e))
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"ATS file analysis failed: {str(e)}")
+        raise _server_error_500(e, "تعذر تحليل ملف الوصف الوظيفي")
     finally:
         if os.path.exists(temp_path):
             os.remove(temp_path)
@@ -1510,7 +1555,7 @@ def ats_score_from_image(
     except FileNotFoundError as e:
         raise HTTPException(status_code=404, detail=str(e))
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"ATS image analysis failed: {str(e)}")
+        raise _server_error_500(e, "تعذر تحليل صورة الوصف الوظيفي")
     finally:
         if os.path.exists(temp_path):
             os.remove(temp_path)
@@ -1598,7 +1643,7 @@ def ats_tailor_cv_and_generate_6_files(
         resp["output_id"] = out_id
         return resp
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"تعذر تخصيص وتوليد السيرة الذاتية: {str(e)}")
+        raise _server_error_500(e, "تعذر تخصيص وتوليد السيرة الذاتية")
 
 
 @app.post("/api/ats-export-report")
@@ -1851,7 +1896,7 @@ async def api_linkedin_optimize(
     except HTTPException:
         raise
     except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        raise _server_error_500(e)
 
     try:
         updated_user = db.consume_user_quota(
@@ -1861,7 +1906,7 @@ async def api_linkedin_optimize(
             f"الوظيفة المستهدفة: {target_role or 'عام'} (النتيجة: {report.get('profile_score', 0)}%)",
         )
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"خطأ في تحديث الرصيد: {e}")
+        raise _server_error_500(e, "خطأ في تحديث الرصيد")
 
     li_username = pdf_li_username
     if not li_username:
@@ -1985,7 +2030,7 @@ def _execute_find_jobs(
             limit=limit,
         )
     except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        raise _server_error_500(e)
 
     returned_count = len(result.get("jobs") or []) or limit
     updated_user = db.consume_jobs_search(
@@ -2207,7 +2252,7 @@ async def api_interview_prep(
     except ValueError as ve:
         raise HTTPException(status_code=400, detail=str(ve))
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"تعذر توليد خطة التجهيز للانترفيو: {e}")
+        raise _server_error_500(e, "تعذر توليد خطة التجهيز للانترفيو")
 
     # Build BOTH Arabic & English executive A4 PDFs
     pdf_ar_url = ""
@@ -2295,7 +2340,7 @@ def api_interview_evaluate(
     except ValueError as ve:
         raise HTTPException(status_code=400, detail=str(ve))
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"تعذر تقييم الإجابة: {e}")
+        raise _server_error_500(e, "تعذر تقييم الإجابة")
 
 
 @app.post("/api/user/outputs/{output_id}/interview-pdf")
