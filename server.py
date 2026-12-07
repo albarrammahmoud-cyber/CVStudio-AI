@@ -214,7 +214,6 @@ ADMIN_NAME = os.environ.get("ADMIN_NAME", "المهندس المسؤول | Admin
 
 # ==================== SECURITY & ACCESS CONTROL HELPERS ====================
 _RATE_BUCKETS: Dict[str, List[float]] = defaultdict(list)
-_PENDING_ORDERS: Dict[str, Dict[str, Any]] = {}
 MAX_UPLOAD_BYTES = 15 * 1024 * 1024  # 15 MB
 
 
@@ -579,17 +578,13 @@ def create_payment_checkout(
     except Exception:
         raise HTTPException(status_code=502, detail="تعذر الاتصال ببوابة الدفع حالياً.")
 
-    now_ts = time.time()
-    # Prune expired pending orders (> 1 hour)
-    for k in [k for k, v in _PENDING_ORDERS.items() if now_ts - v.get("created_at", 0) > 3600]:
-        _PENDING_ORDERS.pop(k, None)
-
-    _PENDING_ORDERS[session_info["order_ref"]] = {
-        "item_code": item_code,
-        "provider": session_info["provider"],
-        "user_id": current_user["id"],
-        "created_at": now_ts,
-    }
+    db.save_pending_order(
+        order_ref=session_info["order_ref"],
+        item_code=item_code,
+        provider=session_info["provider"],
+        user_id=current_user["id"],
+        now_ts=time.time(),
+    )
     return {"success": True, **session_info}
 
 
@@ -617,7 +612,7 @@ def confirm_payment_checkout(
     if len(receipt_image) > 3_000_000:
         raise HTTPException(status_code=413, detail="حجم صورة الإيصال كبير جداً. يرجى اختيار صورة أصغر.")
 
-    pending = _PENDING_ORDERS.get(order_ref)
+    pending = db.get_and_delete_pending_order(order_ref, time.time())
     if not pending or pending["item_code"] != item_code or pending.get("user_id") != current_user["id"]:
         raise HTTPException(status_code=400, detail="مرجع الطلب غير صالح أو منتهي الصلاحية.")
 
@@ -638,7 +633,6 @@ def confirm_payment_checkout(
         provider="manual_transfer",
         receipt_image=receipt_image,
     )
-    _PENDING_ORDERS.pop(order_ref, None)
     return {"success": True, "pending_approval": True, **res}
 
 
@@ -2406,6 +2400,7 @@ def api_generate_saved_interview_pdf(
     p[url_key] = pdf_url
     p[sub_key] = bp
     _persist_output_files_to_db(_user["id"], output_id, {url_key: pdf_url})
+    db.update_user_output_payload(_user["id"], output_id, p)
     return {"status": "success", "pdf_url": pdf_url}
 
 

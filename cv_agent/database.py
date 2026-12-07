@@ -55,17 +55,43 @@ def _q(sql: str) -> str:
     return sql
 
 
+_PG_POOL = None
+
+
+class _PooledConn:
+    """Proxy around a psycopg2 connection that returns it to the pool on close()."""
+    def __init__(self, pool, conn):
+        self._pool = pool
+        self._conn = conn
+        self._returned = False
+
+    def __getattr__(self, name):
+        return getattr(self._conn, name)
+
+    def close(self):
+        if not self._returned:
+            self._returned = True
+            try:
+                self._pool.putconn(self._conn, close=bool(getattr(self._conn, "closed", 0)))
+            except Exception:
+                pass
+
+
 def get_conn():
+    global _PG_POOL
     if is_postgres():
         import psycopg2
         from psycopg2.extras import RealDictCursor
-        url = get_database_url()
-        if url.startswith("postgres://"):
-            url = "postgresql://" + url[len("postgres://"):]
-        if "sslmode=" not in url:
-            sep = "&" if "?" in url else "?"
-            url = f"{url}{sep}sslmode=require"
-        return psycopg2.connect(url, cursor_factory=RealDictCursor)
+        from psycopg2.pool import ThreadedConnectionPool
+        if _PG_POOL is None:
+            url = get_database_url()
+            if url.startswith("postgres://"):
+                url = "postgresql://" + url[len("postgres://"):]
+            if "sslmode=" not in url:
+                sep = "&" if "?" in url else "?"
+                url = f"{url}{sep}sslmode=require"
+            _PG_POOL = ThreadedConnectionPool(1, 10, dsn=url, cursor_factory=RealDictCursor)
+        return _PooledConn(_PG_POOL, _PG_POOL.getconn())
     conn = sqlite3.connect(DB_PATH, check_same_thread=False)
     conn.row_factory = sqlite3.Row
     return conn
@@ -219,6 +245,16 @@ def init_db():
         mime_type TEXT NOT NULL,
         content_b64 TEXT NOT NULL,
         created_at TEXT NOT NULL
+    )
+    """)
+
+    cur.execute(f"""
+    CREATE TABLE IF NOT EXISTS pending_orders (
+        order_ref TEXT PRIMARY KEY,
+        item_code TEXT NOT NULL,
+        provider TEXT NOT NULL,
+        user_id INTEGER NOT NULL,
+        created_ts {float_type} NOT NULL
     )
     """)
 
@@ -740,7 +776,7 @@ def update_subscriber(user_id: int, data: Dict[str, Any]) -> Optional[Dict[str, 
             fields.append(f"{key} = ?")
             params.append(data[key])
 
-    for q_key in ["cv_quota", "ats_quota", "cl_quota"]:
+    for q_key in ["cv_quota", "ats_quota", "cl_quota", "linkedin_quota", "jobs_quota", "interview_quota"]:
         if q_key in data and data[q_key] is not None:
             fields.append(f"{q_key} = ?")
             params.append(max(0, int(data[q_key])))
@@ -940,82 +976,6 @@ def record_user_usage(user_id: int, metric: str, action_title: str, details: str
     conn.close()
 
 
-def record_payment_and_activate(
-    user_id: Optional[int],
-    order_ref: str,
-    item_code: str,
-    item_title: str,
-    amount_egp: float,
-    vat_egp: float,
-    total_egp: float,
-    payment_method: str,
-    provider: str,
-) -> Dict[str, Any]:
-    """Persist prepaid transaction and automatically activate subscription plan or micro-service."""
-    conn = get_conn()
-    cur = conn.cursor()
-    now = datetime.utcnow()
-    now_str = now.strftime("%Y-%m-%d %H:%M")
-
-    cur.execute(_q("SELECT * FROM payments WHERE order_ref = ?"), (order_ref,))
-    existing_pay = cur.fetchone()
-    if not existing_pay:
-        cur.execute(
-            _q("""INSERT INTO payments (
-                user_id, order_ref, item_code, item_title,
-                amount_egp, vat_egp, total_egp, payment_method, provider, status, created_at
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"""),
-            (user_id, order_ref, item_code, item_title, amount_egp, vat_egp, total_egp, payment_method, provider, "paid", now_str)
-        )
-
-    updated_user = None
-    if user_id:
-        plan_map = {
-            "sub_starter": ("Starter", "pro"),
-            "sub_pro": ("PRO", "pro"),
-            "sub_ent": ("Enterprise", "enterprise"),
-        }
-        if item_code in plan_map:
-            new_plan, new_role = plan_map[item_code]
-            new_expiry = (now + timedelta(days=30)).strftime("%Y-%m-%d")
-            cur.execute(_q("SELECT role_id FROM users WHERE id = ?"), (user_id,))
-            r = cur.fetchone()
-            curr_role = _row_val(r, "role_id") if r else new_role
-            target_role = "admin" if curr_role == "admin" else new_role
-            cur.execute(
-                _q("""UPDATE users SET
-                    plan_name = ?, role_id = ?, subscription_status = 'active',
-                    subscription_start = ?, subscription_expiry = ?,
-                    total_paid = COALESCE(total_paid, 0) + ?
-                    WHERE id = ?"""),
-                (new_plan, target_role, now.strftime("%Y-%m-%d"), new_expiry, total_egp, user_id)
-            )
-            log_title = f"تفعيل باقة {new_plan} عبر {provider.upper()}"
-        else:
-            cur.execute(
-                _q("UPDATE users SET total_paid = COALESCE(total_paid, 0) + ? WHERE id = ?"),
-                (total_egp, user_id)
-            )
-            log_title = f"شراء خدمة فردية: {item_title}"
-
-        cur.execute(
-            _q("INSERT INTO activity_logs (user_id, action_type, title, details, created_at) VALUES (?, ?, ?, ?, ?)"),
-            (user_id, "subscription_renewed", log_title, f"مرجع #{order_ref} • {total_egp:.2f} EGP ({payment_method})", now_str)
-        )
-
-    conn.commit()
-    if user_id:
-        cur.execute(_q("SELECT * FROM users WHERE id = ?"), (user_id,))
-        row = cur.fetchone()
-        if row:
-            updated_user = _resolve_user_dict(row, conn)
-
-    cur.execute(_q("SELECT * FROM payments WHERE order_ref = ?"), (order_ref,))
-    pay_row = dict(cur.fetchone())
-    conn.close()
-    return {"payment": pay_row, "user": updated_user}
-
-
 def get_payment_history(user_id: Optional[int] = None, limit: int = 15) -> List[Dict[str, Any]]:
     conn = get_conn()
     cur = conn.cursor()
@@ -1121,35 +1081,6 @@ def consume_jobs_search(
     updated = _resolve_user_dict(cur.fetchone(), conn)
     conn.close()
     return updated
-
-
-def consume_cv_preview(user_id: int, max_previews: int = 3) -> Dict[str, Any]:
-    """Check and increment the CV pre-generation preview counter (max 3 per CV session for clients)."""
-    conn = get_conn()
-    cur = conn.cursor()
-    cur.execute(_q("SELECT role_id, COALESCE(cv_preview_count, 0) AS cnt FROM users WHERE id = ?"), (user_id,))
-    r = cur.fetchone()
-    if not r:
-        conn.close()
-        return {"allowed": False, "preview_count": 0, "max_previews": max_previews, "remaining": 0}
-
-    role_id = _row_val(r, "role_id")
-    current_cnt = int(_row_val(r, "cnt") or 0)
-
-    if role_id != "admin" and current_cnt >= max_previews:
-        conn.close()
-        return {"allowed": False, "preview_count": current_cnt, "max_previews": max_previews, "remaining": 0}
-
-    new_cnt = current_cnt + 1
-    cur.execute(_q("UPDATE users SET cv_preview_count = ? WHERE id = ?"), (new_cnt, user_id))
-    conn.commit()
-    conn.close()
-    return {
-        "allowed": True,
-        "preview_count": new_cnt,
-        "max_previews": max_previews,
-        "remaining": max(0, max_previews - new_cnt) if role_id != "admin" else max_previews,
-    }
 
 
 def submit_payment_for_review(
@@ -1492,3 +1423,55 @@ def get_stored_file(url_path: str) -> Optional[Dict[str, Any]]:
         }
     except Exception:
         return None
+
+
+def save_pending_order(order_ref: str, item_code: str, provider: str, user_id: int, now_ts: float) -> None:
+    """Persist a pending checkout order in DB and prune expired (>1h) entries."""
+    conn = get_conn()
+    cur = conn.cursor()
+    cur.execute(_q("DELETE FROM pending_orders WHERE created_ts < ?"), (now_ts - 3600,))
+    cur.execute(_q("DELETE FROM pending_orders WHERE order_ref = ?"), (order_ref,))
+    cur.execute(
+        _q("INSERT INTO pending_orders (order_ref, item_code, provider, user_id, created_ts) VALUES (?, ?, ?, ?, ?)"),
+        (order_ref, item_code, provider, user_id, now_ts),
+    )
+    conn.commit()
+    conn.close()
+
+
+def get_and_delete_pending_order(order_ref: str, now_ts: float) -> Optional[Dict[str, Any]]:
+    """Retrieve a non-expired pending checkout order and consume it atomically."""
+    conn = get_conn()
+    cur = conn.cursor()
+    cur.execute(_q("SELECT order_ref, item_code, provider, user_id, created_ts FROM pending_orders WHERE order_ref = ?"), (order_ref,))
+    row = cur.fetchone()
+    if not row:
+        conn.close()
+        return None
+    item = {
+        "order_ref": _row_val(row, "order_ref"),
+        "item_code": _row_val(row, "item_code"),
+        "provider": _row_val(row, "provider"),
+        "user_id": _row_val(row, "user_id"),
+        "created_ts": float(_row_val(row, "created_ts") or 0),
+    }
+    cur.execute(_q("DELETE FROM pending_orders WHERE order_ref = ?"), (order_ref,))
+    conn.commit()
+    conn.close()
+    if now_ts - item["created_ts"] > 3600:
+        return None
+    return item
+
+
+def update_user_output_payload(user_id: int, output_id: int, payload: Dict[str, Any]) -> bool:
+    """Update payload_json on an existing user_outputs row."""
+    conn = get_conn()
+    cur = conn.cursor()
+    cur.execute(
+        _q("UPDATE user_outputs SET payload_json = ? WHERE id = ? AND user_id = ?"),
+        (json.dumps(payload, ensure_ascii=False), output_id, user_id),
+    )
+    changed = (cur.rowcount or 0) > 0
+    conn.commit()
+    conn.close()
+    return changed

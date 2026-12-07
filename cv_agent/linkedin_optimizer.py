@@ -108,40 +108,9 @@ Strict quality rules:
 
 
 class LinkedInOptimizer:
-    FALLBACK_MODELS = ["gemini-3.5-flash", "gemini-3.5-flash-lite", "gemini-3.8-flash"]
-
     def __init__(self, api_key: Optional[str] = None, model: str = "gemini-3.5-flash"):
         self.api_key = api_key or os.environ.get("GEMINI_API_KEY") or os.environ.get("GOOGLE_API_KEY")
         self.model = model or "gemini-3.5-flash"
-
-    def _generate_with_model(self, model_name: str, prompt: str) -> str:
-        if not self.api_key:
-            raise RuntimeError("يرجى إدخال مفتاح Gemini API في إعدادات الذكاء الاصطناعي أو متغيرات البيئة.")
-        try:
-            from google import genai
-            client = genai.Client(api_key=self.api_key)
-            response = client.models.generate_content(
-                model=model_name,
-                contents=prompt,
-            )
-            return (response.text or "").strip()
-        except ImportError:
-            import httpx
-            url = f"https://generativelanguage.googleapis.com/v1beta/models/{model_name}:generateContent"
-            r = httpx.post(
-                url,
-                params={"key": self.api_key},
-                json={"contents": [{"parts": [{"text": prompt}]}]},
-                timeout=90.0,
-            )
-            if r.status_code >= 400:
-                raise RuntimeError(f"{r.status_code} {r.text[:300]}")
-            payload = r.json()
-            candidates = payload.get("candidates") or []
-            if not candidates:
-                return ""
-            parts = (candidates[0].get("content") or {}).get("parts") or []
-            return "".join(str(p.get("text") or "") for p in parts).strip()
 
     def extract_text_from_file(self, file_path: str) -> str:
         ext = os.path.splitext(file_path)[1].lower()
@@ -168,36 +137,8 @@ class LinkedInOptimizer:
             language=language,
         )
 
-        models_to_try = [self.model] + [m for m in self.FALLBACK_MODELS if m != self.model]
-        last_error = None
-        raw_text = ""
-
-        for model_name in models_to_try:
-            try:
-                raw_text = self._generate_with_model(model_name, prompt)
-                if raw_text:
-                    break
-            except Exception as e:
-                err_str = str(e)
-                if any(code in err_str for code in ("503", "UNAVAILABLE", "404", "NOT_FOUND", "429")):
-                    last_error = e
-                    continue
-                raise
-
-        if not raw_text:
-            raise RuntimeError(f"تعذر الاتصال بنموذج الذكاء الاصطناعي حالياً. {last_error or ''}")
-
-        # Clean markdown fences if present
-        cleaned = re.sub(r"^```(?:json)?\s*", "", raw_text, flags=re.IGNORECASE)
-        cleaned = re.sub(r"\s*```$", "", cleaned).strip()
-
-        try:
-            data = json.loads(cleaned)
-        except json.JSONDecodeError:
-            match = re.search(r"\{[\s\S]*\}", cleaned)
-            if not match:
-                raise RuntimeError("تعذر قراءة استجابة الذكاء الاصطناعي كـ JSON منظم.")
-            data = json.loads(match.group(0))
+        from cv_agent.llm_client import generate_gemini_json
+        data = generate_gemini_json(prompt=prompt, api_key=self.api_key, model=self.model, timeout=90.0)
 
         # Ensure accurate char_count on headlines
         for h in data.get("headlines", []) or []:
