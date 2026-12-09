@@ -2404,6 +2404,22 @@ def api_generate_saved_interview_pdf(
     return {"status": "success", "pdf_url": pdf_url}
 
 
+@app.post("/api/contact")
+def api_submit_contact(request: Request, payload: Dict[str, Any] = Body(...)):
+    """Public & in-app Contact Us endpoint — stores inquiry in DB."""
+    _check_rate_limit(request, "contact", max_req=10, window_sec=60)
+    name = str(payload.get("name") or "").strip()
+    email = str(payload.get("email") or "").strip()
+    subject = str(payload.get("subject") or "").strip() or "استفسار عام"
+    message = str(payload.get("message") or "").strip()
+
+    if len(name) < 2 or "@" not in email or len(message) < 5:
+        raise HTTPException(status_code=400, detail="يرجى إدخال الاسم والبريد الإلكتروني الصحيح ونص الرسالة.")
+
+    saved = db.save_contact_message(name[:120], email[:160], subject[:200], message[:3000])
+    return {"status": "success", "id": saved["id"], "message": "تم استلام رسالتك بنجاح وسيتواصل معك فريقنا قريباً."}
+
+
 if __name__ == "__main__":
     import uvicorn
     print("\n========================================================")

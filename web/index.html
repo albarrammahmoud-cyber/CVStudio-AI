@@ -337,11 +337,311 @@
   <div class="fixed top-0 left-1/2 -translate-x-1/2 w-[850px] h-[360px] bg-blue-600/15 blur-[140px] pointer-events-none -z-10 rounded-full"></div>
   <div class="fixed bottom-0 right-0 w-[550px] h-[320px] bg-indigo-600/10 blur-[130px] pointer-events-none -z-10 rounded-full"></div>
 
+  <!-- ==================== PUBLIC MARKETING LANDING PAGE ==================== -->
+  <div id="landing-view" class="min-h-screen flex flex-col relative z-20">
+    <!-- Sticky Landing Navbar -->
+    <header class="border-b border-slate-800/80 bg-slate-900/80 backdrop-blur-xl sticky top-0 z-40">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+        <a href="#landing-view" class="flex items-center gap-2.5 shrink-0">
+          <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-blue-600 via-indigo-600 to-cyan-500 flex items-center justify-center shadow-lg shadow-blue-500/20">
+            <i data-lucide="sparkles" class="w-4 h-4 text-white"></i>
+          </div>
+          <div>
+            <span class="font-extrabold text-base sm:text-lg text-white font-en tracking-tight">HirePath AI™</span>
+            <span class="hidden lg:inline-block ms-1.5 px-2 py-0.5 text-[10px] font-bold bg-blue-500/10 text-blue-400 border border-blue-500/20 rounded-md">Enterprise v4.0</span>
+          </div>
+        </a>
+
+        <nav class="hidden md:flex items-center gap-5 text-xs font-bold text-slate-300">
+          <a href="#landing-tools" class="hover:text-white transition" data-ar="الأدوات والقدرات" data-en="Tools & Features">الأدوات والقدرات</a>
+          <a href="#landing-about" class="hover:text-white transition" data-ar="من نحن" data-en="About Us">من نحن</a>
+          <a href="#landing-contact" class="hover:text-white transition" data-ar="تواصل معنا" data-en="Contact Us">تواصل معنا</a>
+        </nav>
+
+        <div class="flex items-center gap-2 shrink-0">
+          <div class="hidden sm:inline-flex items-center gap-1 p-1 rounded-xl bg-slate-900/90 border border-slate-700/90">
+            <button type="button" onclick="setUiTheme('dark')" data-theme="dark" class="ui-theme-btn flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-bold transition text-slate-300 hover:text-white border border-transparent">
+              <i data-lucide="moon" class="w-3.5 h-3.5 text-indigo-400"></i>
+            </button>
+            <button type="button" onclick="setUiTheme('light')" data-theme="light" class="ui-theme-btn flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-bold transition text-slate-300 hover:text-white border border-transparent">
+              <i data-lucide="sun" class="w-3.5 h-3.5 text-amber-400"></i>
+            </button>
+            <button type="button" onclick="setUiTheme('creative')" data-theme="creative" class="ui-theme-btn flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-bold transition text-slate-300 hover:text-white border border-transparent">
+              <i data-lucide="palette" class="w-3.5 h-3.5 text-fuchsia-400"></i>
+            </button>
+          </div>
+          <button type="button" onclick="toggleUiLanguage()" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-slate-700 text-xs font-bold transition text-slate-200">
+            <i data-lucide="languages" class="w-3.5 h-3.5 text-cyan-400"></i>
+            <span class="ui-lang-btn-label-login">English</span>
+          </button>
+          <button type="button" onclick="openAuthFromLanding('login')" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-white transition" data-ar="تسجيل الدخول" data-en="Sign In">تسجيل الدخول</button>
+          <button type="button" onclick="openAuthFromLanding('register')" class="px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-xs font-black text-white shadow-md shadow-blue-600/20 transition" data-ar="ابدأ الآن" data-en="Get Started">ابدأ الآن</button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Hero Section -->
+    <section class="max-w-7xl mx-auto px-4 sm:px-6 pt-12 pb-16 lg:pt-20 lg:pb-24 w-full">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
+        <div class="lg:col-span-7 space-y-6 text-center lg:text-start">
+          <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-blue-500/10 border border-blue-500/25 text-blue-400 text-xs font-bold">
+            <i data-lucide="zap" class="w-3.5 h-3.5"></i>
+            <span data-ar="منصة الذكاء المهني المتكاملة — مصر والخليج والعالم" data-en="Enterprise Career Intelligence Platform — Egypt, GCC & Global">منصة الذكاء المهني المتكاملة — مصر والخليج والعالم</span>
+          </div>
+          <h1 class="text-3xl sm:text-5xl font-black text-white leading-tight tracking-tight">
+            <span data-ar="معظم الناس يبحثون عن وظيفة." data-en="Most people look for a job.">معظم الناس يبحثون عن وظيفة.</span>
+            <br>
+            <span class="bg-gradient-to-r from-blue-400 via-cyan-400 to-emerald-400 bg-clip-text text-transparent" data-ar="المحترفون يبنون مساراً مهنياً متكاملاً." data-en="Professionals engineer a winning career.">المحترفون يبنون مساراً مهنياً متكاملاً.</span>
+          </h1>
+          <p class="text-sm sm:text-base text-slate-300 max-w-2xl mx-auto lg:mx-0 leading-relaxed" data-ar="منظومة متكاملة بالذكاء الاصطناعي لصناعة السير الذاتية التنفيذية (Word و PDF عربي وإنجليزي)، فحص التوافق مع أنظمة ATS، مطابقة الوظائف الحقيقية، والتجهيز الاحترافي للانترفيو بخبرة 25 عاماً في الموارد البشرية." data-en="An all-in-one AI career suite for executive ATS resumes (Arabic & English Word/PDF), deep ATS audits, live job matching, LinkedIn SEO, and 25-year HR interview coaching.">منظومة متكاملة بالذكاء الاصطناعي لصناعة السير الذاتية التنفيذية (Word و PDF عربي وإنجليزي)، فحص التوافق مع أنظمة ATS، مطابقة الوظائف الحقيقية، والتجهيز الاحترافي للانترفيو بخبرة 25 عاماً في الموارد البشرية.</p>
+          <div class="flex flex-wrap items-center justify-center lg:justify-start gap-3 pt-2">
+            <button type="button" onclick="openAuthFromLanding('register')" class="px-6 py-3.5 rounded-2xl bg-gradient-to-r from-blue-600 via-indigo-600 to-cyan-600 hover:from-blue-500 hover:to-cyan-500 text-white font-black text-sm shadow-xl shadow-blue-600/25 flex items-center gap-2 transition">
+              <span data-ar="ابدأ بناء مسارك الآن" data-en="Build Your Career Profile">ابدأ بناء مسارك الآن</span>
+              <i data-lucide="arrow-left" class="w-4 h-4 rtl:rotate-0 ltr:rotate-180"></i>
+            </button>
+            <a href="#landing-tools" class="px-6 py-3.5 rounded-2xl bg-slate-800/90 hover:bg-slate-700 border border-slate-700 text-slate-200 font-bold text-sm transition" data-ar="استكشف الأدوات الـ 6" data-en="Explore 6 AI Tools">استكشف الأدوات الـ 6</a>
+          </div>
+          <div class="flex flex-wrap items-center justify-center lg:justify-start gap-4 pt-2 text-[11px] text-slate-400 font-semibold">
+            <span class="flex items-center gap-1.5"><i data-lucide="check-circle-2" class="w-3.5 h-3.5 text-emerald-400"></i> <span data-ar="تسجيل بدون بطاقة ائتمان" data-en="No credit card required">تسجيل بدون بطاقة ائتمان</span></span>
+            <span class="flex items-center gap-1.5"><i data-lucide="shield-check" class="w-3.5 h-3.5 text-blue-400"></i> <span data-ar="حفظ خاص ومشفر لمخرجاتك" data-en="Private encrypted outputs">حفظ خاص ومشفر لمخرجاتك</span></span>
+            <span class="flex items-center gap-1.5"><i data-lucide="file-text" class="w-3.5 h-3.5 text-amber-400"></i> <span data-ar="تصدير فوري Word & PDF" data-en="Instant Word & PDF Export">تصدير فوري Word & PDF</span></span>
+          </div>
+        </div>
+
+        <!-- Executive Showcase Card -->
+        <div class="lg:col-span-5">
+          <div class="glass-card rounded-3xl p-6 border border-blue-500/25 space-y-4 shadow-2xl">
+            <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+              <span class="text-xs font-black text-white flex items-center gap-2"><i data-lucide="cpu" class="w-4 h-4 text-cyan-400"></i> <span data-ar="نظرة حية على مخرجات المنصة" data-en="Live Platform Capabilities">نظرة حية على مخرجات المنصة</span></span>
+              <span class="px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 text-[10px] font-bold">ATS 96%+</span>
+            </div>
+            <div class="space-y-2.5 text-xs">
+              <div class="p-3.5 rounded-2xl bg-slate-900/90 border border-slate-800 flex items-center justify-between">
+                <div>
+                  <div class="font-black text-white" data-ar="4 نسخ سيرة ذاتية احترافية" data-en="4 Executive CV Versions">4 نسخ سيرة ذاتية احترافية</div>
+                  <div class="text-[11px] text-slate-400" data-ar="عربي + إنجليزي (Word و Vector PDF)" data-en="Arabic & English (Word + Vector PDF)">عربي + إنجليزي (Word و Vector PDF)</div>
+                </div>
+                <span class="px-2.5 py-1 rounded-lg bg-blue-500/15 text-blue-300 font-black text-[11px]">CV</span>
+              </div>
+              <div class="p-3.5 rounded-2xl bg-slate-900/90 border border-slate-800 flex items-center justify-between">
+                <div>
+                  <div class="font-black text-white" data-ar="تخصيص السيرة وسد الفجوات بـ 6 ملفات" data-en="6-File Instant ATS Tailoring">تخصيص السيرة وسد الفجوات بـ 6 ملفات</div>
+                  <div class="text-[11px] text-slate-400" data-ar="مطابقة فورية مع الوصف الوظيفي المستهدف" data-en="Instant keyword & competency alignment">مطابقة فورية مع الوصف الوظيفي المستهدف</div>
+                </div>
+                <span class="px-2.5 py-1 rounded-lg bg-emerald-500/15 text-emerald-300 font-black text-[11px]">ATS</span>
+              </div>
+              <div class="p-3.5 rounded-2xl bg-slate-900/90 border border-slate-800 flex items-center justify-between">
+                <div>
+                  <div class="font-black text-white" data-ar="التجهيز للانترفيو + محاكي الإجابات" data-en="Interview Coach + Live Simulator">التجهيز للانترفيو + محاكي الإجابات</div>
+                  <div class="text-[11px] text-slate-400" data-ar="أسئلة STAR + تفاوض + ملفا PDF عربي وإنجليزي" data-en="STAR Q&As + Negotiation + AR & EN PDFs">أسئلة STAR + تفاوض + ملفا PDF عربي وإنجليزي</div>
+                </div>
+                <span class="px-2.5 py-1 rounded-lg bg-fuchsia-500/15 text-fuchsia-300 font-black text-[11px]">HR</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Problem-Agitation-Solution Section -->
+    <section class="max-w-7xl mx-auto px-4 sm:px-6 pb-16 w-full space-y-6">
+      <div class="text-center space-y-2 max-w-2xl mx-auto">
+        <h2 class="text-2xl sm:text-3xl font-black text-white" data-ar="لماذا يتم تجاهل المحترفين المتميزين؟" data-en="Why Qualified Professionals Get Overlooked">لماذا يتم تجاهل المحترفين المتميزين؟</h2>
+        <p class="text-xs sm:text-sm text-slate-400" data-ar="الكفاءة وحدها لا تكفي إذا لم تُقدَّم باللغة والهيكلة التي تفهمها أنظمة الفرز ومديرو التوظيف." data-en="Talent alone isn't enough when your profile isn't structured for ATS filters and hiring managers.">الكفاءة وحدها لا تكفي إذا لم تُقدَّم باللغة والهيكلة التي تفهمها أنظمة الفرز ومديرو التوظيف.</p>
+      </div>
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+        <div class="glass-card rounded-2xl p-6 border border-slate-800 space-y-2">
+          <span class="text-2xl font-black text-rose-400 font-en">01</span>
+          <h3 class="text-sm font-black text-white" data-ar="رفض آلي من أنظمة ATS" data-en="Silent ATS Rejection">رفض آلي من أنظمة ATS</h3>
+          <p class="text-xs text-slate-400 leading-relaxed" data-ar="75% من السير الذاتية تُستبعد قبل أن يراها أي مسؤول توظيف بسبب نقص الكلمات المفتاحية أو التنسيق غير المتوافق." data-en="Over 75% of resumes are filtered out before human review due to missing keywords or incompatible formatting.">75% من السير الذاتية تُستبعد قبل أن يراها أي مسؤول توظيف بسبب نقص الكلمات المفتاحية أو التنسيق غير المتوافق.</p>
+        </div>
+        <div class="glass-card rounded-2xl p-6 border border-slate-800 space-y-2">
+          <span class="text-2xl font-black text-amber-400 font-en">02</span>
+          <h3 class="text-sm font-black text-white" data-ar="تشتت بين أدوات غير مترابطة" data-en="Disconnected Career Tools">تشتت بين أدوات غير مترابطة</h3>
+          <p class="text-xs text-slate-400 leading-relaxed" data-ar="استخدام قوالب عامة للسيرة، ومحتوى مختلف على LinkedIn، وخطابات تقديم نمطية يضعف انطباعك المهني." data-en="Using generic CV templates, mismatched LinkedIn profiles, and boilerplate cover letters weakens your candidacy.">استخدام قوالب عامة للسيرة، ومحتوى مختلف على LinkedIn، وخطابات تقديم نمطية يضعف انطباعك المهني.</p>
+        </div>
+        <div class="glass-card rounded-2xl p-6 border border-slate-800 space-y-2">
+          <span class="text-2xl font-black text-cyan-400 font-en">03</span>
+          <h3 class="text-sm font-black text-white" data-ar="غياب الاستعداد الاستراتيجي للمقابلة" data-en="Unprepared for Executive Interviews">غياب الاستعداد الاستراتيجي للمقابلة</h3>
+          <p class="text-xs text-slate-400 leading-relaxed" data-ar="معظم المرشحين يدخلون المقابلة دون خطة واضحة لقصص STAR أو دفاع دبلوماسي عن الفجوات الوظيفية." data-en="Many candidates enter interviews without tailored STAR stories or diplomatic scripts for skill gaps.">معظم المرشحين يدخلون المقابلة دون خطة واضحة لقصص STAR أو دفاع دبلوماسي عن الفجوات الوظيفية.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 6-Tools Showcase -->
+    <section id="landing-tools" class="max-w-7xl mx-auto px-4 sm:px-6 pb-16 w-full space-y-8">
+      <div class="text-center space-y-2 max-w-2xl mx-auto">
+        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/25 text-emerald-300 text-[11px] font-bold" data-ar="منظومة متكاملة في مكان واحد" data-en="Complete Suite in One Workspace">منظومة متكاملة في مكان واحد</span>
+        <h2 class="text-2xl sm:text-3xl font-black text-white" data-ar="6 محركات ذكاء اصطناعي تبني مسارك من السيرة حتى العرض الوظيفي" data-en="6 AI Career Engines From Resume to Job Offer">6 محركات ذكاء اصطناعي تبني مسارك من السيرة حتى العرض الوظيفي</h2>
+      </div>
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+        <div class="glass-card rounded-2xl p-6 border border-slate-800 space-y-3">
+          <div class="w-10 h-10 rounded-xl bg-blue-500/15 text-blue-400 flex items-center justify-center"><i data-lucide="file-text" class="w-5 h-5"></i></div>
+          <h3 class="text-base font-black text-white" data-ar="استوديو السير الذاتية التنفيذية" data-en="Executive CV & Resume Studio">استوديو السير الذاتية التنفيذية</h3>
+          <p class="text-xs text-slate-400 leading-relaxed" data-ar="استخلاص ذكي أو استبيان احترافي لإنتاج 4 نسخ (Word & PDF عربي وإنجليزي) متوافقة مع ATS." data-en="Smart extraction or structured survey generating 4 ATS-compliant Arabic & English Word/PDF resumes.">استخلاص ذكي أو استبيان احترافي لإنتاج 4 نسخ (Word & PDF عربي وإنجليزي) متوافقة مع ATS.</p>
+        </div>
+        <div class="glass-card rounded-2xl p-6 border border-slate-800 space-y-3">
+          <div class="w-10 h-10 rounded-xl bg-emerald-500/15 text-emerald-400 flex items-center justify-center"><i data-lucide="target" class="w-5 h-5"></i></div>
+          <h3 class="text-base font-black text-white" data-ar="محلل التوافق ATS وسد الفجوات" data-en="Deep ATS Scorer & 6-File Tailor">محلل التوافق ATS وسد الفجوات</h3>
+          <p class="text-xs text-slate-400 leading-relaxed" data-ar="قياس التوافق المئوي مع الوصف الوظيفي + سحابة الكلمات + تخصيص فوري للسيرة في 6 ملفات." data-en="Precision JD match scoring, keyword cloud, and instant 6-file CV tailoring.">قياس التوافق المئوي مع الوصف الوظيفي + سحابة الكلمات + تخصيص فوري للسيرة في 6 ملفات.</p>
+        </div>
+        <div class="glass-card rounded-2xl p-6 border border-slate-800 space-y-3">
+          <div class="w-10 h-10 rounded-xl bg-violet-500/15 text-violet-400 flex items-center justify-center"><i data-lucide="mail" class="w-5 h-5"></i></div>
+          <h3 class="text-base font-black text-white" data-ar="مولد خطابات التقديم التنفيذية" data-en="Executive Cover Letter Builder">مولد خطابات التقديم التنفيذية</h3>
+          <p class="text-xs text-slate-400 leading-relaxed" data-ar="صياغة خطابات تقديم مقنعة ومخصصة للشركة والوظيفة مع تصدير فوري بصيغة A4 PDF." data-en="Tailored executive cover letters aligned to the target company with instant A4 PDF export.">صياغة خطابات تقديم مقنعة ومخصصة للشركة والوظيفة مع تصدير فوري بصيغة A4 PDF.</p>
+        </div>
+        <div class="glass-card rounded-2xl p-6 border border-slate-800 space-y-3">
+          <div class="w-10 h-10 rounded-xl bg-sky-500/15 text-sky-400 flex items-center justify-center"><i data-lucide="linkedin" class="w-5 h-5"></i></div>
+          <h3 class="text-base font-black text-white" data-ar="محسّن ملف LinkedIn الشامل" data-en="LinkedIn Profile SEO Optimizer">محسّن ملف LinkedIn الشامل</h3>
+          <p class="text-xs text-slate-400 leading-relaxed" data-ar="4 عناوين SEO + نبذة ثنائية اللغة + 25 كلمة مفتاحية + رسائل تواصل جاهزة لمسؤولي التوظيف." data-en="4 Recruiter SEO headlines, bilingual About, 25 keywords, and outreach DM templates.">4 عناوين SEO + نبذة ثنائية اللغة + 25 كلمة مفتاحية + رسائل تواصل جاهزة لمسؤولي التوظيف.</p>
+        </div>
+        <div class="glass-card rounded-2xl p-6 border border-slate-800 space-y-3">
+          <div class="w-10 h-10 rounded-xl bg-orange-500/15 text-orange-400 flex items-center justify-center"><i data-lucide="briefcase" class="w-5 h-5"></i></div>
+          <h3 class="text-base font-black text-white" data-ar="فرص العمل المتوافقة (AI)" data-en="AI Job Opportunities Matcher">فرص العمل المتوافقة (AI)</h3>
+          <p class="text-xs text-slate-400 leading-relaxed" data-ar="ترشيح فرص عمل حقيقية من LinkedIn وWuzzuf وBayt وIndeed مع نسبة التوافق ومتوسط الرواتب." data-en="Live curated job matches across LinkedIn, Wuzzuf, Bayt & Indeed with fit scores.">ترشيح فرص عمل حقيقية من LinkedIn وWuzzuf وBayt وIndeed مع نسبة التوافق ومتوسط الرواتب.</p>
+        </div>
+        <div class="glass-card rounded-2xl p-6 border border-slate-800 space-y-3">
+          <div class="w-10 h-10 rounded-xl bg-fuchsia-500/15 text-fuchsia-400 flex items-center justify-center"><i data-lucide="mic" class="w-5 h-5"></i></div>
+          <h3 class="text-base font-black text-white" data-ar="التجهيز للانترفيو ومحاكي الإجابات" data-en="Executive Interview Prep Coach">التجهيز للانترفيو ومحاكي الإجابات</h3>
+          <p class="text-xs text-slate-400 leading-relaxed" data-ar="خطة مقابلة كاملة لوظيفة محددة: إجابات STAR + سد الفجوات + تفاوض الراتب + ملفا PDF عربي وإنجليزي." data-en="Job-specific STAR answers, gap defense, salary negotiation, live evaluator & AR/EN PDFs.">خطة مقابلة كاملة لوظيفة محددة: إجابات STAR + سد الفجوات + تفاوض الراتب + ملفا PDF عربي وإنجليزي.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- About Us Section (#landing-about) -->
+    <section id="landing-about" class="max-w-7xl mx-auto px-4 sm:px-6 pb-16 w-full">
+      <div class="glass-card rounded-3xl p-6 sm:p-10 border border-indigo-500/25 space-y-6">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+          <div class="lg:col-span-7 space-y-4">
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-500/15 border border-indigo-500/30 text-indigo-300 text-xs font-bold">
+              <i data-lucide="building-2" class="w-3.5 h-3.5"></i>
+              <span data-ar="من نحن — رؤية HirePath AI™" data-en="About Us — The HirePath AI™ Vision">من نحن — رؤية HirePath AI™</span>
+            </div>
+            <h2 class="text-2xl sm:text-3xl font-black text-white" data-ar="هندسة المسار المهني بمعايير الشركات العالمية" data-en="Engineering Careers to Global Fortune-500 Standards">هندسة المسار المهني بمعايير الشركات العالمية</h2>
+            <p class="text-xs sm:text-sm text-slate-300 leading-relaxed" data-ar="تأسست منصة HirePath AI™ وتطورت بقيادة الدكتور المهندس محمود محمد محمود البرام، لتجمع بين الخبرة العملية في استقطاب الكفاءات (Talent Acquisition) وهندسة الذكاء الاصطناعي وتصميم أنظمة السير الذاتية التنفيذية لسوق العمل في مصر والخليج والعالم." data-en="Founded and developed by Dr. Eng. Mahmoud Mohamed Mahmoud Al-Barram, HirePath AI™ unites deep Talent Acquisition expertise with AI engineering to empower professionals across Egypt, GCC, and global markets.">تأسست منصة HirePath AI™ وتطورت بقيادة الدكتور المهندس محمود محمد محمود البرام، لتجمع بين الخبرة العملية في استقطاب الكفاءات (Talent Acquisition) وهندسة الذكاء الاصطناعي وتصميم أنظمة السير الذاتية التنفيذية لسوق العمل في مصر والخليج والعالم.</p>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2 text-xs">
+              <div class="p-3.5 rounded-2xl bg-slate-900/80 border border-slate-800 space-y-1">
+                <div class="font-black text-blue-300" data-ar="دقة الحقائق 100%" data-en="100% Fact-Grounded">دقة الحقائق 100%</div>
+                <p class="text-[11px] text-slate-400" data-ar="صياغة مبنية على خبراتك الحقيقية بدون اختلاق بيانات." data-en="Built strictly on your real career facts with zero fabrication.">صياغة مبنية على خبراتك الحقيقية بدون اختلاق بيانات.</p>
+              </div>
+              <div class="p-3.5 rounded-2xl bg-slate-900/80 border border-slate-800 space-y-1">
+                <div class="font-black text-emerald-300" data-ar="ثنائية اللغة باحتراف" data-en="True Bilingual Parity">ثنائية اللغة باحتراف</div>
+                <p class="text-[11px] text-slate-400" data-ar="مخرجات عربية RTL وإنجليزية LTR بمستوى تنفيذي متطابق." data-en="Identical executive quality in Arabic RTL & English LTR.">مخرجات عربية RTL وإنجليزية LTR بمستوى تنفيذي متطابق.</p>
+              </div>
+              <div class="p-3.5 rounded-2xl bg-slate-900/80 border border-slate-800 space-y-1">
+                <div class="font-black text-fuchsia-300" data-ar="خصوصية وأمان كامل" data-en="Enterprise Privacy">خصوصية وأمان كامل</div>
+                <p class="text-[11px] text-slate-400" data-ar="حفظ معزول ومشفر لكل مستخدم مع تحكم كامل في مخرجاته." data-en="Per-user isolated storage with full control over saved files.">حفظ معزول ومشفر لكل مستخدم مع تحكم كامل في مخرجاته.</p>
+              </div>
+            </div>
+          </div>
+          <div class="lg:col-span-5 grid grid-cols-2 gap-3 text-center">
+            <div class="p-5 rounded-2xl bg-slate-900/90 border border-slate-800">
+              <div class="text-3xl font-black text-blue-400 font-en">6</div>
+              <div class="text-xs text-slate-300 font-bold mt-1" data-ar="محركات ذكاء متكاملة" data-en="Integrated AI Engines">محركات ذكاء متكاملة</div>
+            </div>
+            <div class="p-5 rounded-2xl bg-slate-900/90 border border-slate-800">
+              <div class="text-3xl font-black text-emerald-400 font-en">96%+</div>
+              <div class="text-xs text-slate-300 font-bold mt-1" data-ar="توافق مع أنظمة ATS" data-en="ATS Compatibility">توافق مع أنظمة ATS</div>
+            </div>
+            <div class="p-5 rounded-2xl bg-slate-900/90 border border-slate-800">
+              <div class="text-3xl font-black text-amber-400 font-en">3</div>
+              <div class="text-xs text-slate-300 font-bold mt-1" data-ar="أنماط مظهر (ليلي/نهاري/إبداعي)" data-en="UI Themes (Dark/Light/Creative)">أنماط مظهر (ليلي/نهاري/إبداعي)</div>
+            </div>
+            <div class="p-5 rounded-2xl bg-slate-900/90 border border-slate-800">
+              <div class="text-3xl font-black text-fuchsia-400 font-en">25+</div>
+              <div class="text-xs text-slate-300 font-bold mt-1" data-ar="عاماً خبرة HR مدمجة" data-en="Years HR Intelligence">عاماً خبرة HR مدمجة</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Contact Us Section (#landing-contact) -->
+    <section id="landing-contact" class="max-w-7xl mx-auto px-4 sm:px-6 pb-16 w-full">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div class="lg:col-span-5 glass-card rounded-3xl p-6 sm:p-8 border border-slate-800 space-y-5">
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-cyan-500/15 border border-cyan-500/30 text-cyan-300 text-xs font-bold">
+            <i data-lucide="headset" class="w-3.5 h-3.5"></i>
+            <span data-ar="تواصل معنا" data-en="Contact Us">تواصل معنا</span>
+          </div>
+          <h2 class="text-2xl font-black text-white" data-ar="يسعدنا تواصلك واستفساراتك" data-en="We'd Love to Hear From You">يسعدنا تواصلك واستفساراتك</h2>
+          <p class="text-xs text-slate-400 leading-relaxed" data-ar="للاستفسارات المؤسسية، الدعم الفني، أو تفعيل الباقات، راسلنا مباشرة عبر النموذج أو قنوات الدعم المعتمدة." data-en="For enterprise inquiries, technical support, or plan activation, reach out directly via the form or official support channels.">للاستفسارات المؤسسية، الدعم الفني، أو تفعيل الباقات، راسلنا مباشرة عبر النموذج أو قنوات الدعم المعتمدة.</p>
+          <div class="space-y-3 text-xs pt-2">
+            <div class="flex items-center gap-3 p-3 rounded-2xl bg-slate-900/80 border border-slate-800">
+              <i data-lucide="phone" class="w-4 h-4 text-emerald-400 shrink-0"></i>
+              <div>
+                <div class="text-[10px] text-slate-400" data-ar="الدعم المباشر والواتساب / إنستاباي" data-en="Direct Support & WhatsApp">الدعم المباشر والواتساب / إنستاباي</div>
+                <div class="font-bold text-white font-en" dir="ltr">+20 106 422 6523</div>
+              </div>
+            </div>
+            <div class="flex items-center gap-3 p-3 rounded-2xl bg-slate-900/80 border border-slate-800">
+              <i data-lucide="mail" class="w-4 h-4 text-blue-400 shrink-0"></i>
+              <div>
+                <div class="text-[10px] text-slate-400" data-ar="البريد الرسمي" data-en="Official Email">البريد الرسمي</div>
+                <div class="font-bold text-white font-en">support@hirepath-ai.com</div>
+              </div>
+            </div>
+            <div class="flex items-center gap-3 p-3 rounded-2xl bg-slate-900/80 border border-slate-800">
+              <i data-lucide="map-pin" class="w-4 h-4 text-amber-400 shrink-0"></i>
+              <div>
+                <div class="text-[10px] text-slate-400" data-ar="المقر والنطاق" data-en="Location & Coverage">المقر والنطاق</div>
+                <div class="font-bold text-white" data-ar="القاهرة، مصر — خدمة مصر والخليج والعالم" data-en="Cairo, Egypt — Serving Egypt, GCC & Global">القاهرة، مصر — خدمة مصر والخليج والعالم</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <form onsubmit="submitContactForm(event, 'landing')" class="lg:col-span-7 glass-card rounded-3xl p-6 sm:p-8 border border-slate-800 space-y-4">
+          <h3 class="text-base font-black text-white" data-ar="أرسل رسالة مباشرة لفريق المنصة" data-en="Send a Direct Message">أرسل رسالة مباشرة لفريق المنصة</h3>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs text-slate-300 mb-1" data-ar="الاسم الكامل *" data-en="Full Name *">الاسم الكامل *</label>
+              <input type="text" id="landing-contact-name" required placeholder="أدخل اسمك الكامل" data-ph-ar="أدخل اسمك الكامل" data-ph-en="Enter your full name" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-blue-500">
+            </div>
+            <div>
+              <label class="block text-xs text-slate-300 mb-1" data-ar="البريد الإلكتروني *" data-en="Email Address *">البريد الإلكتروني *</label>
+              <input type="email" id="landing-contact-email" required placeholder="name@example.com" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-blue-500">
+            </div>
+          </div>
+          <div>
+            <label class="block text-xs text-slate-300 mb-1" data-ar="الموضوع" data-en="Subject">الموضوع</label>
+            <input type="text" id="landing-contact-subject" placeholder="استفسار عن الباقات / دعم فني / شراكة شركات" data-ph-ar="استفسار عن الباقات / دعم فني / شراكة شركات" data-ph-en="Plans inquiry / Technical support / Enterprise partnership" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-blue-500">
+          </div>
+          <div>
+            <label class="block text-xs text-slate-300 mb-1" data-ar="نص الرسالة *" data-en="Message *">نص الرسالة *</label>
+            <textarea id="landing-contact-message" rows="4" required placeholder="اكتب رسالتك بالتفصيل..." data-ph-ar="اكتب رسالتك بالتفصيل..." data-ph-en="Write your message in detail..." class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-blue-500"></textarea>
+          </div>
+          <button type="submit" id="landing-contact-submit" class="px-6 py-3 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-600 hover:from-blue-500 hover:to-cyan-500 text-white text-xs font-black flex items-center gap-2 transition">
+            <i data-lucide="send" class="w-4 h-4"></i>
+            <span data-ar="إرسال الرسالة" data-en="Send Message">إرسال الرسالة</span>
+          </button>
+        </form>
+      </div>
+    </section>
+
+    <!-- Landing Footer -->
+    <footer class="mt-auto border-t border-slate-800/80 bg-slate-950/80 py-8 px-4 sm:px-6">
+      <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-400">
+        <div class="font-semibold text-center sm:text-start">© 2026 HirePath AI™ — جميع حقوق الملكية والتطوير محفوظة لـ دكتور مهندس محمود محمد محمود البرام</div>
+        <div class="flex items-center gap-4 font-bold">
+          <a href="#landing-tools" class="hover:text-white transition" data-ar="الأدوات" data-en="Tools">الأدوات</a>
+          <a href="#landing-about" class="hover:text-white transition" data-ar="من نحن" data-en="About Us">من نحن</a>
+          <a href="#landing-contact" class="hover:text-white transition" data-ar="تواصل معنا" data-en="Contact Us">تواصل معنا</a>
+          <button type="button" onclick="openAuthFromLanding('login')" class="text-blue-400 hover:text-blue-300 transition" data-ar="دخول المنصة" data-en="Sign In">دخول المنصة</button>
+        </div>
+      </div>
+    </footer>
+  </div> <!-- END #landing-view -->
+
   <!-- ==================== ENTERPRISE LOGIN VIEW ==================== -->
-  <div id="login-view" class="min-h-screen flex flex-col justify-center py-12 px-4 sm:px-6 lg:px-8 relative z-20">
+  <div id="login-view" class="hidden min-h-screen flex flex-col justify-center py-12 px-4 sm:px-6 lg:px-8 relative z-20">
     <!-- Top Bar in Login Screen -->
     <div class="absolute top-6 start-6 end-6 flex items-center justify-between">
       <div class="flex items-center gap-3">
+        <button type="button" onclick="showLandingView()" class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-slate-200 transition" title="العودة للصفحة الرئيسية">
+          <i data-lucide="home" class="w-3.5 h-3.5 text-blue-400"></i>
+          <span data-ar="الرئيسية" data-en="Home">الرئيسية</span>
+        </button>
         <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-blue-600 via-indigo-600 to-cyan-500 flex items-center justify-center shadow-lg shadow-blue-500/20">
           <i data-lucide="sparkles" class="w-5 h-5 text-white"></i>
         </div>
@@ -722,6 +1022,14 @@
             </span>
             <i data-lucide="external-link" class="w-3.5 h-3.5 opacity-60"></i>
           </button>
+          <button onclick="switchPage('page-about-contact')" id="nav-page-about-contact"
+            class="sidebar-nav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-semibold transition text-slate-400 hover:text-white hover:bg-slate-800/70 border border-transparent">
+            <span class="flex items-center gap-2.5">
+              <i data-lucide="building-2" class="w-4 h-4 text-cyan-400"></i>
+              <span data-ar="من نحن وتواصل معنا" data-en="About Us & Contact">من نحن وتواصل معنا</span>
+            </span>
+            <span class="text-[9px] px-1.5 py-0.5 rounded bg-cyan-500/20 text-cyan-300 font-mono">INFO</span>
+          </button>
         </div>
       </div>
 
@@ -752,9 +1060,15 @@
 
     <!-- HERO BANNER -->
     <div class="text-center max-w-3xl mx-auto mb-10">
-      <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-blue-500/10 border border-blue-500/20 text-blue-400 text-xs font-bold mb-4">
-        <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-        <span id="t-hero-badge">تصدير 4 نسخ متكاملة: وورد (عربي وإنجليزي) وبي دي إف (عربي وإنجليزي)</span>
+      <div class="flex flex-wrap items-center justify-center gap-2 mb-4">
+        <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-blue-500/10 border border-blue-500/20 text-blue-400 text-xs font-bold">
+          <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+          <span id="t-hero-badge">تصدير 4 نسخ متكاملة: وورد (عربي وإنجليزي) وبي دي إف (عربي وإنجليزي)</span>
+        </div>
+        <button type="button" onclick="openSectionGuide('cv')" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-amber-300 text-xs font-black shadow-sm transition" title="دليل كيفية الاستخدام">
+          <i data-lucide="book-open-check" class="w-3.5 h-3.5"></i>
+          <span data-ar="دليل الاستخدام" data-en="How to Use">دليل الاستخدام</span>
+        </button>
       </div>
       <h1 id="t-hero-title" class="text-3xl sm:text-5xl font-black text-white tracking-tight leading-tight mb-4">
         صناعة السير الذاتية التنفيذية <span class="bg-gradient-to-l from-blue-400 to-indigo-300 bg-clip-text text-transparent">بمعايير عالمية متكاملة</span>
@@ -1503,9 +1817,15 @@
     <section id="ats-analyzer-section" class="mb-10">
       <!-- Section Header -->
       <div class="text-center mb-8">
-        <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-purple-500/10 border border-purple-500/20 text-purple-400 text-xs font-bold mb-4">
-          <i data-lucide="target" class="w-3.5 h-3.5"></i>
-          <span id="t-ats-badge">محلل التوافق مع الوصف الوظيفي — مدعوم بالذكاء الاصطناعي</span>
+        <div class="flex flex-wrap items-center justify-center gap-2 mb-4">
+          <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-purple-500/10 border border-purple-500/20 text-purple-400 text-xs font-bold">
+            <i data-lucide="target" class="w-3.5 h-3.5"></i>
+            <span id="t-ats-badge">محلل التوافق مع الوصف الوظيفي — مدعوم بالذكاء الاصطناعي</span>
+          </div>
+          <button type="button" onclick="openSectionGuide('ats')" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-amber-300 text-xs font-black shadow-sm transition" title="دليل كيفية الاستخدام">
+            <i data-lucide="book-open-check" class="w-3.5 h-3.5"></i>
+            <span data-ar="دليل الاستخدام" data-en="How to Use">دليل الاستخدام</span>
+          </button>
         </div>
         <h2 id="t-ats-title" class="text-2xl sm:text-3xl font-black text-white tracking-tight leading-tight mb-3">
           محلل التوافق مع الوصف الوظيفي (نظام الفحص الذكي)
@@ -1870,9 +2190,15 @@
     <div id="page-cover-letter" class="app-page hidden max-w-7xl mx-auto">
     <section id="sec-cover-letter" class="pt-2">
       <div class="text-center mb-8">
-        <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-indigo-500/10 border border-indigo-500/20 text-indigo-400 text-xs font-bold mb-4">
-          <i data-lucide="mail-check" class="w-3.5 h-3.5"></i>
-          <span id="t-cl-badge">استوديو خطابات التقديم الذكي — متوافق مع معايير الشركات العالمية</span>
+        <div class="flex flex-wrap items-center justify-center gap-2 mb-4">
+          <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-indigo-500/10 border border-indigo-500/20 text-indigo-400 text-xs font-bold">
+            <i data-lucide="mail-check" class="w-3.5 h-3.5"></i>
+            <span id="t-cl-badge">استوديو خطابات التقديم الذكي — متوافق مع معايير الشركات العالمية</span>
+          </div>
+          <button type="button" onclick="openSectionGuide('cover_letter')" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-amber-300 text-xs font-black shadow-sm transition" title="دليل كيفية الاستخدام">
+            <i data-lucide="book-open-check" class="w-3.5 h-3.5"></i>
+            <span data-ar="دليل الاستخدام" data-en="How to Use">دليل الاستخدام</span>
+          </button>
         </div>
         <h2 id="t-cl-title" class="text-2xl sm:text-3xl font-black text-white tracking-tight leading-tight mb-3">
           مولد خطابات التقديم التنفيذية المخصصة (Cover Letter Builder)
@@ -2004,9 +2330,15 @@
     <!-- ============================================================ -->
     <div id="page-linkedin" class="app-page hidden max-w-7xl mx-auto space-y-6">
       <div class="text-center max-w-3xl mx-auto space-y-2.5">
-        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-sky-500/10 border border-sky-500/30 text-sky-300 text-xs font-bold">
-          <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19 3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14m-.5 15.5v-5.3a3.26 3.26 0 0 0-3.26-3.26c-.85 0-1.84.52-2.28 1.3v-1.11h-2.79v8.37h2.79v-4.93c0-.77.62-1.4 1.39-1.4a1.4 1.4 0 0 1 1.4 1.4v4.93h2.75M6.88 8.56a1.68 1.68 0 0 0 1.68-1.68c0-.93-.75-1.69-1.68-1.69a1.69 1.69 0 0 0-1.69 1.69c0 .93.76 1.68 1.69 1.68m1.39 9.94v-8.37H5.5v8.37h2.77z"/></svg>
-          <span data-ar="خبير تحسين LinkedIn والظهور لمسؤولي التوظيف (Recruiter SEO)" data-en="20-Year LinkedIn Profile & Recruiter SEO Engine">خبير تحسين LinkedIn والظهور لمسؤولي التوظيف (Recruiter SEO)</span>
+        <div class="flex flex-wrap items-center justify-center gap-2">
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-sky-500/10 border border-sky-500/30 text-sky-300 text-xs font-bold">
+            <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19 3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14m-.5 15.5v-5.3a3.26 3.26 0 0 0-3.26-3.26c-.85 0-1.84.52-2.28 1.3v-1.11h-2.79v8.37h2.79v-4.93c0-.77.62-1.4 1.39-1.4a1.4 1.4 0 0 1 1.4 1.4v4.93h2.75M6.88 8.56a1.68 1.68 0 0 0 1.68-1.68c0-.93-.75-1.69-1.68-1.69a1.69 1.69 0 0 0-1.69 1.69c0 .93.76 1.68 1.69 1.68m1.39 9.94v-8.37H5.5v8.37h2.77z"/></svg>
+            <span data-ar="خبير تحسين LinkedIn والظهور لمسؤولي التوظيف (Recruiter SEO)" data-en="20-Year LinkedIn Profile & Recruiter SEO Engine">خبير تحسين LinkedIn والظهور لمسؤولي التوظيف (Recruiter SEO)</span>
+          </div>
+          <button type="button" onclick="openSectionGuide('linkedin')" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-amber-300 text-xs font-black shadow-sm transition" title="دليل كيفية الاستخدام">
+            <i data-lucide="book-open-check" class="w-3.5 h-3.5"></i>
+            <span data-ar="دليل الاستخدام" data-en="How to Use">دليل الاستخدام</span>
+          </button>
         </div>
         <h2 class="text-2xl sm:text-3xl font-black text-white" data-ar="أداة تحسين ملف LinkedIn الشاملة" data-en="Complete LinkedIn Profile Optimizer">أداة تحسين ملف LinkedIn الشاملة</h2>
         <p class="text-xs sm:text-sm text-slate-400" data-ar="ارفع ملف LinkedIn PDF (عبر زر Save to PDF) أو الصق بياناتك للحصول على فحص شامل وتوليد Headline و About و Skills ورسائل التوظيف ومنشورات احترافية" data-en="Upload your LinkedIn PDF (Save to PDF) or paste your profile text to get a full audit, SEO Headlines, About, Skills, Outreach Messages & Starter Posts.">ارفع ملف LinkedIn PDF (عبر زر Save to PDF) أو الصق بياناتك للحصول على فحص شامل وتوليد Headline و About و Skills ورسائل التوظيف ومنشورات احترافية</p>
@@ -2275,6 +2607,10 @@
           <p class="text-xs text-slate-400" data-ar="يبحث في LinkedIn وWuzzuf وBayt وIndeed وGlassdoor عن أفضل الفرص المطابقة لسيرتك الذاتية المنشأة مع نسبة التوافق ومتوسط الرواتب." data-en="Matches your CV across LinkedIn, Wuzzuf, Bayt, Indeed & Glassdoor with match scores and market salary insights.">يبحث في LinkedIn وWuzzuf وBayt وIndeed وGlassdoor عن أفضل الفرص المطابقة لسيرتك الذاتية المنشأة مع نسبة التوافق ومتوسط الرواتب.</p>
         </div>
         <div class="flex items-center gap-2 shrink-0">
+          <button type="button" onclick="openSectionGuide('jobs')" class="px-3 py-2 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-amber-300 text-xs font-black flex items-center gap-1.5 transition" title="دليل كيفية الاستخدام">
+            <i data-lucide="book-open-check" class="w-3.5 h-3.5"></i>
+            <span data-ar="دليل الاستخدام" data-en="How to Use">دليل الاستخدام</span>
+          </button>
           <button type="button" onclick="openPricingModal('micro')" class="px-4 py-2 rounded-xl bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-400 hover:to-amber-400 text-slate-950 text-xs font-black shadow-lg transition flex items-center gap-1.5">
             <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
             <span data-ar="باقة 10 فرص عمل (45 ج.م)" data-en="10 Jobs Pack (45 EGP)">باقة 10 فرص عمل (45 ج.م)</span>
@@ -2377,9 +2713,15 @@
       <div class="glass-card rounded-3xl p-6 sm:p-7 border border-fuchsia-500/25 bg-gradient-to-br from-slate-900/95 via-slate-900/90 to-fuchsia-950/30 relative overflow-hidden">
         <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-5">
           <div class="space-y-2 max-w-3xl">
-            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-fuchsia-500/15 border border-fuchsia-500/30 text-fuchsia-300 text-[11px] font-bold">
-              <i data-lucide="award" class="w-3.5 h-3.5"></i>
-              <span data-ar="مستشار استقطاب الكفاءات والتجهيز للمقابلات — خبرة 25 عاماً" data-en="25-Year Global Talent Acquisition & Executive Interview Coach">مستشار استقطاب الكفاءات والتجهيز للمقابلات — خبرة 25 عاماً</span>
+            <div class="flex flex-wrap items-center gap-2">
+              <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-fuchsia-500/15 border border-fuchsia-500/30 text-fuchsia-300 text-[11px] font-bold">
+                <i data-lucide="award" class="w-3.5 h-3.5"></i>
+                <span data-ar="مستشار استقطاب الكفاءات والتجهيز للمقابلات — خبرة 25 عاماً" data-en="25-Year Global Talent Acquisition & Executive Interview Coach">مستشار استقطاب الكفاءات والتجهيز للمقابلات — خبرة 25 عاماً</span>
+              </div>
+              <button type="button" onclick="openSectionGuide('interview')" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-amber-300 text-[11px] font-black transition" title="دليل كيفية الاستخدام">
+                <i data-lucide="book-open-check" class="w-3.5 h-3.5"></i>
+                <span data-ar="دليل الاستخدام" data-en="How to Use">دليل الاستخدام</span>
+              </button>
             </div>
             <h2 class="text-2xl sm:text-3xl font-black text-white tracking-tight" data-ar="التجهيز الاحترافي للانترفيو لـوظيفة محددة" data-en="Job-Specific Executive Interview Preparation">التجهيز الاحترافي للانترفيو لـوظيفة محددة</h2>
             <p class="text-xs sm:text-sm text-slate-300 leading-relaxed" data-ar="ارفع سيرتك الذاتية وألصق الوصف الوظيفي للفرصة المستهدفة ليقوم محرك الموارد البشرية ببناء خطة مقابلة متكاملة: أسئلة متوقعة وإجابات STAR مخصصة من واقع خبراتك، سد الفجوات بدبلوماسية، استراتيجية التفاوض على الراتب، ومحاكي تقييم فوري لإجاباتك." data-en="Pair your CV with any target Job Description to generate a Fortune-500 interview blueprint: tailored STAR answers grounded in your real experience, diplomatic gap-defense scripts, recruiter mindset insights, salary negotiation playbook, and a live AI answer evaluator.">ارفع سيرتك الذاتية وألصق الوصف الوظيفي للفرصة المستهدفة ليقوم محرك الموارد البشرية ببناء خطة مقابلة متكاملة: أسئلة متوقعة وإجابات STAR مخصصة من واقع خبراتك، سد الفجوات بدبلوماسية، استراتيجية التفاوض على الراتب، ومحاكي تقييم فوري لإجاباتك.</p>
@@ -2767,9 +3109,15 @@
       <!-- Header -->
       <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-violet-500/10 border border-violet-500/20 text-violet-400 text-[11px] font-bold mb-2">
-            <i data-lucide="history" class="w-3.5 h-3.5"></i>
-            <span id="admin-sessions-badge" data-ar="مجلدات مخرجاتك وجلساتك المحفوظة" data-en="Your Saved Output Folders & Sessions">مجلدات مخرجاتك وجلساتك المحفوظة</span>
+          <div class="flex flex-wrap items-center gap-2 mb-2">
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-violet-500/10 border border-violet-500/20 text-violet-400 text-[11px] font-bold">
+              <i data-lucide="history" class="w-3.5 h-3.5"></i>
+              <span id="admin-sessions-badge" data-ar="مجلدات مخرجاتك وجلساتك المحفوظة" data-en="Your Saved Output Folders & Sessions">مجلدات مخرجاتك وجلساتك المحفوظة</span>
+            </div>
+            <button type="button" onclick="openSectionGuide('sessions')" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-amber-300 text-[11px] font-black transition" title="دليل كيفية الاستخدام">
+              <i data-lucide="book-open-check" class="w-3.5 h-3.5"></i>
+              <span data-ar="دليل الاستخدام" data-en="How to Use">دليل الاستخدام</span>
+            </button>
           </div>
           <h2 id="admin-sessions-title" data-ar="جلساتي ومخرجاتي" data-en="My Sessions & Outputs" class="text-2xl font-black text-white">جلساتي ومخرجاتي</h2>
           <p id="admin-sessions-sub" data-ar="جميع مخرجاتك مقسمة تلقائياً في مجلدات متخصصة (سيرة ذاتية عربي، إنجليزي، مخصصة، غلاف تقديم، ATS، لينكيدإن، وظائف) — محفوظة لحسابك فقط" data-en="All your outputs automatically organized into dedicated folders (Arabic CV, English CV, Tailored CV, Cover Letter, ATS, LinkedIn, Jobs) — saved privately to your account" class="text-xs text-slate-400 mt-1">جميع مخرجاتك مقسمة تلقائياً في مجلدات متخصصة (سيرة ذاتية عربي، إنجليزي، مخصصة، غلاف تقديم، ATS، لينكيدإن، وظائف) — محفوظة لحسابك فقط</p>
@@ -2834,8 +3182,76 @@
       </div>
     </div> <!-- END #page-admin-sessions -->
 
+    <!-- ============================================================ -->
+    <!-- PAGE 7: ABOUT US & CONTACT US (IN-APP)                       -->
+    <!-- ============================================================ -->
+    <div id="page-about-contact" class="app-page hidden max-w-7xl mx-auto space-y-6">
+      <div class="glass-card rounded-3xl p-6 sm:p-8 border border-indigo-500/25 space-y-6">
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-4">
+          <div>
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-500/15 border border-indigo-500/30 text-indigo-300 text-[11px] font-bold mb-2">
+              <i data-lucide="building-2" class="w-3.5 h-3.5"></i>
+              <span data-ar="عن منصة HirePath AI™" data-en="About HirePath AI™">عن منصة HirePath AI™</span>
+            </div>
+            <h2 class="text-2xl font-black text-white" data-ar="من نحن وتواصل معنا" data-en="About Us & Contact Us">من نحن وتواصل معنا</h2>
+          </div>
+        </div>
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          <div class="lg:col-span-6 space-y-4">
+            <h3 class="text-lg font-black text-white" data-ar="رؤيتنا ورسالتنا في سوق العمل" data-en="Our Vision & Mission">رؤيتنا ورسالتنا في سوق العمل</h3>
+            <p class="text-xs sm:text-sm text-slate-300 leading-relaxed" data-ar="طُوّرت منصة HirePath AI™ بقيادة الدكتور المهندس محمود محمد محمود البرام لتكون منصة الذكاء المهني الأولى التي تدمج بين معايير استقطاب الكفاءات في كبرى الشركات العالمية وتقنيات الذكاء الاصطناعي التوليدي لخدمة الباحثين عن عمل والقيادات في مصر والخليج والعالم." data-en="Developed by Dr. Eng. Mahmoud Mohamed Mahmoud Al-Barram, HirePath AI™ unites Fortune-500 talent acquisition standards with generative AI to serve professionals across Egypt, GCC, and global markets.">طُوّرت منصة HirePath AI™ بقيادة الدكتور المهندس محمود محمد محمود البرام لتكون منصة الذكاء المهني الأولى التي تدمج بين معايير استقطاب الكفاءات في كبرى الشركات العالمية وتقنيات الذكاء الاصطناعي التوليدي لخدمة الباحثين عن عمل والقيادات في مصر والخليج والعالم.</p>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+              <div class="p-4 rounded-2xl bg-slate-900/80 border border-slate-800 space-y-1">
+                <div class="font-black text-emerald-300" data-ar="تطوير وملكية" data-en="Ownership & IP">تطوير وملكية</div>
+                <div class="text-slate-300 font-semibold" data-ar="دكتور مهندس محمود محمد محمود البرام" data-en="Dr. Eng. Mahmoud M. Al-Barram">دكتور مهندس محمود محمد محمود البرام</div>
+              </div>
+              <div class="p-4 rounded-2xl bg-slate-900/80 border border-slate-800 space-y-1">
+                <div class="font-black text-cyan-300" data-ar="الدعم المباشر والواتساب" data-en="Direct Support & WhatsApp">الدعم المباشر والواتساب</div>
+                <div class="text-slate-300 font-semibold font-en" dir="ltr">+20 106 422 6523</div>
+              </div>
+            </div>
+          </div>
+          <form onsubmit="submitContactForm(event, 'app')" class="lg:col-span-6 p-5 rounded-2xl bg-slate-900/80 border border-slate-800 space-y-3">
+            <h3 class="text-sm font-black text-white flex items-center gap-2"><i data-lucide="send" class="w-4 h-4 text-cyan-400"></i> <span data-ar="راسلنا مباشرة" data-en="Send Us a Message">راسلنا مباشرة</span></h3>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <input type="text" id="app-contact-name" required placeholder="الاسم الكامل *" data-ph-ar="الاسم الكامل *" data-ph-en="Full Name *" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-cyan-500">
+              <input type="email" id="app-contact-email" required placeholder="البريد الإلكتروني *" data-ph-ar="البريد الإلكتروني *" data-ph-en="Email Address *" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-cyan-500">
+            </div>
+            <input type="text" id="app-contact-subject" placeholder="الموضوع" data-ph-ar="الموضوع" data-ph-en="Subject" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-cyan-500">
+            <textarea id="app-contact-message" rows="3" required placeholder="اكتب رسالتك أو استفسارك هنا..." data-ph-ar="اكتب رسالتك أو استفسارك هنا..." data-ph-en="Write your message or inquiry here..." class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-cyan-500"></textarea>
+            <button type="submit" id="app-contact-submit" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-cyan-600 to-blue-600 hover:from-cyan-500 hover:to-blue-500 text-white text-xs font-black flex items-center gap-2 transition">
+              <i data-lucide="send" class="w-3.5 h-3.5"></i>
+              <span data-ar="إرسال الرسالة" data-en="Send Message">إرسال الرسالة</span>
+            </button>
+          </form>
+        </div>
+      </div>
+    </div> <!-- END #page-about-contact -->
+
   </main>
   </div> <!-- END sidebar + main flex -->
+
+  <!-- Section How-To Guide Modal (Dynamic Per-Section Instructions) -->
+  <div id="section-guide-modal" onclick="if(event.target===this) closeSectionGuide()" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-[70] hidden flex items-center justify-center p-4">
+    <div class="glass-card w-full max-w-xl rounded-3xl border border-amber-500/35 overflow-hidden shadow-2xl">
+      <div class="flex items-center justify-between px-6 py-4 border-b border-slate-800 bg-slate-950/60">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-amber-500/20 border border-amber-500/40 flex items-center justify-center text-amber-400">
+            <i data-lucide="book-open-check" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h3 id="guide-modal-title" class="text-sm sm:text-base font-black text-white">دليل الاستخدام</h3>
+            <p id="guide-modal-sub" class="text-[11px] text-slate-400"></p>
+          </div>
+        </div>
+        <button type="button" onclick="closeSectionGuide()" class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 transition"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+      <div id="guide-modal-body" class="p-6 space-y-4 max-h-[70vh] overflow-y-auto"></div>
+      <div class="px-6 py-3.5 border-t border-slate-800 bg-slate-950/50 flex justify-end">
+        <button type="button" onclick="closeSectionGuide()" class="px-5 py-2 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 text-slate-950 text-xs font-black transition" data-ar="فهمت، لنبدأ" data-en="Got it, Let's Start">فهمت، لنبدأ</button>
+      </div>
+    </div>
+  </div>
 
   <!-- Output Detail Modal (global, works from both My Sessions & Admin CRM) -->
   <div id="admin-session-detail-modal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-[60] hidden flex items-center justify-center p-4">
@@ -4305,18 +4721,34 @@
         } else {
           localStorage.removeItem('cvstudio_auth_token');
           sessionStorage.removeItem('cvstudio_auth_token');
-          showLoginView();
+          showLandingView();
           return false;
         }
       } catch (e) {
         console.warn('Auth verify network issue:', e);
-        // Fallback: If network issue but token exists, show app
-        showAppView();
-        return true;
+        showLandingView();
+        return false;
       }
     }
 
+    function showLandingView() {
+      const landingView = document.getElementById('landing-view');
+      const loginView = document.getElementById('login-view');
+      const appView = document.getElementById('app-view');
+      if (landingView) landingView.classList.remove('hidden');
+      if (loginView) loginView.classList.add('hidden');
+      if (appView) appView.classList.add('hidden');
+      window.scrollTo(0, 0);
+      if (typeof lucide !== 'undefined' && lucide.createIcons) lucide.createIcons();
+    }
+
+    function openAuthFromLanding(tab = 'login') {
+      showLoginView();
+      if (typeof switchAuthTab === 'function') switchAuthTab(tab);
+    }
+
     function showLoginView() {
+      const landingView = document.getElementById('landing-view');
       const loginView = document.getElementById('login-view');
       const appView = document.getElementById('app-view');
       const loginForm = document.getElementById('login-form');
@@ -4330,14 +4762,18 @@
         passwordInput.type = 'password';
       }
       if (errorAlert) errorAlert.classList.add('hidden');
+      if (landingView) landingView.classList.add('hidden');
       if (loginView) loginView.classList.remove('hidden');
       if (appView) appView.classList.add('hidden');
       window.scrollTo(0, 0);
+      if (typeof lucide !== 'undefined' && lucide.createIcons) lucide.createIcons();
     }
 
     function showAppView() {
+      const landingView = document.getElementById('landing-view');
       const loginView = document.getElementById('login-view');
       const appView = document.getElementById('app-view');
+      if (landingView) landingView.classList.add('hidden');
       if (loginView) loginView.classList.add('hidden');
       if (appView) appView.classList.remove('hidden');
       lucide.createIcons();
@@ -10053,6 +10489,219 @@
         return;
       }
       _downloadBlobFile(`${_safeFileSlug('Interview_Playbook_' + (r.target_role || 'Role'))}.html`, html, 'text/html;charset=utf-8');
+    }
+
+    // ── PER-SECTION HOW-TO GUIDE & CONTACT HANDLER ───────────────────
+    const SECTION_GUIDES = {
+      cv: {
+        title_ar: 'دليل استخدام استوديو السير الذاتية التنفيذية',
+        title_en: 'How to Use Executive CV Studio',
+        sub_ar: 'أنشئ 4 نسخ متكاملة (Word & PDF عربي وإنجليزي) في دقائق',
+        sub_en: 'Generate 4 ATS-ready Word & PDF resumes in minutes',
+        steps_ar: [
+          'اختر طريقة الإدخال: «استبيان مهني معتمد» لملء بياناتك خطوة بخطوة، أو «رفع ملف Word/PDF» لاستخلاص سيرتك الحالية تلقائياً.',
+          'عند رفع ملف، سيقوم النظام بفحص الفجوات المفقودة وتنبيهك لاستكمالها لضمان اكتمال السيرة بنسبة 100%.',
+          'اضغط «إنشاء السيرة الذاتية» لتوليد 4 ملفات احترافية (عربي وإنجليزي بصيغتي Word و Vector PDF).',
+          'عاين الصفحات مباشرة وحمّل الملفات أو استرجعها لاحقاً من مجلدات «جلساتي ومخرجاتي».'
+        ],
+        steps_en: [
+          'Choose input mode: "Structured Survey" to fill sections step-by-step, or "Upload Word/PDF" to extract your existing CV.',
+          'When uploading a CV, the Gap Detector highlights any missing ATS fields so you can complete them.',
+          'Click Generate CV to build 4 executive files (Arabic & English in both Word and Vector PDF).',
+          'Preview pages live, download instantly, or revisit them anytime in "My Sessions & Outputs".'
+        ],
+        tip_ar: 'احرص على كتابة إنجازات رقمية (نسب %، مبالغ، أعداد مشاريع) في خانة الخبرات لرفع درجة توافق الـ ATS.',
+        tip_en: 'Include quantifiable metrics (%, revenue, team size) in experience bullets to maximize ATS scores.'
+      },
+      ats: {
+        title_ar: 'دليل استخدام محلل التوافق ATS وسد الفجوات',
+        title_en: 'How to Use Deep ATS Scorer & Tailor',
+        sub_ar: 'قس نسبة التوافق مع أي وظيفة وخصّص سيرتك بـ 6 ملفات',
+        sub_en: 'Measure JD match % and generate a 6-file tailored CV',
+        steps_ar: [
+          'حدد مصدر سيرتك الذاتية (من السير المحفوظة في المنصة، أو برفع ملف PDF/Word، أو بلصق النص).',
+          'ألصق الوصف الوظيفي (Job Description) للفرصة المستهدفة أو ارفع ملف/صورة الإعلان الوظيفي.',
+          'اضغط «تحليل التوافق بالذكاء الاصطناعي» لعرض النسبة المئوية، سحابة الكلمات المفتاحية، والفجوات الحرجة.',
+          'اضغط «تخصيص السيرة وسد الكلمات المفقودة فوراً» لإنتاج 6 ملفات مخصصة لهذه الوظيفة وحفظها في مجلد السيرة المخصصة.'
+        ],
+        steps_en: [
+          'Select your CV source (saved platform CV, file upload, or pasted text).',
+          'Paste the target Job Description or upload the JD file/screenshot.',
+          'Click Analyze Compatibility to view your match %, keyword cloud, and missing terms.',
+          'Click Tailor CV Now to produce 6 job-tailored Word/PDF files saved automatically.'
+        ],
+        tip_ar: 'استخدم زر «تخصيص السيرة» قبل التقديم على كل وظيفة مهمة لرفع نسبة المطابقة إلى +90%.',
+        tip_en: 'Use Tailor CV before applying to key roles to push keyword alignment above 90%.'
+      },
+      cover_letter: {
+        title_ar: 'دليل استخدام مولد خطابات التقديم التنفيذية',
+        title_en: 'How to Use Cover Letter Builder',
+        sub_ar: 'صياغة خطاب تقديم مقنع ومخصص للشركة بصيغة A4 PDF',
+        sub_en: 'Craft a persuasive company-specific A4 PDF cover letter',
+        steps_ar: [
+          'أدخل اسم الشركة المستهدفة والمسمى الوظيفي المطلوب.',
+          'اختر لغة الخطاب (عربي أو إنجليزي) ونبرة الكتابة التنفيذية (Executive / Formal / Persuasive).',
+          'ألصق ملخص الوصف الوظيفي ليربط الذكاء الاصطناعي إنجازاتك بمتطلبات الشركة.',
+          'اضغط توليد الخطاب ثم انسخ النص أو حمّل ملف PDF الجاهز للإرسال.'
+        ],
+        steps_en: [
+          'Enter the target company name and role title.',
+          'Choose output language (Arabic or English) and executive tone.',
+          'Paste the Job Description so AI aligns your achievements with company needs.',
+          'Generate, copy the plain text, or download the A4 Vector PDF.'
+        ],
+        tip_ar: 'أنشئ سيرتك الذاتية في الاستوديو أولاً ليستخدم المولد بياناتك الحقيقية تلقائياً في الخطاب.',
+        tip_en: 'Generate your CV in the Studio first so the Cover Letter pulls your real facts automatically.'
+      },
+      linkedin: {
+        title_ar: 'دليل استخدام محسّن ملف LinkedIn الشامل',
+        title_en: 'How to Use LinkedIn Profile Optimizer',
+        sub_ar: 'تصدر نتائج بحث مسؤولي التوظيف (Recruiter SEO)',
+        sub_en: 'Rank higher in LinkedIn Recruiter searches',
+        steps_ar: [
+          'ارفع ملف LinkedIn PDF (عبر Save to PDF من حسابك) أو اختر سيرتك المحفوظة بالمنصة.',
+          'حدد المسمى الوظيفي والقطاع المستهدف ولغة المخرجات.',
+          'اضغط «تحليل وتحسين الملف» للحصول على 4 عناوين SEO ونبذة احترافية (About) و25 كلمة مفتاحية.',
+          'استخدم قوالب رسائل التواصل الجاهزة لمراسلة مسؤولي التوظيف ومديري التعيين.'
+        ],
+        steps_en: [
+          'Upload your LinkedIn PDF (Save to PDF) or select a saved platform CV.',
+          'Enter your target role, industry, and preferred output language.',
+          'Click Optimize to get 4 SEO headlines, bilingual About, and 25 recruiter keywords.',
+          'Use the generated outreach DM templates to connect with recruiters.'
+        ],
+        tip_ar: 'انسخ الـ 25 كلمة مفتاحية وأضفها إلى قسم المهارات (Skills) في حسابك لرفع ظهورك في البحث.',
+        tip_en: 'Add the 25 generated keywords to your LinkedIn Skills section to boost search impressions.'
+      },
+      jobs: {
+        title_ar: 'دليل استخدام محرك فرص العمل المتوافقة (AI)',
+        title_en: 'How to Use AI Job Opportunities Matcher',
+        sub_ar: 'احصل على 10 وظائف حقيقية متوافقة مع ملفك المهني',
+        sub_en: 'Get 10 live job openings matched to your profile',
+        steps_ar: [
+          'اختر سيرتك الذاتية المحفوظة في المنصة أو ارفع ملف سيرة ذاتية.',
+          'حدد المسمى الوظيفي، المدينة/الدولة، ونمط العمل (عن بُعد / هجين / حضوري).',
+          'اضغط «بحث ومطابقة الوظائف» ليتم جلب 10 فرص حقيقية مع نسبة التوافق ومتوسط الرواتب.',
+          'اضغط «تقديم الآن» لفتح رابط الوظيفة أو صدّر القائمة إلى Excel (CSV).'
+        ],
+        steps_en: [
+          'Choose a saved platform CV or upload a CV file.',
+          'Specify target role, location, and work mode (Remote / Hybrid / Onsite).',
+          'Click Search to receive 10 live job matches with fit % and salary benchmarks.',
+          'Click Apply Now to open the listing or export the list to Excel (CSV).'
+        ],
+        tip_ar: 'بعد اختيار الوظيفة المناسبة، انسخ وصفها إلى قسم «التجهيز للانترفيو» للاستعداد الكامل لها.',
+        tip_en: 'Copy any matched job description straight into Interview Prep Coach to prepare for it.'
+      },
+      interview: {
+        title_ar: 'دليل استخدام قسم التجهيز الاحترافي للانترفيو',
+        title_en: 'How to Use Executive Interview Prep Coach',
+        sub_ar: 'تجهيز شامل لوظيفة محددة + محاكي تقييم فوري + ملفي PDF',
+        sub_en: 'Full job-specific prep + live answer simulator + AR & EN PDFs',
+        steps_ar: [
+          'اختر سيرتك الذاتية (العادية أو المخصصة) وأدخل المسمى الوظيفي والشركة ومرحلة المقابلة.',
+          'ألصق الوصف الوظيفي للفرصة المستهدفة أو ارفع ملف الوصف الوظيفي.',
+          'اضغط «إنشاء خطة التجهيز» لاستلام مؤشر الجاهزية، عقلية المحاور، أسئلة وإجابات STAR، سد الفجوات، واستراتيجية التفاوض.',
+          'تدرّب في تبويب «محاكي التقييم الفوري» على إجاباتك وحمّل الخطة الكاملة كـ PDF عربي أو إنجليزي.'
+        ],
+        steps_en: [
+          'Select your CV and enter the target role, company, and interview stage.',
+          'Paste or upload the target Job Description.',
+          'Click Generate to get readiness score, recruiter mindset, STAR answers, gap scripts, and negotiation playbook.',
+          'Practice in the Live Answer Simulator and download both Arabic & English PDF playbooks.'
+        ],
+        tip_ar: 'استخدم زر «🎙️ تدرب الآن» بجانب أي سؤال لنقله مباشرة إلى المحاكي والحصول على تقييم فوري لإجابتك.',
+        tip_en: 'Click "🎙️ Practice" on any question to send it to the Live Simulator for instant HR scoring.'
+      },
+      sessions: {
+        title_ar: 'دليل استخدام قسم جلساتي ومخرجاتي',
+        title_en: 'How to Use My Sessions & Outputs',
+        sub_ar: 'أرشيف منظم في 8 مجلدات ذكية خاصة بحسابك فقط',
+        sub_en: '8 smart folders organizing all your private saved outputs',
+        steps_ar: [
+          'استعرض المجلدات الثمانية المصنفة تلقائياً (سيرة عربي، إنجليزي، مخصصة، غلاف تقديم، ATS، وظائف، لينكيدإن، تجهيز انترفيو).',
+          'اضغط على أي مجلد لفتحه، أو استخدم شريط البحث للوصول السريع لأي ملف.',
+          'اضغط «معاينة» لعرض التفاصيل أو «استكمال في الاستوديو» لتعديل سيرة ذاتية سابقة.',
+          'حمّل ملفاتك مباشرة بصيغ Word أو PDF أو Excel حسب نوع المخرج.'
+        ],
+        steps_en: [
+          'Browse 8 auto-categorized folders (Arabic CV, English CV, Tailored CV, Cover Letter, ATS, Jobs, LinkedIn, Interview Prep).',
+          'Click any folder to open it or use the search bar to locate any output fast.',
+          'Click Preview to inspect details or Resume in Studio to continue editing a previous CV.',
+          'Download files directly in Word, PDF, or Excel formats.'
+        ],
+        tip_ar: 'جميع ملفاتك محفوظة في قاعدة البيانات وتظل متاحة لك من أي جهاز عند تسجيل الدخول.',
+        tip_en: 'All outputs are persisted to the database and remain accessible whenever you sign in.'
+      }
+    };
+
+    function openSectionGuide(sectionKey) {
+      const g = SECTION_GUIDES[sectionKey];
+      if (!g) return;
+      const isAr = (typeof currentUiLang === 'undefined' || currentUiLang === 'ar');
+      const titleEl = document.getElementById('guide-modal-title');
+      const subEl = document.getElementById('guide-modal-sub');
+      const bodyEl = document.getElementById('guide-modal-body');
+      const modal = document.getElementById('section-guide-modal');
+      if (!modal || !titleEl || !bodyEl) return;
+
+      titleEl.textContent = isAr ? g.title_ar : g.title_en;
+      if (subEl) subEl.textContent = isAr ? g.sub_ar : g.sub_en;
+      const steps = isAr ? g.steps_ar : g.steps_en;
+      const tip = isAr ? g.tip_ar : g.tip_en;
+
+      bodyEl.innerHTML = `
+        <div class="space-y-3">
+          ${steps.map((s, idx) => `
+            <div class="flex items-start gap-3 p-3.5 rounded-2xl bg-slate-900/80 border border-slate-800">
+              <span class="w-6 h-6 rounded-lg bg-amber-500/20 border border-amber-500/40 text-amber-300 text-xs font-black flex items-center justify-center shrink-0">${idx + 1}</span>
+              <p class="text-xs text-slate-200 leading-relaxed">${escapeHtml(s)}</p>
+            </div>
+          `).join('')}
+        </div>
+        <div class="p-3.5 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 text-xs text-emerald-200 flex items-start gap-2.5">
+          <i data-lucide="lightbulb" class="w-4 h-4 text-emerald-400 shrink-0 mt-0.5"></i>
+          <div><strong class="text-emerald-300">${isAr ? 'نصيحة احترافية:' : 'Pro Tip:'}</strong> ${escapeHtml(tip)}</div>
+        </div>`;
+
+      modal.classList.remove('hidden');
+      if (typeof lucide !== 'undefined' && lucide.createIcons) lucide.createIcons();
+    }
+
+    function closeSectionGuide() {
+      document.getElementById('section-guide-modal')?.classList.add('hidden');
+    }
+
+    async function submitContactForm(e, prefix = 'landing') {
+      if (e) e.preventDefault();
+      const isAr = (typeof currentUiLang === 'undefined' || currentUiLang === 'ar');
+      const name = (document.getElementById(`${prefix}-contact-name`)?.value || '').trim();
+      const email = (document.getElementById(`${prefix}-contact-email`)?.value || '').trim();
+      const subject = (document.getElementById(`${prefix}-contact-subject`)?.value || '').trim();
+      const message = (document.getElementById(`${prefix}-contact-message`)?.value || '').trim();
+      const btn = document.getElementById(`${prefix}-contact-submit`);
+
+      if (btn) btn.disabled = true;
+      try {
+        const res = await fetch('/api/contact', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ name, email, subject, message }),
+        });
+        const data = await safeJson(res);
+        if (!res.ok || data.status !== 'success') {
+          throw new Error(data.detail || (isAr ? 'تعذر إرسال الرسالة' : 'Failed to send message'));
+        }
+        showToast(isAr ? '✅ تم إرسال رسالتك بنجاح! سيتواصل معك فريقنا قريباً.' : '✅ Message sent successfully! Our team will reply soon.', 'success');
+        ['name', 'email', 'subject', 'message'].forEach(f => {
+          const el = document.getElementById(`${prefix}-contact-${f}`);
+          if (el) el.value = '';
+        });
+      } catch (err) {
+        showToast('⚠️ ' + (err.message || String(err)), 'error');
+      } finally {
+        if (btn) btn.disabled = false;
+      }
     }
 
   </script>

@@ -258,6 +258,17 @@ def init_db():
     )
     """)
 
+    cur.execute(f"""
+    CREATE TABLE IF NOT EXISTS contact_messages (
+        id {id_col},
+        name TEXT NOT NULL,
+        email TEXT NOT NULL,
+        subject TEXT NOT NULL,
+        message TEXT NOT NULL,
+        created_at TEXT NOT NULL
+    )
+    """)
+
     # Idempotent column migrations for existing databases (Postgres & SQLite)
     migrations = [
         ("users", "cv_quota", "INTEGER DEFAULT 0"),
@@ -1475,3 +1486,18 @@ def update_user_output_payload(user_id: int, output_id: int, payload: Dict[str, 
     conn.commit()
     conn.close()
     return changed
+
+
+def save_contact_message(name: str, email: str, subject: str, message: str) -> Dict[str, Any]:
+    """Persist a public or in-app contact inquiry."""
+    conn = get_conn()
+    cur = conn.cursor()
+    now_str = datetime.utcnow().strftime("%Y-%m-%d %H:%M")
+    sql = "INSERT INTO contact_messages (name, email, subject, message, created_at) VALUES (?, ?, ?, ?, ?)"
+    if is_postgres():
+        sql += " RETURNING id"
+    cur.execute(_q(sql), (name, email, subject, message, now_str))
+    new_id = _row_val(cur.fetchone(), 0) if is_postgres() else cur.lastrowid
+    conn.commit()
+    conn.close()
+    return {"id": new_id, "created_at": now_str}
