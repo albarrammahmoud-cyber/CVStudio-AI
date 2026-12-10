@@ -898,7 +898,7 @@
             <span id="ui-lang-btn-label">English</span>
           </button>
 
-          <button onclick="toggleSettingsModal()" id="btn-nav-settings" class="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-800/80 hover:bg-slate-700 border border-slate-700 text-xs font-medium transition text-slate-300">
+          <button onclick="toggleSettingsModal()" id="btn-nav-settings" class="hidden items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-800/80 hover:bg-slate-700 border border-slate-700 text-xs font-medium transition text-slate-300">
             <i data-lucide="settings" class="w-4 h-4 text-slate-400"></i>
             <span id="t-settings-btn" class="hidden sm:inline">إعدادات الذكاء الاصطناعي</span>
           </button>
@@ -967,11 +967,11 @@
             </button>
           </div>
           <div class="grid grid-cols-2 gap-1.5">
-            <button type="button" onclick="closeMobileSidebar(); toggleSettingsModal()" class="flex items-center justify-center gap-1.5 px-2.5 py-2 rounded-xl bg-slate-800/80 border border-slate-700 text-[11px] font-bold text-slate-200">
+            <button type="button" id="btn-mobile-settings" onclick="closeMobileSidebar(); toggleSettingsModal()" class="hidden items-center justify-center gap-1.5 px-2.5 py-2 rounded-xl bg-slate-800/80 border border-slate-700 text-[11px] font-bold text-slate-200">
               <i data-lucide="settings" class="w-3.5 h-3.5 text-slate-400"></i>
               <span data-ar="الإعدادات" data-en="Settings">الإعدادات</span>
             </button>
-            <button type="button" onclick="closeMobileSidebar(); openChangePasswordModal()" class="flex items-center justify-center gap-1.5 px-2.5 py-2 rounded-xl bg-slate-800/80 border border-slate-700 text-[11px] font-bold text-slate-200">
+            <button type="button" onclick="closeMobileSidebar(); openChangePasswordModal()" class="flex items-center justify-center gap-1.5 px-2.5 py-2 rounded-xl bg-slate-800/80 border border-slate-700 text-[11px] font-bold text-slate-200 col-span-2" id="btn-mobile-password">
               <i data-lucide="key-round" class="w-3.5 h-3.5 text-indigo-400"></i>
               <span data-ar="كلمة المرور" data-en="Password">كلمة المرور</span>
             </button>
@@ -6734,9 +6734,18 @@
       document.getElementById('lightbox-modal').classList.add('hidden');
     }
 
-    // Settings Modal
+    // Settings Modal (Restricted strictly to Project Manager / Admin)
     function toggleSettingsModal() {
-      document.getElementById('settings-modal').classList.toggle('hidden');
+      const isAdmin = Boolean(currentUserSession && currentUserSession.user && currentUserSession.user.role_id === 'admin');
+      const modal = document.getElementById('settings-modal');
+      if (!isAdmin) {
+        if (modal) modal.classList.add('hidden');
+        if (typeof showToast === 'function') {
+          showToast(currentUiLang === 'ar' ? '⛔ إعدادات الذكاء الاصطناعي مخصصة لمدير المشروع فقط' : '⛔ AI Settings are restricted to Project Manager only', 'error');
+        }
+        return;
+      }
+      if (modal) modal.classList.toggle('hidden');
     }
 
     function togglePasswordVisibility(id) {
@@ -6764,6 +6773,8 @@
     }
 
     function saveSettings() {
+      const isAdmin = Boolean(currentUserSession && currentUserSession.user && currentUserSession.user.role_id === 'admin');
+      if (!isAdmin) return;
       const provider = document.getElementById('setting-provider').value;
       const model = document.getElementById('setting-model').value;
       const apiKey = document.getElementById('setting-api-key').value;
@@ -8701,10 +8712,32 @@
         }
       }
 
+      const isProjectManager = Boolean(user && user.role_id === 'admin');
       const settingsBtn = document.getElementById('btn-nav-settings');
       if (settingsBtn) {
-        if (hasPerm('manage_settings')) settingsBtn.classList.remove('hidden');
-        else settingsBtn.classList.add('hidden');
+        if (isProjectManager) {
+          settingsBtn.classList.remove('hidden');
+          settingsBtn.classList.add('hidden', 'sm:flex');
+        } else {
+          settingsBtn.classList.remove('sm:flex');
+          settingsBtn.classList.add('hidden');
+        }
+      }
+      const mobileSettingsBtn = document.getElementById('btn-mobile-settings');
+      const mobilePasswordBtn = document.getElementById('btn-mobile-password');
+      if (mobileSettingsBtn) {
+        if (isProjectManager) {
+          mobileSettingsBtn.classList.remove('hidden');
+          mobileSettingsBtn.classList.add('flex');
+          if (mobilePasswordBtn) mobilePasswordBtn.classList.remove('col-span-2');
+        } else {
+          mobileSettingsBtn.classList.remove('flex');
+          mobileSettingsBtn.classList.add('hidden');
+          if (mobilePasswordBtn) mobilePasswordBtn.classList.add('col-span-2');
+        }
+      }
+      if (!isProjectManager) {
+        document.getElementById('settings-modal')?.classList.add('hidden');
       }
 
       // Update sidebar footer status
