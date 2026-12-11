@@ -1512,7 +1512,18 @@ def list_contact_messages(limit: int = 100) -> List[Dict[str, Any]]:
         _q("SELECT id, name, email, subject, message, created_at, COALESCE(status, 'new') AS status FROM contact_messages ORDER BY id DESC LIMIT ?"),
         (limit,),
     )
-    rows = _rows_to_dicts(cur, cur.fetchall())
+    rows = [
+        {
+            "id": _row_val(r, "id"),
+            "name": _row_val(r, "name"),
+            "email": _row_val(r, "email"),
+            "subject": _row_val(r, "subject"),
+            "message": _row_val(r, "message"),
+            "created_at": _row_val(r, "created_at"),
+            "status": _row_val(r, "status") or "new",
+        }
+        for r in cur.fetchall()
+    ]
     conn.close()
     return rows
 
