@@ -11,27 +11,77 @@ import pymupdf
 
 class PDFBuilder:
     @staticmethod
-    def html_to_pdf(html_path: str, output_pdf_path: str, generate_previews: bool = True) -> Dict[str, Any]:
+    def html_to_pdf(
+        html_path: str,
+        output_pdf_path: str,
+        generate_previews: bool = True,
+        strict_single_page: bool = False,
+    ) -> Dict[str, Any]:
         """
         Convert HTML to PDF using Playwright Chromium with exact print settings.
         Also audits page count and generates PNG previews.
+        When strict_single_page is True (or filename ends with '_1page.pdf'),
+        automatically tightens print spacing and scales down until page_count == 1.
         """
         html_abs = os.path.abspath(html_path).replace("\\", "/")
         output_abs = os.path.abspath(output_pdf_path)
         os.makedirs(os.path.dirname(output_abs), exist_ok=True)
+        enforce_one_page = strict_single_page or output_abs.lower().endswith("_1page.pdf")
 
         with sync_playwright() as p:
             browser = p.chromium.launch()
             page = browser.new_page()
             page.goto(f"file:///{html_abs}", wait_until="networkidle")
-            
-            # Print to vector PDF
+
+            # Initial render at 1.0 scale
             page.pdf(
                 path=output_abs,
                 format="A4",
                 print_background=True,
-                prefer_css_page_size=True
+                prefer_css_page_size=True,
             )
+
+            if enforce_one_page:
+                with pymupdf.open(output_abs) as chk:
+                    pages = len(chk)
+                if pages > 1:
+                    # Step 1: Slightly tighten vertical margins/gaps while keeping fonts legible
+                    page.add_style_tag(content="""
+                        @page { margin: 7mm 9mm !important; }
+                        body { line-height: 1.28 !important; }
+                        h1, h2, h3, .section, section, ul, li, p {
+                            margin-top: 2px !important;
+                            margin-bottom: 2px !important;
+                        }
+                    """)
+                    # Step 2: Binary-search the largest scale (between 0.50 and 1.00) that fits 1 page
+                    low, high = 0.50, 1.00
+                    best_scale = 0.50
+                    for _ in range(7):
+                        mid = round((low + high) / 2.0, 3)
+                        page.pdf(
+                            path=output_abs,
+                            format="A4",
+                            print_background=True,
+                            prefer_css_page_size=True,
+                            scale=mid,
+                        )
+                        with pymupdf.open(output_abs) as chk:
+                            pages = len(chk)
+                        if pages <= 1:
+                            best_scale = mid
+                            low = mid
+                        else:
+                            high = mid
+                    # Ensure final saved PDF uses the largest valid 1-page scale
+                    page.pdf(
+                        path=output_abs,
+                        format="A4",
+                        print_background=True,
+                        prefer_css_page_size=True,
+                        scale=best_scale,
+                    )
+
             browser.close()
 
         # Audit PDF with PyMuPDF

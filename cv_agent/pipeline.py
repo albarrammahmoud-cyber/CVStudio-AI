@@ -169,7 +169,7 @@ class CVAgentPipeline:
             html_1page_path = os.path.join(output_dir, f"{base_name}_{lang_code}_1page.html")
             self.renderer.render_to_file(active_cv, html_1page_path, language=lang_code, layout="1page")
             pdf_1page_path = os.path.join(output_dir, f"{base_name}_{lang_code}_1page.pdf")
-            pdf_1page_result = PDFBuilder.html_to_pdf(html_1page_path, pdf_1page_path, generate_previews=False)
+            pdf_1page_result = PDFBuilder.html_to_pdf(html_1page_path, pdf_1page_path, generate_previews=False, strict_single_page=True)
 
             # 4. Generate Word Document (.docx)
             docx_path = os.path.join(output_dir, f"{base_name}_{lang_code}.docx")
@@ -224,7 +224,7 @@ class CVAgentPipeline:
             html_1page_path = os.path.join(output_dir, f"{base_name}_{lang_code}_1page.html")
             self.renderer.render_to_file(cv_data, html_1page_path, language=lang_code, layout="1page")
             pdf_1page_path = os.path.join(output_dir, f"{base_name}_{lang_code}_1page.pdf")
-            pdf_1page_result = PDFBuilder.html_to_pdf(html_1page_path, pdf_1page_path, generate_previews=False)
+            pdf_1page_result = PDFBuilder.html_to_pdf(html_1page_path, pdf_1page_path, generate_previews=False, strict_single_page=True)
 
             # 4. DOCX
             docx_path = os.path.join(output_dir, f"{base_name}_{lang_code}.docx")
@@ -280,7 +280,7 @@ class CVAgentPipeline:
             html_1page_path = os.path.join(output_dir, f"{base_name}_{lang_code}_1page.html")
             self.renderer.render_to_file(cv_data, html_1page_path, language=lang_code, layout="1page")
             pdf_1page_path = os.path.join(output_dir, f"{base_name}_{lang_code}_1page.pdf")
-            pdf_1page_result = PDFBuilder.html_to_pdf(html_1page_path, pdf_1page_path, generate_previews=False)
+            pdf_1page_result = PDFBuilder.html_to_pdf(html_1page_path, pdf_1page_path, generate_previews=False, strict_single_page=True)
 
             # 4. Generate DOCX
             docx_path = os.path.join(output_dir, f"{base_name}_{lang_code}.docx")
