@@ -88,9 +88,10 @@ class CareerIntelligenceAgent:
         except Exception as e:
             # Try parsing dict and fixing minor discrepancies
             try:
-                data_dict = json.loads(clean_json)
+                from cv_agent.llm_client import extract_json_from_text
+                data_dict = extract_json_from_text(raw_response_text)
                 return _enforce_language_purity(prioritize_cv_by_relevance(CVData.model_validate(data_dict)), lang_code)
-            except Exception as e2:
+            except Exception:
                 raise ValueError(f"Failed to parse and validate CVData JSON: {e}\nRaw output preview:\n{clean_json[:500]}")
 
     def _call_gemini(self, prompt: str) -> str:
@@ -144,8 +145,8 @@ class CareerIntelligenceAgent:
         raise RuntimeError(f"All Gemini models temporarily unavailable. Last error: {last_error}")
 
     def _call_openai(self, prompt: str) -> str:
-        """Call OpenAI API using requests / standard HTTP"""
-        import requests
+        """Call OpenAI API using httpx."""
+        import httpx
 
         api_key = self.api_key or os.environ.get("OPENAI_API_KEY")
         if not api_key:
@@ -166,7 +167,7 @@ class CareerIntelligenceAgent:
             "temperature": 0.2
         }
 
-        resp = requests.post("https://api.openai.com/v1/chat/completions", headers=headers, json=payload, timeout=60)
+        resp = httpx.post("https://api.openai.com/v1/chat/completions", headers=headers, json=payload, timeout=60.0)
         resp.raise_for_status()
         data = resp.json()
         return data["choices"][0]["message"]["content"]

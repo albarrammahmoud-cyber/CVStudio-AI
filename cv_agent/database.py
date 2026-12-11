@@ -995,7 +995,8 @@ def get_payment_history(user_id: Optional[int] = None, limit: int = 15) -> List[
         cur.execute(_q("SELECT id, user_id, order_ref, item_code, item_title, amount_egp, vat_egp, total_egp, payment_method, provider, status, reviewed_by, reviewed_at, review_notes, created_at FROM payments WHERE user_id = ? ORDER BY id DESC LIMIT ?"), (user_id, limit))
     else:
         cur.execute(_q("SELECT id, user_id, order_ref, item_code, item_title, amount_egp, vat_egp, total_egp, payment_method, provider, status, reviewed_by, reviewed_at, review_notes, created_at FROM payments ORDER BY id DESC LIMIT ?"), (limit,))
-    rows = [dict(r) for r in cur.fetchall()]
+    cols = ("id", "user_id", "order_ref", "item_code", "item_title", "amount_egp", "vat_egp", "total_egp", "payment_method", "provider", "status", "reviewed_by", "reviewed_at", "review_notes", "created_at")
+    rows = [{c: _row_val(r, c) for c in cols} for r in cur.fetchall()]
     conn.close()
     return rows
 

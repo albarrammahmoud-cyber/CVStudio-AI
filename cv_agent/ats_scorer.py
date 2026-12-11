@@ -147,21 +147,12 @@ class ATSScorer:
             print(f"[ATSScorer] All Gemini models unavailable due to traffic spike ({last_error}). Engaging deterministic keyword scoring fallback.")
             return self._heuristic_ats_score(cv_text, jd_text)
 
-        raw = response.text.strip()
-        # Strip markdown code fences if present
-        raw = re.sub(r"^```(?:json)?\s*", "", raw, flags=re.MULTILINE)
-        raw = re.sub(r"\s*```\s*$", "", raw, flags=re.MULTILINE)
-        raw = raw.strip()
-
+        from cv_agent.llm_client import extract_json_from_text
+        raw = response.text or ""
         try:
-            result = json.loads(raw)
-        except json.JSONDecodeError as e:
-            # Try to extract JSON object from response
-            match = re.search(r'\{.*\}', raw, re.DOTALL)
-            if match:
-                result = json.loads(match.group())
-            else:
-                raise RuntimeError(f"Failed to parse AI response as JSON: {e}\nRaw response: {raw[:800]}")
+            result = extract_json_from_text(raw)
+        except Exception as e:
+            raise RuntimeError(f"Failed to parse AI response as JSON: {e}\nRaw response: {raw[:800]}")
 
         return result
 

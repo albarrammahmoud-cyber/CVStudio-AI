@@ -117,6 +117,15 @@ def _extract_search_keywords(profile_text: str, target_role: str = "") -> List[s
 # LIVE REAL JOB FETCHERS
 # ─────────────────────────────────────────────────────────────────────────────
 
+def _http_client(timeout: float = 7.0, headers: Optional[Dict[str, str]] = None) -> httpx.Client:
+    """Shared configured httpx.Client for live job-board scraping."""
+    return httpx.Client(
+        timeout=timeout,
+        follow_redirects=True,
+        headers=headers or {"User-Agent": "HirePathAI/1.0"},
+    )
+
+
 def _fetch_remotive(keywords: List[str], limit: int = 25) -> List[Dict[str, Any]]:
     """Remotive — free public API, real remote jobs."""
     jobs: List[Dict[str, Any]] = []
@@ -127,7 +136,7 @@ def _fetch_remotive(keywords: List[str], limit: int = 25) -> List[Dict[str, Any]
 
     seen_urls = set()
     try:
-        with httpx.Client(timeout=7.0, follow_redirects=True, headers={"User-Agent": "HirePathAI/1.0"}) as client:
+        with _http_client() as client:
             for url in urls:
                 try:
                     res = client.get(url)
@@ -163,7 +172,7 @@ def _fetch_arbeitnow(limit: int = 40) -> List[Dict[str, Any]]:
     """Arbeitnow — free public API, real remote & hybrid jobs."""
     try:
         url = "https://www.arbeitnow.com/api/job-board-api?page=1"
-        with httpx.Client(timeout=7.0, follow_redirects=True, headers={"User-Agent": "HirePathAI/1.0"}) as client:
+        with _http_client() as client:
             res = client.get(url)
             if res.status_code != 200:
                 return []
@@ -201,7 +210,7 @@ def _fetch_jobicy(keywords: List[str], limit: int = 25) -> List[Dict[str, Any]]:
     jobs: List[Dict[str, Any]] = []
     seen_urls = set()
     try:
-        with httpx.Client(timeout=7.0, follow_redirects=True, headers={"User-Agent": "HirePathAI/1.0"}) as client:
+        with _http_client() as client:
             for url in urls:
                 try:
                     res = client.get(url)
@@ -677,14 +686,8 @@ class JobMatcherEngine:
                     break
 
             if raw_text:
-                cleaned = re.sub(r"^```(?:json)?\s*", "", raw_text, flags=re.IGNORECASE)
-                cleaned = re.sub(r"\s*```$", "", cleaned).strip()
-                try:
-                    ai_data = json.loads(cleaned)
-                except json.JSONDecodeError:
-                    m = re.search(r"\{[\s\S]*\}", cleaned)
-                    if m:
-                        ai_data = json.loads(m.group(0))
+                from cv_agent.llm_client import extract_json_from_text
+                ai_data = extract_json_from_text(raw_text)
                 ranked_matches = ai_data.get("ranked_matches") or []
         except Exception:
             ai_data = {}

@@ -152,43 +152,13 @@ class CVAgentPipeline:
                 language=lang_label
             )
 
-            # 1. Save structured JSON
-            json_path = os.path.join(output_dir, f"{base_name}_{lang_code}.json")
-            with open(json_path, "w", encoding="utf-8") as f:
-                f.write(active_cv.model_dump_json(indent=2))
-
-            # 2. Render to HTML
-            html_path = os.path.join(output_dir, f"{base_name}_{lang_code}.html")
-            self.renderer.render_to_file(active_cv, html_path, language=lang_code)
-
-            # 3. Generate PDF (Master 2-Page)
-            pdf_path = os.path.join(output_dir, f"{base_name}_{lang_code}.pdf")
-            pdf_result = PDFBuilder.html_to_pdf(html_path, pdf_path, generate_previews=generate_previews)
-
-            # 3b. Generate Executive 1-Page PDF
-            html_1page_path = os.path.join(output_dir, f"{base_name}_{lang_code}_1page.html")
-            self.renderer.render_to_file(active_cv, html_1page_path, language=lang_code, layout="1page")
-            pdf_1page_path = os.path.join(output_dir, f"{base_name}_{lang_code}_1page.pdf")
-            pdf_1page_result = PDFBuilder.html_to_pdf(html_1page_path, pdf_1page_path, generate_previews=False, strict_single_page=True)
-
-            # 4. Generate Word Document (.docx)
-            docx_path = os.path.join(output_dir, f"{base_name}_{lang_code}.docx")
-            DocxBuilder.build_docx(active_cv, docx_path, language=lang_code)
-            print(f"      Successfully created DOCX: {docx_path}")
-
-            results[lang_code] = {
-                "json_path": json_path,
-                "html_path": html_path,
-                "pdf_path": pdf_result["pdf_path"],
-                "pdf_1page_path": pdf_1page_result["pdf_path"],
-                "html_1page_path": html_1page_path,
-                "docx_path": docx_path,
-                "page_count": pdf_result["page_count"],
-                "is_balanced_2_page": pdf_result["is_balanced_2_page"],
-                "previews": pdf_result["preview_images"],
-                "candidate_name": active_cv.personal_info.full_name,
-                "target_title": active_cv.personal_info.target_title
-            }
+            results[lang_code] = self._build_language_outputs(
+                cv_data=active_cv,
+                output_dir=output_dir,
+                base_name=base_name,
+                lang_code=lang_code,
+                generate_previews=generate_previews,
+            )
 
         return results
 
@@ -262,43 +232,54 @@ class CVAgentPipeline:
             print(f"\n[AI Agent] Structuring {lang_label} CV...")
 
             cv_data = self.agent.analyze_and_structure(raw_text, language=lang_label)
-
-            # 1. Save JSON
-            json_path = os.path.join(output_dir, f"{base_name}_{lang_code}.json")
-            with open(json_path, "w", encoding="utf-8") as f:
-                f.write(cv_data.model_dump_json(indent=2))
-
-            # 2. Render HTML
-            html_path = os.path.join(output_dir, f"{base_name}_{lang_code}.html")
-            self.renderer.render_to_file(cv_data, html_path, language=lang_code)
-
-            # 3. Generate PDF (Master 2-Page)
-            pdf_path = os.path.join(output_dir, f"{base_name}_{lang_code}.pdf")
-            pdf_result = PDFBuilder.html_to_pdf(html_path, pdf_path, generate_previews=generate_previews)
-
-            # 3b. Generate Executive 1-Page PDF
-            html_1page_path = os.path.join(output_dir, f"{base_name}_{lang_code}_1page.html")
-            self.renderer.render_to_file(cv_data, html_1page_path, language=lang_code, layout="1page")
-            pdf_1page_path = os.path.join(output_dir, f"{base_name}_{lang_code}_1page.pdf")
-            pdf_1page_result = PDFBuilder.html_to_pdf(html_1page_path, pdf_1page_path, generate_previews=False, strict_single_page=True)
-
-            # 4. Generate DOCX
-            docx_path = os.path.join(output_dir, f"{base_name}_{lang_code}.docx")
-            DocxBuilder.build_docx(cv_data, docx_path, language=lang_code)
-            print(f"      Successfully created DOCX: {docx_path}")
-
-            results[lang_code] = {
-                "json_path": json_path,
-                "html_path": html_path,
-                "pdf_path": pdf_result["pdf_path"],
-                "pdf_1page_path": pdf_1page_result["pdf_path"],
-                "html_1page_path": html_1page_path,
-                "docx_path": docx_path,
-                "page_count": pdf_result["page_count"],
-                "is_balanced_2_page": pdf_result["is_balanced_2_page"],
-                "previews": pdf_result["preview_images"],
-                "candidate_name": cv_data.personal_info.full_name,
-                "target_title": cv_data.personal_info.target_title
-            }
+            results[lang_code] = self._build_language_outputs(
+                cv_data=cv_data,
+                output_dir=output_dir,
+                base_name=base_name,
+                lang_code=lang_code,
+                generate_previews=generate_previews,
+            )
 
         return results
+
+    def _build_language_outputs(
+        self,
+        cv_data: CVData,
+        output_dir: str,
+        base_name: str,
+        lang_code: str,
+        generate_previews: bool,
+    ) -> Dict[str, Any]:
+        """Generate JSON, HTML, 2-page PDF, 1-page PDF, and DOCX outputs for one language."""
+        json_path = os.path.join(output_dir, f"{base_name}_{lang_code}.json")
+        with open(json_path, "w", encoding="utf-8") as f:
+            f.write(cv_data.model_dump_json(indent=2))
+
+        html_path = os.path.join(output_dir, f"{base_name}_{lang_code}.html")
+        self.renderer.render_to_file(cv_data, html_path, language=lang_code)
+
+        pdf_path = os.path.join(output_dir, f"{base_name}_{lang_code}.pdf")
+        pdf_result = PDFBuilder.html_to_pdf(html_path, pdf_path, generate_previews=generate_previews)
+
+        html_1page_path = os.path.join(output_dir, f"{base_name}_{lang_code}_1page.html")
+        self.renderer.render_to_file(cv_data, html_1page_path, language=lang_code, layout="1page")
+        pdf_1page_path = os.path.join(output_dir, f"{base_name}_{lang_code}_1page.pdf")
+        pdf_1page_result = PDFBuilder.html_to_pdf(html_1page_path, pdf_1page_path, generate_previews=False, strict_single_page=True)
+
+        docx_path = os.path.join(output_dir, f"{base_name}_{lang_code}.docx")
+        DocxBuilder.build_docx(cv_data, docx_path, language=lang_code)
+        print(f"      Successfully created DOCX: {docx_path}")
+
+        return {
+            "json_path": json_path,
+            "html_path": html_path,
+            "pdf_path": pdf_result["pdf_path"],
+            "pdf_1page_path": pdf_1page_result["pdf_path"],
+            "html_1page_path": html_1page_path,
+            "docx_path": docx_path,
+            "page_count": pdf_result["page_count"],
+            "is_balanced_2_page": pdf_result["is_balanced_2_page"],
+            "previews": pdf_result["preview_images"],
+            "candidate_name": cv_data.personal_info.full_name,
+            "target_title": cv_data.personal_info.target_title,
+        }

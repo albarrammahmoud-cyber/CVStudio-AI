@@ -68,7 +68,12 @@ def generate_gemini_json(
     if not raw_text:
         raise RuntimeError(f"تعذر الاتصال بنموذج الذكاء الاصطناعي حالياً. {last_error or ''}")
 
-    cleaned = re.sub(r"^```(?:json)?\s*", "", raw_text, flags=re.IGNORECASE)
+    return extract_json_from_text(raw_text)
+
+
+def extract_json_from_text(raw_text: str) -> Dict[str, Any]:
+    """Strip markdown fences and parse the first JSON object from LLM output."""
+    cleaned = re.sub(r"^```(?:json)?\s*", "", (raw_text or "").strip(), flags=re.IGNORECASE)
     cleaned = re.sub(r"\s*```$", "", cleaned).strip()
 
     try:
