@@ -599,7 +599,7 @@
               <i data-lucide="mail" class="w-4 h-4 text-blue-400 shrink-0"></i>
               <div>
                 <div class="text-[10px] text-slate-400" data-ar="البريد الرسمي" data-en="Official Email">البريد الرسمي</div>
-                <div class="font-bold text-white font-en">support@hirepath-ai.com</div>
+                <div class="font-bold text-white font-en">mahmoud.albarram@yahoo.com</div>
               </div>
             </div>
             <div class="flex items-center gap-3 p-3 rounded-2xl bg-slate-900/80 border border-slate-800">
@@ -3067,6 +3067,23 @@
         </div>
         <div id="pending-payments-list" class="space-y-3 text-xs text-slate-400 min-h-[40px]">
           <p class="text-center py-3 text-slate-600">اضغط تحديث لتحميل المدفوعات المعلقة</p>
+        </div>
+      </div>
+
+      <!-- 📩 INCOMING CONTACT MESSAGES INBOX (Admin Only) -->
+      <div id="contact-messages-panel" class="bg-slate-900/80 border border-cyan-500/30 rounded-2xl p-4 space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-cyan-400 inline-block"></span>
+            <h3 class="text-sm font-black text-white">📩 رسائل العملاء الواردة (صندوق البريد الإداري)</h3>
+            <span id="contact-new-count" class="hidden px-2 py-0.5 rounded-full bg-cyan-500/20 text-cyan-300 text-[10px] font-black">0 جديدة</span>
+          </div>
+          <button onclick="loadContactMessages()" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs text-slate-300 flex items-center gap-1 border border-slate-700">
+            <i data-lucide="refresh-cw" class="w-3 h-3"></i> تحديث
+          </button>
+        </div>
+        <div id="contact-messages-list" class="space-y-2.5 text-xs text-slate-400 min-h-[40px]">
+          <p class="text-center py-3 text-slate-600">اضغط تحديث لعرض رسائل العملاء الواردة</p>
         </div>
       </div>
 
@@ -8736,6 +8753,7 @@
       if (pageId === 'page-subscribers') {
         loadSubscribersDashboard();
         loadPendingPayments();
+        loadContactMessages();
       } else if (pageId === 'page-permissions') {
         loadRolesPermissions();
       } else if (pageId === 'page-admin-sessions') {
@@ -8830,6 +8848,72 @@
     // ============================================================
     // PENDING PAYMENTS — Admin review panel
     // ============================================================
+    async function loadContactMessages() {
+      const listEl = document.getElementById('contact-messages-list');
+      const countEl = document.getElementById('contact-new-count');
+      if (!listEl) return;
+      listEl.innerHTML = '<p class="text-center py-4 text-slate-500">جاري تحميل الرسائل...</p>';
+      try {
+        const res = await fetch('/api/admin/contact-messages', { headers: getAuthHeaders() });
+        if (!res.ok) { listEl.innerHTML = '<p class="text-center py-4 text-red-400">تعذر تحميل الرسائل</p>'; return; }
+        const data = await safeJson(res);
+        const msgs = data.messages || [];
+        const newCount = msgs.filter(m => (m.status || 'new') === 'new').length;
+        if (countEl) {
+          countEl.textContent = `${newCount} جديدة`;
+          countEl.classList.toggle('hidden', newCount === 0);
+        }
+        if (msgs.length === 0) {
+          listEl.innerHTML = '<p class="text-center py-4 text-slate-500">لا توجد رسائل عملاء واردة حالياً</p>';
+          return;
+        }
+        listEl.innerHTML = msgs.map(m => {
+          const isNew = (m.status || 'new') === 'new';
+          return `
+          <div class="bg-slate-800/80 rounded-xl p-3.5 border ${isNew ? 'border-cyan-500/50' : 'border-slate-700/70'} space-y-2" id="contact-msg-row-${m.id}">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex flex-wrap items-center gap-2 text-[11px]">
+                <span class="px-2 py-0.5 rounded-full font-bold ${isNew ? 'bg-cyan-500/20 text-cyan-300' : 'bg-emerald-500/15 text-emerald-300'}">${isNew ? 'جديدة' : (m.status === 'replied' ? 'تم الرد' : 'مقروءة')}</span>
+                <span class="text-white font-black">${escapeHtml(m.name)}</span>
+                <a href="mailto:${encodeURIComponent(m.email)}?subject=${encodeURIComponent('Re: ' + (m.subject || ''))}" class="text-cyan-400 hover:underline font-en">${escapeHtml(m.email)}</a>
+              </div>
+              <span class="text-[10px] text-slate-500 font-en">${escapeHtml(m.created_at || '')}</span>
+            </div>
+            <div class="text-xs font-bold text-amber-300">${escapeHtml(m.subject || '')}</div>
+            <p class="text-xs text-slate-200 whitespace-pre-wrap leading-relaxed bg-slate-900/60 p-2.5 rounded-lg border border-slate-700/50">${escapeHtml(m.message || '')}</p>
+            <div class="flex flex-wrap items-center gap-2 pt-1">
+              <a href="mailto:${encodeURIComponent(m.email)}?subject=${encodeURIComponent('Re: ' + (m.subject || ''))}" onclick="markContactMessageStatus(${m.id}, 'replied')" class="px-3 py-1 rounded-lg bg-cyan-600/20 hover:bg-cyan-600/35 border border-cyan-500/40 text-cyan-300 text-[11px] font-bold transition">↩️ رد بالبريد</a>
+              ${isNew ? `<button type="button" onclick="markContactMessageStatus(${m.id}, 'read')" class="px-3 py-1 rounded-lg bg-emerald-600/20 hover:bg-emerald-600/35 border border-emerald-500/40 text-emerald-300 text-[11px] font-bold transition">✓ تحديد كمقروءة</button>` : ''}
+              <button type="button" onclick="deleteContactMessage(${m.id})" class="px-3 py-1 rounded-lg bg-red-600/15 hover:bg-red-600/30 border border-red-500/30 text-red-300 text-[11px] font-bold transition">🗑️ حذف</button>
+            </div>
+          </div>`;
+        }).join('');
+      } catch (err) {
+        listEl.innerHTML = '<p class="text-center py-4 text-red-400">خطأ في الاتصال بالخادم</p>';
+      }
+    }
+
+    async function markContactMessageStatus(msgId, status) {
+      try {
+        await fetch(`/api/admin/contact-messages/${msgId}/status`, {
+          method: 'POST',
+          headers: { ...getAuthHeaders(), 'Content-Type': 'application/json' },
+          body: JSON.stringify({ status })
+        });
+        loadContactMessages();
+      } catch (e) {}
+    }
+
+    async function deleteContactMessage(msgId) {
+      try {
+        await fetch(`/api/admin/contact-messages/${msgId}`, {
+          method: 'DELETE',
+          headers: getAuthHeaders()
+        });
+        loadContactMessages();
+      } catch (e) {}
+    }
+
     async function loadPendingPayments() {
       const listEl = document.getElementById('pending-payments-list');
       if (!listEl) return;

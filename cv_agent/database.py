@@ -286,6 +286,7 @@ def init_db():
         ("payments", "reviewed_by", "TEXT DEFAULT ''"),
         ("payments", "reviewed_at", "TEXT DEFAULT ''"),
         ("payments", "review_notes", "TEXT DEFAULT ''"),
+        ("contact_messages", "status", "TEXT DEFAULT 'new'"),
     ]
     if pg:
         for tbl, col, col_def in migrations:
@@ -1501,3 +1502,38 @@ def save_contact_message(name: str, email: str, subject: str, message: str) -> D
     conn.commit()
     conn.close()
     return {"id": new_id, "created_at": now_str}
+
+
+def list_contact_messages(limit: int = 100) -> List[Dict[str, Any]]:
+    """List contact inquiries newest first (Admin Inbox)."""
+    conn = get_conn()
+    cur = conn.cursor()
+    cur.execute(
+        _q("SELECT id, name, email, subject, message, created_at, COALESCE(status, 'new') AS status FROM contact_messages ORDER BY id DESC LIMIT ?"),
+        (limit,),
+    )
+    rows = _rows_to_dicts(cur, cur.fetchall())
+    conn.close()
+    return rows
+
+
+def update_contact_message_status(msg_id: int, status: str) -> bool:
+    """Update status ('new' | 'read' | 'replied') of a contact inquiry."""
+    conn = get_conn()
+    cur = conn.cursor()
+    cur.execute(_q("UPDATE contact_messages SET status = ? WHERE id = ?"), (status, msg_id))
+    changed = (cur.rowcount or 0) > 0
+    conn.commit()
+    conn.close()
+    return changed
+
+
+def delete_contact_message(msg_id: int) -> bool:
+    """Delete a contact inquiry by ID."""
+    conn = get_conn()
+    cur = conn.cursor()
+    cur.execute(_q("DELETE FROM contact_messages WHERE id = ?"), (msg_id,))
+    changed = (cur.rowcount or 0) > 0
+    conn.commit()
+    conn.close()
+    return changed

@@ -2404,9 +2404,57 @@ def api_generate_saved_interview_pdf(
     return {"status": "success", "pdf_url": pdf_url}
 
 
+def _send_contact_email_async(name: str, email: str, subject: str, message: str, msg_id: int):
+    """Best-effort background email notification to the official admin inbox."""
+    import smtplib
+    import threading
+    from email.message import EmailMessage
+
+    target_email = os.environ.get("CONTACT_NOTIFY_EMAIL", "mahmoud.albarram@yahoo.com").strip()
+    smtp_host = os.environ.get("SMTP_HOST", "").strip()
+    smtp_port = int(os.environ.get("SMTP_PORT", "465") or "465")
+    smtp_user = os.environ.get("SMTP_USER", "").strip()
+    smtp_pass = os.environ.get("SMTP_PASS", "").strip()
+
+    if not (smtp_host and smtp_user and smtp_pass and target_email):
+        print(f"📩 Contact #{msg_id} saved to DB (SMTP not configured; target={target_email})")
+        return
+
+    def _worker():
+        try:
+            msg = EmailMessage()
+            msg["Subject"] = f"[HirePath AI™] رسالة جديدة #{msg_id}: {subject}"
+            msg["From"] = smtp_user
+            msg["To"] = target_email
+            msg["Reply-To"] = email
+            msg.set_content(
+                f"رسالة جديدة من نموذج تواصل معنا — HirePath AI™\n"
+                f"------------------------------------------\n"
+                f"رقم الرسالة: #{msg_id}\n"
+                f"الاسم: {name}\n"
+                f"البريد: {email}\n"
+                f"الموضوع: {subject}\n\n"
+                f"نص الرسالة:\n{message}\n"
+            )
+            if smtp_port == 465:
+                with smtplib.SMTP_SSL(smtp_host, smtp_port, timeout=15) as srv:
+                    srv.login(smtp_user, smtp_pass)
+                    srv.send_message(msg)
+            else:
+                with smtplib.SMTP(smtp_host, smtp_port, timeout=15) as srv:
+                    srv.starttls()
+                    srv.login(smtp_user, smtp_pass)
+                    srv.send_message(msg)
+            print(f"✅ Contact #{msg_id} forwarded to {target_email}")
+        except Exception as exc:
+            print(f"⚠️ Contact email forward failed for #{msg_id}: {exc}")
+
+    threading.Thread(target=_worker, daemon=True).start()
+
+
 @app.post("/api/contact")
 def api_submit_contact(request: Request, payload: Dict[str, Any] = Body(...)):
-    """Public & in-app Contact Us endpoint — stores inquiry in DB."""
+    """Public & in-app Contact Us endpoint — stores inquiry in DB and notifies official email."""
     _check_rate_limit(request, "contact", max_req=10, window_sec=60)
     name = str(payload.get("name") or "").strip()
     email = str(payload.get("email") or "").strip()
@@ -2417,7 +2465,39 @@ def api_submit_contact(request: Request, payload: Dict[str, Any] = Body(...)):
         raise HTTPException(status_code=400, detail="يرجى إدخال الاسم والبريد الإلكتروني الصحيح ونص الرسالة.")
 
     saved = db.save_contact_message(name[:120], email[:160], subject[:200], message[:3000])
+    _send_contact_email_async(name[:120], email[:160], subject[:200], message[:3000], saved["id"])
     return {"status": "success", "id": saved["id"], "message": "تم استلام رسالتك بنجاح وسيتواصل معك فريقنا قريباً."}
+
+
+@app.get("/api/admin/contact-messages")
+def api_admin_list_contact_messages(_admin: Dict[str, Any] = Depends(_require_admin)):
+    """Admin only: list all incoming contact messages."""
+    return {"messages": db.list_contact_messages(limit=100)}
+
+
+@app.post("/api/admin/contact-messages/{msg_id}/status")
+def api_admin_update_contact_status(
+    msg_id: int,
+    payload: Dict[str, Any] = Body(...),
+    _admin: Dict[str, Any] = Depends(_require_admin),
+):
+    """Admin only: mark a contact inquiry as read/replied/new."""
+    status = str(payload.get("status") or "read").strip()
+    if status not in ("new", "read", "replied"):
+        raise HTTPException(status_code=400, detail="Invalid status.")
+    ok = db.update_contact_message_status(msg_id, status)
+    if not ok:
+        raise HTTPException(status_code=404, detail="Message not found.")
+    return {"status": "success"}
+
+
+@app.delete("/api/admin/contact-messages/{msg_id}")
+def api_admin_delete_contact_message(msg_id: int, _admin: Dict[str, Any] = Depends(_require_admin)):
+    """Admin only: delete a contact inquiry."""
+    ok = db.delete_contact_message(msg_id)
+    if not ok:
+        raise HTTPException(status_code=404, detail="Message not found.")
+    return {"status": "success"}
 
 
 if __name__ == "__main__":
