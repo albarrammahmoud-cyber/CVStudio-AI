@@ -312,6 +312,24 @@ def _validate_job_id(job_id: str) -> str:
     return clean
 
 
+def _load_owned_job_cache(
+    job_id: str,
+    user: Dict[str, Any],
+    not_found_detail: Optional[str] = None,
+) -> Dict[str, Any]:
+    """Load job_cache/{job_id}.json and enforce owner/admin access."""
+    clean_jid = _validate_job_id(job_id)
+    cache_path = os.path.join(CACHE_DIR, f"{clean_jid}.json")
+    if not os.path.exists(cache_path):
+        raise HTTPException(status_code=404, detail=not_found_detail or f"Job session {clean_jid} not found or expired.")
+    with open(cache_path, "r", encoding="utf-8") as f:
+        job_data = json.load(f)
+    owner_id = job_data.get("user_id")
+    if owner_id is not None and owner_id != user.get("id") and user.get("role_id") != "admin":
+        raise HTTPException(status_code=403, detail="Access denied: you do not own this CV session.")
+    return job_data
+
+
 @app.post("/api/auth/login")
 def auth_login(request: Request, payload: Dict[str, Any] = Body(...)):
     """
@@ -775,22 +793,23 @@ def get_payments_history_api(current_user: Dict[str, Any] = Depends(_require_use
 
 
 @app.post("/api/usage/record")
-def record_usage_event(payload: Dict[str, Any] = Body(...)):
+def record_usage_event(
+    payload: Dict[str, Any] = Body(...),
+    _admin: Dict[str, Any] = Depends(_require_admin),
+):
     """
-    Records user activity in database if valid session token is passed.
+    Admin-only usage recording endpoint.
     """
-    token = (payload.get("token") or "").strip()
-    user = db.verify_session_token(token)
-    if user:
-        metric = payload.get("metric", "")
-        title = payload.get("title", "نشاط في المنصة")
-        details = payload.get("details", "")
-        db.record_user_usage(user["id"], metric, title, details)
+    target_user_id = int(payload.get("user_id") or _admin["id"])
+    metric = str(payload.get("metric", "") or "")
+    title = str(payload.get("title", "نشاط في المنصة") or "نشاط في المنصة")
+    details = str(payload.get("details", "") or "")
+    db.record_user_usage(target_user_id, metric, title, details)
     return {"status": "ok"}
 
 
 @app.get("/api/db-status")
-def get_database_status():
+def get_database_status(_user: Dict[str, Any] = Depends(_require_user)):
     """Returns active database engine info (PostgreSQL External vs SQLite Local)."""
     return db.get_db_info()
 
@@ -818,14 +837,9 @@ async def serve_home():
 
 @app.get("/api/health")
 async def health_check():
-    has_gemini = bool(os.environ.get("GEMINI_API_KEY") or os.environ.get("GOOGLE_API_KEY"))
-    has_openai = bool(os.environ.get("OPENAI_API_KEY"))
     return {
         "status": "online",
-        "gemini_configured": has_gemini,
-        "openai_configured": has_openai,
-        "default_model": "gemini-3.5-flash",
-        "version": "3.0.0"
+        "version": "4.0.0",
     }
 
 
@@ -933,6 +947,7 @@ async def extract_and_detect_gaps(
         with open(cache_path, "w", encoding="utf-8") as f:
             json.dump({
                 "job_id": job_id,
+                "user_id": _user["id"],
                 "file_path": saved_file_path,
                 "cv_data": audit_result["cv_data"],
                 "provider": provider,
@@ -978,13 +993,7 @@ def fill_gaps_and_generate(
     if not job_id:
         raise HTTPException(status_code=400, detail="job_id is required.")
     job_id = _validate_job_id(job_id)
-
-    cache_path = os.path.join(CACHE_DIR, f"{job_id}.json")
-    if not os.path.exists(cache_path):
-        raise HTTPException(status_code=404, detail=f"Job session {job_id} not found or expired.")
-
-    with open(cache_path, "r", encoding="utf-8") as f:
-        job_data = json.load(f)
+    job_data = _load_owned_job_cache(job_id, _user, f"Job session {job_id} not found or expired.")
 
     client_folder = os.path.join(OUTPUT_DIR, f"job_{job_id}")
     os.makedirs(client_folder, exist_ok=True)
@@ -1045,11 +1054,7 @@ def preview_cv_before_generate(
         if not job_id:
             raise HTTPException(status_code=400, detail="job_id is required.")
         job_id = _validate_job_id(job_id)
-        cache_path = os.path.join(CACHE_DIR, f"{job_id}.json")
-        if not os.path.exists(cache_path):
-            raise HTTPException(status_code=404, detail="انتهت صلاحية جلسة الملف. يرجى رفع الملف مجدداً.")
-        with open(cache_path, "r", encoding="utf-8") as f:
-            job_data = json.load(f)
+        job_data = _load_owned_job_cache(job_id, _user, "انتهت صلاحية جلسة الملف. يرجى رفع الملف مجدداً.")
         base_cv_data_dict = job_data["cv_data"]
         gap_answers = payload.get("gap_answers", {})
         provider = job_data.get("provider", provider)
@@ -1320,6 +1325,11 @@ def _resolve_ats_cv_source(
         clean_jid = _validate_job_id(job_id.strip())
         cache_file = os.path.join(CACHE_DIR, f"{clean_jid}.json")
         if os.path.exists(cache_file):
+            with open(cache_file, "r", encoding="utf-8") as f:
+                cached_job = json.load(f)
+            owner_id = cached_job.get("user_id")
+            if owner_id is not None and owner_id != user_id:
+                raise HTTPException(status_code=403, detail="Access denied: you do not own this CV session.")
             return (clean_jid, None)
         # Fallback: check user_outputs in DB for this job_id
         outputs = db.get_user_outputs(user_id, limit=100)
@@ -1574,6 +1584,7 @@ def ats_tailor_cv_and_generate_6_files(
     (EN & AR: 2-Page PDF, 1-Page PDF, Word DOCX), persist them in DB (service_type='tailored_cv' + stored_files).
     """
     _check_rate_limit(request, "ai", max_req=20, window_sec=60)
+    _require_service_quota(_user, "ats")
     resolved_key = resolve_api_key(api_key)
     if not resolved_key:
         raise HTTPException(status_code=400, detail="No AI API key configured. Please add your Gemini API key in settings.")
@@ -1590,11 +1601,8 @@ def ats_tailor_cv_and_generate_6_files(
         cv_file=cv_file,
     )
     if resolved_jid:
-        cache_file = os.path.join(CACHE_DIR, f"{resolved_jid}.json")
-        if not os.path.exists(cache_file):
-            raise HTTPException(status_code=404, detail="السيرة الذاتية غير موجودة في الذاكرة المؤقتة.")
-        with open(cache_file, "r", encoding="utf-8") as f:
-            resolved_cv = f.read()
+        cached_job = _load_owned_job_cache(resolved_jid, _user, "السيرة الذاتية غير موجودة في الذاكرة المؤقتة.")
+        resolved_cv = json.dumps(cached_job, ensure_ascii=False)
 
     kw_list = [k.strip() for k in re.split(r"[,،\n]+", missing_keywords or "") if k.strip()]
     tailor_dossier = (
@@ -1625,6 +1633,7 @@ def ats_tailor_cv_and_generate_6_files(
             generate_previews=True,
         )
         resp = _format_response(new_job_id, raw_results)
+        updated_user = db.consume_user_quota(_user["id"], "ats", "تخصيص السيرة الذاتية لمتطلبات ATS", f"Job #{new_job_id}")
         cand = next(iter(resp["results"].values()), {}).get("candidate_name") or "Candidate"
         out_id = db.save_user_output(
             _user["id"],
@@ -1635,6 +1644,7 @@ def ats_tailor_cv_and_generate_6_files(
         )
         _persist_output_files_to_db(_user["id"], out_id, resp)
         resp["output_id"] = out_id
+        resp["user"] = updated_user
         return resp
     except Exception as e:
         raise _server_error_500(e, "تعذر تخصيص وتوليد السيرة الذاتية")
@@ -1651,6 +1661,11 @@ def export_ats_report(
     Supports English ('en') and Arabic ('ar').
     """
     _check_rate_limit(request, "ai", max_req=25, window_sec=60)
+    if _user.get("role_id") != "admin" and (_user.get("subscription_status") or "").lower() in ("pending", "suspended", "expired"):
+        raise HTTPException(
+            status_code=403,
+            detail="حسابك معطّل حالياً وبانتظار مراجعة وموافقة الإدارة."
+        )
     from cv_agent.ats_report_builder import ATSReportBuilder
 
     ats_result = payload.get("ats_result")
@@ -1664,21 +1679,21 @@ def export_ats_report(
     if job_id:
         job_id = _validate_job_id(str(job_id))
 
-    # If candidate info not provided, try to resolve from job_id cache
+    # If candidate info not provided, try to resolve from job_id cache (enforcing ownership)
     if job_id and (not candidate_name or not target_title):
-        cache_path = os.path.join(CACHE_DIR, f"{job_id}.json")
-        if os.path.exists(cache_path):
-            try:
-                with open(cache_path, "r", encoding="utf-8") as f:
-                    cached = json.load(f)
-                    cv_data = cached.get("cv_data", {})
-                    pinfo = cv_data.get("personal_info", {})
-                    if not candidate_name:
-                        candidate_name = pinfo.get("full_name")
-                    if not target_title:
-                        target_title = pinfo.get("target_title")
-            except Exception:
-                pass
+        try:
+            cached = _load_owned_job_cache(job_id, _user)
+            cv_data = cached.get("cv_data", {})
+            pinfo = cv_data.get("personal_info", {})
+            if not candidate_name:
+                candidate_name = pinfo.get("full_name")
+            if not target_title:
+                target_title = pinfo.get("target_title")
+        except HTTPException as he:
+            if he.status_code == 403:
+                raise
+        except Exception:
+            pass
 
     builder = ATSReportBuilder()
     reports_dir = os.path.join(OUTPUT_DIR, "ats_reports")
@@ -1692,8 +1707,7 @@ def export_ats_report(
 
     filename = report_data["filename"]
     base_name = os.path.splitext(filename)[0]
-
-    return {
+    resp = {
         "status": "success",
         "ref_id": report_data["ref_id"],
         "language": report_data["language"],
@@ -1701,6 +1715,8 @@ def export_ats_report(
         "html_url": f"/output/ats_reports/{base_name}.html",
         "filename": filename
     }
+    _persist_output_files_to_db(_user["id"], None, resp)
+    return resp
 
 
 @app.post("/api/generate-cover-letter")

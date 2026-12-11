@@ -326,7 +326,7 @@ def init_db():
                 "Enterprise Subscriber",
                 "صلاحيات كاملة لإنتاج السير الذاتية وفحص ATS وتقارير PDF وخطابات التقديم",
                 "Full suite access for CV creation, ATS audits, PDF exports, and cover letters",
-                json.dumps(["create_cv", "ats_audit", "cover_letter", "export_pdf", "manage_settings"])
+                json.dumps(["create_cv", "ats_audit", "cover_letter", "export_pdf"])
             ),
             (
                 "pro",

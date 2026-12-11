@@ -8834,7 +8834,7 @@
       }
 
       // Fetch live DB engine badge (SQLite Local vs PostgreSQL External)
-      fetch('/api/db-status').then(r => r.json()).then(info => {
+      fetch('/api/db-status', { headers: getAuthHeaders() }).then(r => r.json()).then(info => {
         const badge = document.getElementById('sb-db-engine-badge');
         if (badge && info && info.short_name) {
           badge.textContent = info.short_name;
