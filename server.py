@@ -2152,6 +2152,34 @@ async def api_find_jobs_file(
     )
 
 
+@app.post("/api/search-egypt-jobs")
+def api_search_egypt_jobs(
+    request: Request,
+    payload: Dict[str, Any] = Body(...),
+    _user: Dict[str, Any] = Depends(_require_user),
+):
+    """Direct Egypt AI Job Search — returns 5 real jobs for an exact role and Egyptian city."""
+    _check_rate_limit(request, "ai", max_req=25, window_sec=60)
+    if _user.get("role_id") != "admin" and (_user.get("subscription_status") or "").lower() in ("pending", "suspended", "expired"):
+        raise HTTPException(status_code=403, detail="حسابك معطّل حالياً وبانتظار مراجعة وموافقة الإدارة.")
+
+    job_title = str(payload.get("job_title") or "").strip()
+    city = str(payload.get("city") or "").strip()
+    limit = min(max(int(payload.get("limit") or 5), 1), 10)
+    if not job_title:
+        raise HTTPException(status_code=400, detail="يرجى إدخال المسمى الوظيفي المطلوب (مثال: محاسب).")
+
+    from cv_agent.job_matcher import search_egypt_direct_jobs
+    result = search_egypt_direct_jobs(
+        job_title=job_title,
+        city=city,
+        limit=limit,
+        api_key=resolve_api_key(str(payload.get("api_key") or "")),
+        model=str(payload.get("model") or "gemini-3.5-flash"),
+    )
+    return {"status": "success", "result": result}
+
+
 def _extract_upload_text_temp(upload: Optional[UploadFile], prefix: str) -> str:
     if not upload or not upload.filename:
         return ""

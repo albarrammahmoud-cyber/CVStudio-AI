@@ -783,3 +783,311 @@ class JobMatcherEngine:
             "real_jobs_found": len(real_jobs),
             "jobs": final_jobs,
         }
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# EGYPT DIRECT LIVE JOB SEARCH (Tanqeeb Egypt + Forasna + LinkedIn Egypt)
+# ─────────────────────────────────────────────────────────────────────────────
+
+_EGYPT_CITIES: Dict[str, Dict[str, Any]] = {
+    "دمنهور": {"en": "Damanhour", "gov_ar": "البحيرة", "gov_en": "Beheira", "forasna_gov": "2"},
+    "البحيرة": {"en": "Beheira", "gov_ar": "البحيرة", "gov_en": "Beheira", "forasna_gov": "2"},
+    "القاهرة": {"en": "Cairo", "gov_ar": "القاهرة", "gov_en": "Cairo", "forasna_gov": "1"},
+    "الجيزة": {"en": "Giza", "gov_ar": "الجيزة", "gov_en": "Giza", "forasna_gov": "3"},
+    "الإسكندرية": {"en": "Alexandria", "gov_ar": "الإسكندرية", "gov_en": "Alexandria", "forasna_gov": "4"},
+    "الاسكندرية": {"en": "Alexandria", "gov_ar": "الإسكندرية", "gov_en": "Alexandria", "forasna_gov": "4"},
+    "المنصورة": {"en": "Mansoura", "gov_ar": "الدقهلية", "gov_en": "Dakahlia"},
+    "الدقهلية": {"en": "Dakahlia", "gov_ar": "الدقهلية", "gov_en": "Dakahlia"},
+    "طنطا": {"en": "Tanta", "gov_ar": "الغربية", "gov_en": "Gharbia"},
+    "الغربية": {"en": "Gharbia", "gov_ar": "الغربية", "gov_en": "Gharbia"},
+    "الزقازيق": {"en": "Zagazig", "gov_ar": "الشرقية", "gov_en": "Sharqia"},
+    "الشرقية": {"en": "Sharqia", "gov_ar": "الشرقية", "gov_en": "Sharqia"},
+    "أسيوط": {"en": "Assiut", "gov_ar": "أسيوط", "gov_en": "Assiut"},
+    "سوهاج": {"en": "Sohag", "gov_ar": "سوهاج", "gov_en": "Sohag"},
+    "المنيا": {"en": "Minya", "gov_ar": "المنيا", "gov_en": "Minya"},
+    "قنا": {"en": "Qena", "gov_ar": "قنا", "gov_en": "Qena"},
+    "الأقصر": {"en": "Luxor", "gov_ar": "الأقصر", "gov_en": "Luxor"},
+    "أسوان": {"en": "Aswan", "gov_ar": "أسوان", "gov_en": "Aswan"},
+    "بورسعيد": {"en": "Port Said", "gov_ar": "بورسعيد", "gov_en": "Port Said"},
+    "الإسماعيلية": {"en": "Ismailia", "gov_ar": "الإسماعيلية", "gov_en": "Ismailia"},
+    "السويس": {"en": "Suez", "gov_ar": "السويس", "gov_en": "Suez"},
+    "دمياط": {"en": "Damietta", "gov_ar": "دمياط", "gov_en": "Damietta"},
+    "كفر الشيخ": {"en": "Kafr El Sheikh", "gov_ar": "كفر الشيخ", "gov_en": "Kafr El Sheikh"},
+    "المنوفية": {"en": "Monufia", "gov_ar": "المنوفية", "gov_en": "Monufia"},
+    "بنها": {"en": "Banha", "gov_ar": "القليوبية", "gov_en": "Qalyubia"},
+    "الفيوم": {"en": "Fayoum", "gov_ar": "الفيوم", "gov_en": "Fayoum"},
+    "بني سويف": {"en": "Beni Suef", "gov_ar": "بني سويف", "gov_en": "Beni Suef"},
+    "الغردقة": {"en": "Hurghada", "gov_ar": "البحر الأحمر", "gov_en": "Red Sea"},
+    "شرم الشيخ": {"en": "Sharm El Sheikh", "gov_ar": "جنوب سيناء", "gov_en": "South Sinai"},
+    "6 أكتوبر": {"en": "6th of October", "gov_ar": "الجيزة", "gov_en": "Giza"},
+    "العاشر من رمضان": {"en": "10th of Ramadan", "gov_ar": "الشرقية", "gov_en": "Sharqia"},
+}
+
+_ROLE_AR_EN: Dict[str, str] = {
+    "محاسب": "Accountant",
+    "محاسبين": "Accountant",
+    "مهندس": "Engineer",
+    "مهندس مدني": "Civil Engineer",
+    "مهندس كهرباء": "Electrical Engineer",
+    "مهندس ميكانيكا": "Mechanical Engineer",
+    "مبيعات": "Sales",
+    "مندوب مبيعات": "Sales Representative",
+    "تسويق": "Marketing",
+    "مبرمج": "Software Developer",
+    "مطور": "Software Developer",
+    "موارد بشرية": "HR",
+    "صيدلي": "Pharmacist",
+    "محامي": "Lawyer",
+    "خدمة عملاء": "Customer Service",
+    "سائق": "Driver",
+    "سكرتارية": "Secretary",
+    "سكرتير": "Secretary",
+    "إداري": "Administrative",
+    "طبيب": "Doctor",
+    "معلم": "Teacher",
+    "مدرس": "Teacher",
+    "مدير": "Manager",
+}
+
+
+def _resolve_egypt_terms(job_title: str, city: str) -> Dict[str, Any]:
+    clean_role = (job_title or "").strip()
+    clean_city = (city or "").strip()
+
+    role_en = clean_role
+    for ar_k, en_v in _ROLE_AR_EN.items():
+        if ar_k in clean_role:
+            role_en = en_v
+            break
+
+    city_info = _EGYPT_CITIES.get(clean_city, {})
+    city_terms: List[str] = []
+    for t in (
+        clean_city,
+        city_info.get("en", ""),
+        city_info.get("gov_ar", ""),
+        city_info.get("gov_en", ""),
+    ):
+        if t and t.lower() not in [x.lower() for x in city_terms]:
+            city_terms.append(t)
+
+    return {
+        "role_ar": clean_role,
+        "role_en": role_en,
+        "city_raw": clean_city,
+        "city_en": city_info.get("en") or clean_city or "Egypt",
+        "gov_ar": city_info.get("gov_ar") or clean_city,
+        "gov_en": city_info.get("gov_en") or city_info.get("en") or clean_city,
+        "city_terms": city_terms,
+    }
+
+
+def _fetch_tanqeeb_egypt(role_query: str, city_query: str = "", limit: int = 18) -> List[Dict[str, Any]]:
+    """Fetch live Egyptian job listings from Tanqeeb Egypt using structured data-job-* attributes."""
+    headers = {
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
+        "Accept-Language": "ar,en-US;q=0.9,en;q=0.8",
+    }
+    urls = []
+    if city_query:
+        urls.append(
+            f"https://egypt.tanqeeb.com/jobs/search?keywords={urllib.parse.quote_plus(f'{role_query} {city_query}')}&countries[]=213"
+        )
+    urls.append(
+        f"https://egypt.tanqeeb.com/jobs/search?keywords={urllib.parse.quote_plus(role_query)}&countries[]=213"
+    )
+
+    jobs: List[Dict[str, Any]] = []
+    seen = set()
+    try:
+        with _http_client(timeout=10.0, headers=headers) as client:
+            for url in urls:
+                if len(jobs) >= limit:
+                    break
+                try:
+                    res = client.get(url)
+                    if res.status_code != 200 or not res.text:
+                        continue
+                    for m in re.finditer(r'<article[^>]+data-drawer-trigger="job-card"[^>]*>', res.text):
+                        tag = m.group(0)
+                        def _attr(name: str) -> str:
+                            am = re.search(rf'{name}="([^"]*)"', tag)
+                            return html.unescape(am.group(1)).strip() if am else ""
+
+                        apply_url = _attr("data-job-share-url")
+                        if not apply_url.startswith("http") or apply_url in seen:
+                            continue
+                        seen.add(apply_url)
+
+                        title_alt = _attr("data-job-name-alt")
+                        title_en = _attr("data-job-name")
+                        title = title_alt or title_en
+                        if not title:
+                            continue
+
+                        company = _attr("data-job-company") or "شركة في مصر"
+                        location = _attr("data-job-location") or "مصر"
+                        workplace = _attr("data-job-workplace") or "On-site"
+                        jobs.append({
+                            "title": title,
+                            "title_en": title_en,
+                            "company": company,
+                            "location": location,
+                            "work_mode": workplace,
+                            "salary_range": "غير محدد بالإعلان",
+                            "source_platform": "Tanqeeb Egypt",
+                            "posted_date": "حديث",
+                            "apply_url": apply_url,
+                            "is_live": True,
+                        })
+                        if len(jobs) >= limit:
+                            break
+                except Exception:
+                    continue
+    except Exception:
+        pass
+    return jobs
+
+
+def _fetch_forasna_egypt(role_query: str, city_query: str = "", forasna_gov: str = "", limit: int = 20) -> List[Dict[str, Any]]:
+    """Fetch live Egyptian job listings from Forasna (Egypt governorates & cities)."""
+    headers = {
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
+        "Accept-Language": "ar,en-US;q=0.9,en;q=0.8",
+    }
+    urls = []
+    if forasna_gov:
+        urls.append(f"https://forasna.com/%D9%88%D8%B8%D8%A7%D8%A6%D9%81-%D8%AE%D8%A7%D9%84%D9%8A%D8%A9?query={urllib.parse.quote_plus(role_query)}&governorates[]={forasna_gov}")
+    if city_query:
+        urls.append(f"https://forasna.com/%D9%88%D8%B8%D8%A7%D8%A6%D9%81-%D8%AE%D8%A7%D9%84%D9%8A%D8%A9?query={urllib.parse.quote_plus(f'{role_query} {city_query}')}")
+    urls.append(f"https://forasna.com/%D9%88%D8%B8%D8%A7%D8%A6%D9%81-%D8%AE%D8%A7%D9%84%D9%8A%D8%A9?query={urllib.parse.quote_plus(role_query)}")
+    jobs: List[Dict[str, Any]] = []
+    seen = set()
+    try:
+        with _http_client(timeout=10.0, headers=headers) as client:
+            for url in urls:
+                if len(jobs) >= limit:
+                    break
+                res = client.get(url)
+                if res.status_code != 200 or not res.text:
+                    continue
+                blocks = re.split(r'<div class="col-md-10 col-sm-12 col-xs-12 item-details">', res.text)[1:]
+                for blk in blocks:
+                    mu = re.search(r'href="(https://forasna\.com/job/p/[^"]+)"', blk)
+                    if not mu:
+                        continue
+                    apply_url = html.unescape(mu.group(1)).strip()
+                    if apply_url in seen:
+                        continue
+                    seen.add(apply_url)
+
+                    txt = re.sub(r'\s+', ' ', re.sub(r'<[^>]+>', ' | ', blk[:2500])).strip()
+                    parts = [p.strip() for p in txt.split("|") if p.strip() and p.strip() != "-"]
+                    if not parts:
+                        continue
+                    title = parts[0]
+                    posted = next((p for p in parts if p.startswith("منذ ")), "حديث")
+                    salary = next((p for p in parts if "جنيه" in p), "غير محدد بالإعلان")
+                    loc = next((p for p in parts if any(k in p for k in ("مصر", "القاهرة", "الجيزة", "الإسكندرية", "البحيرة", "دمنهور", "الدقهلية", "المنصورة", "الغربية", "طنطا", "الشرقية", "أسيوط", "المنوفية", "القليوبية", "السويس", "بورسعيد", "الإسماعيلية"))), "مصر")
+                    company = "شركة مسجلة على فرصنا"
+                    for idx, p in enumerate(parts[1:], start=1):
+                        if not p.startswith("منذ ") and p != loc and "وظيفة خالية" not in p and "يوم كامل" not in p and "الراتب" not in p and "جنيه" not in p:
+                            company = p
+                            break
+
+                    jobs.append({
+                        "title": title,
+                        "title_en": "",
+                        "company": company,
+                        "location": loc,
+                        "work_mode": "حضوري",
+                        "salary_range": salary,
+                        "source_platform": "Forasna (فرصنا)",
+                        "posted_date": posted,
+                        "apply_url": apply_url,
+                        "is_live": True,
+                    })
+                    if len(jobs) >= limit:
+                        break
+    except Exception:
+        pass
+    return jobs
+
+
+def search_egypt_direct_jobs(
+    job_title: str,
+    city: str = "",
+    limit: int = 5,
+    api_key: Optional[str] = None,
+    model: str = "gemini-3.5-flash",
+) -> Dict[str, Any]:
+    """
+    Search live Egyptian job portals (Tanqeeb Egypt, Forasna, LinkedIn Egypt)
+    for an exact job title and city/governorate, returning top 5 real jobs with apply links.
+    """
+    terms = _resolve_egypt_terms(job_title, city)
+    role_ar = terms["role_ar"]
+    role_en = terms["role_en"]
+    city_terms = terms["city_terms"]
+
+    city_info = _EGYPT_CITIES.get(terms["city_raw"], {})
+    pool: List[Dict[str, Any]] = []
+    pool.extend(_fetch_tanqeeb_egypt(role_ar, terms["city_raw"], limit=18))
+    pool.extend(_fetch_forasna_egypt(role_ar, terms["city_raw"], city_info.get("forasna_gov", ""), limit=18))
+    pool.extend(_fetch_linkedin_jobs([role_en], location=f"{terms['city_en']}, Egypt", limit=10))
+
+    # Deduplicate by apply_url
+    deduped: List[Dict[str, Any]] = []
+    seen = set()
+    for j in pool:
+        u = j.get("apply_url") or ""
+        if not u or u in seen:
+            continue
+        seen.add(u)
+        deduped.append(j)
+
+    # Score by exact role + exact city/governorate match
+    role_tokens = [t.lower() for t in re.split(r"\s+", f"{role_ar} {role_en}") if len(t) >= 2]
+    city_lows = [c.lower() for c in city_terms if c]
+
+    scored: List[Tuple[int, bool, Dict[str, Any]]] = []
+    for j in deduped:
+        title_blob = f"{j.get('title', '')} {j.get('title_en', '')}".lower()
+        loc_blob = f"{j.get('location', '')} {j.get('apply_url', '')}".lower()
+
+        role_hits = sum(1 for tok in role_tokens if tok in title_blob)
+        city_exact = any(c in loc_blob or c in title_blob for c in city_lows) if city_lows else True
+        score = (50 if city_exact else 0) + role_hits * 15
+        if j.get("source_platform") == "Forasna (فرصنا)":
+            score += 3
+        j_copy = dict(j)
+        j_copy["city_exact"] = city_exact
+        j_copy["match_reason_ar"] = (
+            f"مطابقة مباشرة لوظيفة «{role_ar}» في «{terms['city_raw']}» عبر {j['source_platform']}."
+            if city_exact and terms["city_raw"]
+            else f"وظيفة حقيقية مطابقة لمسمى «{role_ar}» في مصر (قريبة من نطاق البحث) عبر {j['source_platform']}."
+        )
+        scored.append((score, city_exact, j_copy))
+
+    scored.sort(key=lambda x: x[0], reverse=True)
+    top_jobs = [item[2] for item in scored[:limit]]
+    exact_count = sum(1 for j in top_jobs if j.get("city_exact"))
+
+    q_ar = urllib.parse.quote_plus(f"{role_ar} {terms['city_raw']}".strip())
+    q_en = urllib.parse.quote_plus(role_en)
+    c_en = urllib.parse.quote_plus(f"{terms['city_en']}, Egypt")
+    search_links = {
+        "wuzzuf": f"https://wuzzuf.net/search/jobs/?q={q_ar}&a=hpb",
+        "forasna": f"https://forasna.com/%D9%88%D8%B8%D8%A7%D8%A6%D9%81-%D8%AE%D8%A7%D9%84%D9%8A%D8%A9?query={urllib.parse.quote_plus(role_ar)}",
+        "tanqeeb": f"https://egypt.tanqeeb.com/jobs/search?keywords={urllib.parse.quote_plus(role_ar)}&city={urllib.parse.quote_plus(terms['city_raw'])}&countries[]=213",
+        "linkedin": f"https://www.linkedin.com/jobs/search/?keywords={q_en}&location={c_en}",
+    }
+
+    return {
+        "job_title": role_ar,
+        "city": terms["city_raw"] or "مصر",
+        "exact_city_matches": exact_count,
+        "total_candidates": len(deduped),
+        "jobs": top_jobs,
+        "search_links": search_links,
+    }

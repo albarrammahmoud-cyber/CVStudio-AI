@@ -2704,6 +2704,41 @@
         </div>
       </div>
 
+      <!-- Direct Egypt AI Job Search (Role + City -> 5 Real Jobs) -->
+      <div class="glass-card rounded-2xl p-5 border border-emerald-500/30 bg-gradient-to-br from-emerald-950/25 via-slate-900/80 to-cyan-950/20 space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+          <div>
+            <div class="flex items-center gap-2 mb-1">
+              <span class="px-2.5 py-0.5 rounded-full text-[10px] font-black bg-emerald-500/20 text-emerald-300 border border-emerald-500/35">EGYPT LIVE RECRUITMENT AI</span>
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">5 وظائف حقيقية فورية</span>
+            </div>
+            <h3 class="text-sm font-black text-white flex items-center gap-2">
+              <i data-lucide="map-pin" class="w-4 h-4 text-emerald-400"></i>
+              <span data-ar="البحث الفوري عن وظائف مصر حسب التخصص والمدينة" data-en="Instant Egypt Job Search by Role & City">البحث الفوري عن وظائف مصر حسب التخصص والمدينة</span>
+            </h3>
+            <p class="text-[11px] text-slate-400" data-ar="اكتب الوظيفة والمدينة (مثال: محاسب في دمنهور) ليجلب لك الذكاء الاصطناعي 5 وظائف حقيقية من كبرى منصات التوظيف في مصر مع روابط التقديم المباشر." data-en="Enter a job title and Egyptian city (e.g. Accountant in Damanhour) to fetch 5 real jobs from top Egyptian portals with direct apply links.">اكتب الوظيفة والمدينة (مثال: محاسب في دمنهور) ليجلب لك الذكاء الاصطناعي 5 وظائف حقيقية من كبرى منصات التوظيف في مصر مع روابط التقديم المباشر.</p>
+          </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
+          <div class="sm:col-span-5">
+            <label class="block text-[11px] font-semibold text-slate-300 mb-1" data-ar="الوظيفة المطلوبة" data-en="Job Title">الوظيفة المطلوبة</label>
+            <input type="text" id="egypt-job-title" placeholder="مثال: محاسب، مهندس مدني، مندوب مبيعات" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-xs text-white focus:outline-none focus:border-emerald-500">
+          </div>
+          <div class="sm:col-span-4">
+            <label class="block text-[11px] font-semibold text-slate-300 mb-1" data-ar="المدينة أو المحافظة في مصر" data-en="City / Governorate in Egypt">المدينة أو المحافظة في مصر</label>
+            <input type="text" id="egypt-job-city" placeholder="مثال: دمنهور، القاهرة، الإسكندرية، المنصورة" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-xs text-white focus:outline-none focus:border-emerald-500">
+          </div>
+          <div class="sm:col-span-3">
+            <button type="button" id="btn-egypt-direct-jobs" onclick="runEgyptDirectSearch()"
+              class="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-emerald-500 to-cyan-500 hover:from-emerald-400 hover:to-cyan-400 text-slate-950 text-xs font-black shadow-lg transition flex items-center justify-center gap-1.5">
+              <i data-lucide="search" class="w-4 h-4"></i>
+              <span data-ar="جلب 5 وظائف حقيقية" data-en="Find 5 Real Jobs">جلب 5 وظائف حقيقية</span>
+            </button>
+          </div>
+        </div>
+        <div id="egypt-direct-results" class="hidden space-y-3 pt-2 border-t border-slate-800/80"></div>
+      </div>
+
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
         <!-- Left Input Panel -->
         <div class="lg:col-span-5 space-y-4">
@@ -7794,6 +7829,84 @@
       const inp = document.getElementById('jobs-cv-file');
       if (inp) inp.value = '';
       handleJobsCvFileSelect(inp);
+    }
+
+    async function runEgyptDirectSearch() {
+      const jobTitle = document.getElementById('egypt-job-title')?.value?.trim() || '';
+      const city = document.getElementById('egypt-job-city')?.value?.trim() || '';
+      const box = document.getElementById('egypt-direct-results');
+      if (!jobTitle) {
+        showToast(currentUiLang === 'ar' ? '⚠️ يرجى كتابة المسمى الوظيفي أولاً (مثال: محاسب)' : '⚠️ Please enter a job title first', 'error');
+        return;
+      }
+      const restore = setBtn('btn-egypt-direct-jobs', currentUiLang === 'ar' ? 'جاري البحث...' : 'Searching...');
+      try {
+        const res = await fetch('/api/search-egypt-jobs', {
+          method: 'POST',
+          headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
+          body: JSON.stringify({
+            job_title: jobTitle,
+            city: city,
+            limit: 5,
+            api_key: localStorage.getItem('cv_api_key') || ''
+          })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || 'تعذر البحث عن الوظائف');
+        const r = data.result || {};
+        const jobs = r.jobs || [];
+        const links = r.search_links || {};
+        box.classList.remove('hidden');
+
+        if (!jobs.length) {
+          box.innerHTML = `<div class="p-4 rounded-xl bg-slate-900/80 border border-slate-800 text-xs text-slate-300">لم يتم العثور على إعلانات مطابقة حالياً، يمكنك البحث مباشرة عبر الروابط: <a href="${escHtml(links.forasna || '#')}" target="_blank" class="text-emerald-400 underline mx-1">فرصنا</a> • <a href="${escHtml(links.tanqeeb || '#')}" target="_blank" class="text-cyan-400 underline mx-1">تنقيب</a> • <a href="${escHtml(links.wuzzuf || '#')}" target="_blank" class="text-blue-400 underline mx-1">وظف</a></div>`;
+          return;
+        }
+
+        const headerHtml = `
+          <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div class="text-emerald-300 font-bold">
+              ✅ تم جلب ${jobs.length} وظائف حقيقية لوظيفة «${escHtml(r.job_title)}» ${r.city ? `(${escHtml(r.city)})` : ''}
+            </div>
+            <div class="flex flex-wrap items-center gap-2 text-[11px]">
+              <span class="text-slate-400">بحث موسّع:</span>
+              <a href="${escHtml(links.wuzzuf || '#')}" target="_blank" rel="noopener" class="px-2 py-0.5 rounded-lg bg-blue-500/15 text-blue-300 border border-blue-500/30 hover:bg-blue-500/25">Wuzzuf ↗</a>
+              <a href="${escHtml(links.forasna || '#')}" target="_blank" rel="noopener" class="px-2 py-0.5 rounded-lg bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 hover:bg-emerald-500/25">Forasna ↗</a>
+              <a href="${escHtml(links.tanqeeb || '#')}" target="_blank" rel="noopener" class="px-2 py-0.5 rounded-lg bg-cyan-500/15 text-cyan-300 border border-cyan-500/30 hover:bg-cyan-500/25">Tanqeeb ↗</a>
+              <a href="${escHtml(links.linkedin || '#')}" target="_blank" rel="noopener" class="px-2 py-0.5 rounded-lg bg-sky-500/15 text-sky-300 border border-sky-500/30 hover:bg-sky-500/25">LinkedIn ↗</a>
+            </div>
+          </div>`;
+
+        const cardsHtml = jobs.map((j, idx) => `
+          <div class="p-4 rounded-xl bg-slate-950/80 border border-slate-800 hover:border-emerald-500/40 transition flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="space-y-1">
+              <div class="flex items-center gap-2 flex-wrap">
+                <span class="text-[10px] font-black px-2 py-0.5 rounded-full bg-slate-800 text-slate-300">#${idx + 1}</span>
+                <h4 class="text-sm font-bold text-white">${escHtml(j.title)}</h4>
+                <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${j.city_exact ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30' : 'bg-amber-500/15 text-amber-300 border border-amber-500/30'}">${j.city_exact ? 'نفس المدينة / المحافظة' : 'في مصر'}</span>
+                <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">${escHtml(j.source_platform)}</span>
+              </div>
+              <div class="text-xs text-slate-300 flex flex-wrap items-center gap-3">
+                <span>🏢 ${escHtml(j.company)}</span>
+                <span>📍 ${escHtml(j.location)}</span>
+                <span>💰 ${escHtml(j.salary_range || 'غير محدد')}</span>
+                <span class="text-slate-400">🕒 ${escHtml(j.posted_date || 'حديث')}</span>
+              </div>
+            </div>
+            <a href="${escHtml(j.apply_url)}" target="_blank" rel="noopener noreferrer"
+               class="shrink-0 px-4 py-2 rounded-xl bg-gradient-to-r from-emerald-500 to-cyan-500 hover:from-emerald-400 hover:to-cyan-400 text-slate-950 text-xs font-black transition text-center">
+              التقديم المباشر ↗
+            </a>
+          </div>
+        `).join('');
+
+        box.innerHTML = headerHtml + `<div class="space-y-2.5">${cardsHtml}</div>`;
+        if (window.lucide) lucide.createIcons();
+      } catch (err) {
+        showToast('❌ ' + (err.message || err), 'error');
+      } finally {
+        restore();
+      }
     }
 
     async function runJobSearch() {
