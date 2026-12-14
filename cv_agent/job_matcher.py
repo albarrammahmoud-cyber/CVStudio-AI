@@ -895,14 +895,14 @@ def _fetch_tanqeeb_egypt(role_query: str, city_query: str = "", tanqeeb_state: s
     urls = []
     if tanqeeb_state:
         urls.append(
-            f"https://egypt.tanqeeb.com/jobs/search?keywords={urllib.parse.quote_plus(role_query)}&countries[]=213&state={tanqeeb_state}"
+            f"https://egypt.tanqeeb.com/jobs/search?keywords={urllib.parse.quote_plus(role_query)}&countries[]=213&state={tanqeeb_state}&order_by=most_recent"
         )
     if city_query:
         urls.append(
-            f"https://egypt.tanqeeb.com/jobs/search?keywords={urllib.parse.quote_plus(f'{role_query} {city_query}')}&countries[]=213"
+            f"https://egypt.tanqeeb.com/jobs/search?keywords={urllib.parse.quote_plus(f'{role_query} {city_query}')}&countries[]=213&order_by=most_recent"
         )
     urls.append(
-        f"https://egypt.tanqeeb.com/jobs/search?keywords={urllib.parse.quote_plus(role_query)}&countries[]=213"
+        f"https://egypt.tanqeeb.com/jobs/search?keywords={urllib.parse.quote_plus(role_query)}&countries[]=213&order_by=most_recent"
     )
 
     jobs: List[Dict[str, Any]] = []
@@ -933,6 +933,12 @@ def _fetch_tanqeeb_egypt(role_query: str, city_query: str = "", tanqeeb_state: s
                         if not title:
                             continue
 
+                        # Extract real posted date inside the card body (after "·")
+                        body_slice = res.text[m.end():m.end() + 1800]
+                        body_txt = re.sub(r'\s+', ' ', re.sub(r'<[^>]+>', ' | ', body_slice)).strip()
+                        dm = re.search(r'·(?:\s*\|\s*)+([^|]+?)\s*(?:\||$)', body_txt)
+                        posted_date = (dm.group(1).strip() if dm and dm.group(1).strip() else "حديث")
+
                         company = _attr("data-job-company") or "شركة في مصر"
                         location = _attr("data-job-location") or "مصر"
                         workplace = _attr("data-job-workplace") or "On-site"
@@ -944,7 +950,7 @@ def _fetch_tanqeeb_egypt(role_query: str, city_query: str = "", tanqeeb_state: s
                             "work_mode": workplace,
                             "salary_range": "غير محدد بالإعلان",
                             "source_platform": "Tanqeeb Egypt",
-                            "posted_date": "حديث",
+                            "posted_date": posted_date,
                             "apply_url": apply_url,
                             "is_live": True,
                         })
@@ -1055,31 +1061,55 @@ def search_egypt_direct_jobs(
         seen.add(u)
         deduped.append(j)
 
-    # Score by exact role + exact city/governorate match
+    # Score by exact city/governorate + exact role + recency (newest first)
+    def _recency_days(p: str) -> int:
+        s = (p or "").strip().lower()
+        if any(k in s for k in ("today", "اليوم", "ساعة", "ساعات", "دقيقة", "hour", "minute")):
+            return 0
+        if any(k in s for k in ("yesterday", "أمس", "امس")):
+            return 1
+        if any(w in s for w in ("monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday")):
+            return 2
+        m_num = re.search(r'(\d+)', s)
+        if ("منذ" in s or "ago" in s) and m_num:
+            n = int(m_num.group(1))
+            if any(u in s for u in ("شهر", "month")):
+                return n * 30
+            if any(u in s for u in ("أسبوع", "اسبوع", "week")):
+                return n * 7
+            return n
+        for fmt in ("%Y-%m-%d", "%d %B %Y", "%d %b %Y"):
+            try:
+                dt = datetime.strptime(p.strip(), fmt).replace(tzinfo=timezone.utc)
+                return max(0, (datetime.now(timezone.utc) - dt).days)
+            except Exception:
+                pass
+        return 14
+
     role_tokens = [t.lower() for t in re.split(r"\s+", f"{role_ar} {role_en}") if len(t) >= 2]
     city_lows = [c.lower() for c in city_terms if c]
 
-    scored: List[Tuple[int, bool, Dict[str, Any]]] = []
+    scored: List[Tuple[Tuple[int, int, int, int], Dict[str, Any]]] = []
     for j in deduped:
         title_blob = f"{j.get('title', '')} {j.get('title_en', '')}".lower()
         loc_blob = f"{j.get('location', '')} {j.get('apply_url', '')}".lower()
 
         role_hits = sum(1 for tok in role_tokens if tok in title_blob)
         city_exact = any(c in loc_blob or c in title_blob for c in city_lows) if city_lows else True
-        score = (50 if city_exact else 0) + role_hits * 15
-        if j.get("source_platform") == "Forasna (فرصنا)":
-            score += 3
+        days_ago = _recency_days(j.get("posted_date", ""))
         j_copy = dict(j)
         j_copy["city_exact"] = city_exact
+        j_copy["recency_days"] = days_ago
         j_copy["match_reason_ar"] = (
             f"مطابقة مباشرة لوظيفة «{role_ar}» في «{terms['city_raw']}» عبر {j['source_platform']}."
             if city_exact and terms["city_raw"]
             else f"وظيفة حقيقية مطابقة لمسمى «{role_ar}» في مصر (قريبة من نطاق البحث) عبر {j['source_platform']}."
         )
-        scored.append((score, city_exact, j_copy))
+        sort_key = (1 if city_exact else 0, 1 if role_hits > 0 else 0, -days_ago, role_hits)
+        scored.append((sort_key, j_copy))
 
     scored.sort(key=lambda x: x[0], reverse=True)
-    top_jobs = [item[2] for item in scored[:limit]]
+    top_jobs = [item[1] for item in scored[:limit]]
     exact_count = sum(1 for j in top_jobs if j.get("city_exact"))
 
     q_ar = urllib.parse.quote_plus(f"{role_ar} {terms['city_raw']}".strip())
