@@ -68,6 +68,13 @@ PRICING_CATALOG: Dict[str, Dict[str, Any]] = {
         "type": "micro",
         "quotas": {"cv_quota": 0, "ats_quota": 0, "cl_quota": 0, "linkedin_quota": 0, "jobs_quota": 10},
     },
+    "egypt_jobs_pack": {
+        "title_ar": "باقة البحث الفوري لوظائف مصر حسب التخصص والمدينة (5 مرات بحث / 25 وظيفة)",
+        "title_en": "Egypt Live Jobs Search Pack (5 City Searches / 25 Real Jobs)",
+        "amount_egp": 25.0,
+        "type": "micro",
+        "quotas": {"cv_quota": 0, "ats_quota": 0, "cl_quota": 0, "linkedin_quota": 0, "jobs_quota": 5},
+    },
     "career_complete": {
         "title_ar": "باقة «فرصتك الكاملة™» — جميع خدمات المنصة + التجهيز للانترفيو + 10 فرص عمل",
         "title_en": "CareerComplete™ — All Platform Services + Interview Prep + 10 AI Job Matches",
