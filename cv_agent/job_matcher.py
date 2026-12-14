@@ -790,37 +790,41 @@ class JobMatcherEngine:
 # ─────────────────────────────────────────────────────────────────────────────
 
 _EGYPT_CITIES: Dict[str, Dict[str, Any]] = {
-    "دمنهور": {"en": "Damanhour", "gov_ar": "البحيرة", "gov_en": "Beheira", "forasna_gov": "2"},
-    "البحيرة": {"en": "Beheira", "gov_ar": "البحيرة", "gov_en": "Beheira", "forasna_gov": "2"},
-    "القاهرة": {"en": "Cairo", "gov_ar": "القاهرة", "gov_en": "Cairo", "forasna_gov": "1"},
-    "الجيزة": {"en": "Giza", "gov_ar": "الجيزة", "gov_en": "Giza", "forasna_gov": "3"},
-    "الإسكندرية": {"en": "Alexandria", "gov_ar": "الإسكندرية", "gov_en": "Alexandria", "forasna_gov": "4"},
-    "الاسكندرية": {"en": "Alexandria", "gov_ar": "الإسكندرية", "gov_en": "Alexandria", "forasna_gov": "4"},
-    "المنصورة": {"en": "Mansoura", "gov_ar": "الدقهلية", "gov_en": "Dakahlia"},
-    "الدقهلية": {"en": "Dakahlia", "gov_ar": "الدقهلية", "gov_en": "Dakahlia"},
-    "طنطا": {"en": "Tanta", "gov_ar": "الغربية", "gov_en": "Gharbia"},
-    "الغربية": {"en": "Gharbia", "gov_ar": "الغربية", "gov_en": "Gharbia"},
-    "الزقازيق": {"en": "Zagazig", "gov_ar": "الشرقية", "gov_en": "Sharqia"},
-    "الشرقية": {"en": "Sharqia", "gov_ar": "الشرقية", "gov_en": "Sharqia"},
-    "أسيوط": {"en": "Assiut", "gov_ar": "أسيوط", "gov_en": "Assiut"},
-    "سوهاج": {"en": "Sohag", "gov_ar": "سوهاج", "gov_en": "Sohag"},
-    "المنيا": {"en": "Minya", "gov_ar": "المنيا", "gov_en": "Minya"},
-    "قنا": {"en": "Qena", "gov_ar": "قنا", "gov_en": "Qena"},
-    "الأقصر": {"en": "Luxor", "gov_ar": "الأقصر", "gov_en": "Luxor"},
-    "أسوان": {"en": "Aswan", "gov_ar": "أسوان", "gov_en": "Aswan"},
-    "بورسعيد": {"en": "Port Said", "gov_ar": "بورسعيد", "gov_en": "Port Said"},
-    "الإسماعيلية": {"en": "Ismailia", "gov_ar": "الإسماعيلية", "gov_en": "Ismailia"},
-    "السويس": {"en": "Suez", "gov_ar": "السويس", "gov_en": "Suez"},
-    "دمياط": {"en": "Damietta", "gov_ar": "دمياط", "gov_en": "Damietta"},
-    "كفر الشيخ": {"en": "Kafr El Sheikh", "gov_ar": "كفر الشيخ", "gov_en": "Kafr El Sheikh"},
-    "المنوفية": {"en": "Monufia", "gov_ar": "المنوفية", "gov_en": "Monufia"},
-    "بنها": {"en": "Banha", "gov_ar": "القليوبية", "gov_en": "Qalyubia"},
-    "الفيوم": {"en": "Fayoum", "gov_ar": "الفيوم", "gov_en": "Fayoum"},
-    "بني سويف": {"en": "Beni Suef", "gov_ar": "بني سويف", "gov_en": "Beni Suef"},
-    "الغردقة": {"en": "Hurghada", "gov_ar": "البحر الأحمر", "gov_en": "Red Sea"},
-    "شرم الشيخ": {"en": "Sharm El Sheikh", "gov_ar": "جنوب سيناء", "gov_en": "South Sinai"},
-    "6 أكتوبر": {"en": "6th of October", "gov_ar": "الجيزة", "gov_en": "Giza"},
-    "العاشر من رمضان": {"en": "10th of Ramadan", "gov_ar": "الشرقية", "gov_en": "Sharqia"},
+    "دمنهور": {"en": "Damanhour", "gov_ar": "البحيرة", "gov_en": "Beheira", "tanqeeb_state": "35"},
+    "البحيرة": {"en": "Beheira", "gov_ar": "البحيرة", "gov_en": "Beheira", "tanqeeb_state": "35"},
+    "القاهرة": {"en": "Cairo", "gov_ar": "القاهرة", "gov_en": "Cairo", "tanqeeb_state": "1"},
+    "الجيزة": {"en": "Giza", "gov_ar": "الجيزة", "gov_en": "Giza", "tanqeeb_state": "4"},
+    "الإسكندرية": {"en": "Alexandria", "gov_ar": "الإسكندرية", "gov_en": "Alexandria", "tanqeeb_state": "2"},
+    "الاسكندرية": {"en": "Alexandria", "gov_ar": "الإسكندرية", "gov_en": "Alexandria", "tanqeeb_state": "2"},
+    "المنصورة": {"en": "Mansoura", "gov_ar": "الدقهلية", "gov_en": "Dakahlia", "tanqeeb_state": "37"},
+    "الدقهلية": {"en": "Dakahlia", "gov_ar": "الدقهلية", "gov_en": "Dakahlia", "tanqeeb_state": "37"},
+    "طنطا": {"en": "Tanta", "gov_ar": "الغربية", "gov_en": "Gharbia", "tanqeeb_state": "236"},
+    "الغربية": {"en": "Gharbia", "gov_ar": "الغربية", "gov_en": "Gharbia", "tanqeeb_state": "236"},
+    "الزقازيق": {"en": "Zagazig", "gov_ar": "الشرقية", "gov_en": "Sharqia", "tanqeeb_state": "7"},
+    "الشرقية": {"en": "Sharqia", "gov_ar": "الشرقية", "gov_en": "Sharqia", "tanqeeb_state": "7"},
+    "أسيوط": {"en": "Assiut", "gov_ar": "أسيوط", "gov_en": "Assiut", "tanqeeb_state": "14"},
+    "اسيوط": {"en": "Assiut", "gov_ar": "أسيوط", "gov_en": "Assiut", "tanqeeb_state": "14"},
+    "سوهاج": {"en": "Sohag", "gov_ar": "سوهاج", "gov_en": "Sohag", "tanqeeb_state": "233"},
+    "المنيا": {"en": "Minya", "gov_ar": "المنيا", "gov_en": "Minya", "tanqeeb_state": "33"},
+    "قنا": {"en": "Qena", "gov_ar": "قنا", "gov_en": "Qena", "tanqeeb_state": "243"},
+    "الأقصر": {"en": "Luxor", "gov_ar": "الأقصر", "gov_en": "Luxor", "tanqeeb_state": "13"},
+    "أسوان": {"en": "Aswan", "gov_ar": "أسوان", "gov_en": "Aswan", "tanqeeb_state": "12"},
+    "بورسعيد": {"en": "Port Said", "gov_ar": "بورسعيد", "gov_en": "Port Said", "tanqeeb_state": "38"},
+    "الإسماعيلية": {"en": "Ismailia", "gov_ar": "الإسماعيلية", "gov_en": "Ismailia", "tanqeeb_state": "51"},
+    "السويس": {"en": "Suez", "gov_ar": "السويس", "gov_en": "Suez", "tanqeeb_state": "241"},
+    "دمياط": {"en": "Damietta", "gov_ar": "دمياط", "gov_en": "Damietta", "tanqeeb_state": "34"},
+    "كفر الشيخ": {"en": "Kafr El Sheikh", "gov_ar": "كفر الشيخ", "gov_en": "Kafr El Sheikh", "tanqeeb_state": "50"},
+    "المنوفية": {"en": "Monufia", "gov_ar": "المنوفية", "gov_en": "Monufia", "tanqeeb_state": "237"},
+    "شبين الكوم": {"en": "Monufia", "gov_ar": "المنوفية", "gov_en": "Monufia", "tanqeeb_state": "237"},
+    "بنها": {"en": "Banha", "gov_ar": "القليوبية", "gov_en": "Qalyubia", "tanqeeb_state": "240"},
+    "القليوبية": {"en": "Qalyubia", "gov_ar": "القليوبية", "gov_en": "Qalyubia", "tanqeeb_state": "240"},
+    "الفيوم": {"en": "Fayoum", "gov_ar": "الفيوم", "gov_en": "Fayoum", "tanqeeb_state": "17"},
+    "بني سويف": {"en": "Beni Suef", "gov_ar": "بني سويف", "gov_en": "Beni Suef", "tanqeeb_state": "36"},
+    "الغردقة": {"en": "Hurghada", "gov_ar": "البحر الأحمر", "gov_en": "Red Sea", "tanqeeb_state": "8"},
+    "شرم الشيخ": {"en": "Sharm El Sheikh", "gov_ar": "جنوب سيناء", "gov_en": "South Sinai", "tanqeeb_state": "9"},
+    "6 أكتوبر": {"en": "6th of October", "gov_ar": "الجيزة", "gov_en": "Giza", "tanqeeb_state": "230"},
+    "العاشر من رمضان": {"en": "10th of Ramadan", "gov_ar": "الشرقية", "gov_en": "Sharqia", "tanqeeb_state": "7"},
+    "العاصمة الإدارية": {"en": "New Administrative Capital", "gov_ar": "القاهرة", "gov_en": "Cairo", "tanqeeb_state": "460"},
 }
 
 _ROLE_AR_EN: Dict[str, str] = {
@@ -882,13 +886,17 @@ def _resolve_egypt_terms(job_title: str, city: str) -> Dict[str, Any]:
     }
 
 
-def _fetch_tanqeeb_egypt(role_query: str, city_query: str = "", limit: int = 18) -> List[Dict[str, Any]]:
+def _fetch_tanqeeb_egypt(role_query: str, city_query: str = "", tanqeeb_state: str = "", limit: int = 18) -> List[Dict[str, Any]]:
     """Fetch live Egyptian job listings from Tanqeeb Egypt using structured data-job-* attributes."""
     headers = {
         "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
         "Accept-Language": "ar,en-US;q=0.9,en;q=0.8",
     }
     urls = []
+    if tanqeeb_state:
+        urls.append(
+            f"https://egypt.tanqeeb.com/jobs/search?keywords={urllib.parse.quote_plus(role_query)}&countries[]=213&state={tanqeeb_state}"
+        )
     if city_query:
         urls.append(
             f"https://egypt.tanqeeb.com/jobs/search?keywords={urllib.parse.quote_plus(f'{role_query} {city_query}')}&countries[]=213"
@@ -949,15 +957,16 @@ def _fetch_tanqeeb_egypt(role_query: str, city_query: str = "", limit: int = 18)
     return jobs
 
 
-def _fetch_forasna_egypt(role_query: str, city_query: str = "", forasna_gov: str = "", limit: int = 20) -> List[Dict[str, Any]]:
+def _fetch_forasna_egypt(role_query: str, city_query: str = "", gov_ar: str = "", limit: int = 20) -> List[Dict[str, Any]]:
     """Fetch live Egyptian job listings from Forasna (Egypt governorates & cities)."""
     headers = {
         "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
         "Accept-Language": "ar,en-US;q=0.9,en;q=0.8",
     }
     urls = []
-    if forasna_gov:
-        urls.append(f"https://forasna.com/%D9%88%D8%B8%D8%A7%D8%A6%D9%81-%D8%AE%D8%A7%D9%84%D9%8A%D8%A9?query={urllib.parse.quote_plus(role_query)}&governorates[]={forasna_gov}")
+    if gov_ar:
+        slug = urllib.parse.quote(f"وظائف-{gov_ar}")
+        urls.append(f"https://forasna.com/a/{slug}?query={urllib.parse.quote_plus(role_query)}")
     if city_query:
         urls.append(f"https://forasna.com/%D9%88%D8%B8%D8%A7%D8%A6%D9%81-%D8%AE%D8%A7%D9%84%D9%8A%D8%A9?query={urllib.parse.quote_plus(f'{role_query} {city_query}')}")
     urls.append(f"https://forasna.com/%D9%88%D8%B8%D8%A7%D8%A6%D9%81-%D8%AE%D8%A7%D9%84%D9%8A%D8%A9?query={urllib.parse.quote_plus(role_query)}")
@@ -1032,8 +1041,8 @@ def search_egypt_direct_jobs(
 
     city_info = _EGYPT_CITIES.get(terms["city_raw"], {})
     pool: List[Dict[str, Any]] = []
-    pool.extend(_fetch_tanqeeb_egypt(role_ar, terms["city_raw"], limit=18))
-    pool.extend(_fetch_forasna_egypt(role_ar, terms["city_raw"], city_info.get("forasna_gov", ""), limit=18))
+    pool.extend(_fetch_tanqeeb_egypt(role_ar, terms["city_raw"], city_info.get("tanqeeb_state", ""), limit=18))
+    pool.extend(_fetch_forasna_egypt(role_ar, terms["city_raw"], terms["gov_ar"], limit=18))
     pool.extend(_fetch_linkedin_jobs([role_en], location=f"{terms['city_en']}, Egypt", limit=10))
 
     # Deduplicate by apply_url
