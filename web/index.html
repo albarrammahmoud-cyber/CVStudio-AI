@@ -10613,7 +10613,10 @@
         });
         const data = await res.json();
         if (!res.ok) throw new Error(data.detail || 'تعذر إنشاء البورتفوليو');
-        if (data.user) syncSessionUser(data.user);
+        if (data.user && typeof currentUserSession !== 'undefined' && currentUserSession) {
+          currentUserSession.user = data.user;
+          updateUserProfileUI(data.user);
+        }
 
         window._lastPortfolioLiveUrl = data.live_url || '';
         document.getElementById('port-empty-state')?.classList.add('hidden');
