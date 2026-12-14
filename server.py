@@ -14,6 +14,7 @@ import time
 import json
 import shutil
 import uuid
+import asyncio
 from collections import defaultdict
 from typing import Optional, List, Dict, Any
 from fastapi import FastAPI, UploadFile, File, Form, HTTPException, Body, Request, Depends
@@ -2227,19 +2228,25 @@ async def api_generate_portfolio(
     from cv_agent.portfolio_builder import PortfolioBuilder
     builder = PortfolioBuilder()
     port_dir = os.path.join(OUTPUT_DIR, "portfolios")
-    res = builder.generate_portfolio(
-        cv_source=resolved_cv,
-        output_dir=port_dir,
-        language=language,
-        theme=theme,
-        socials={
-            "linkedin": linkedin_url.strip(),
-            "github": github_url.strip(),
-            "whatsapp": whatsapp.strip(),
-        },
-        api_key=resolve_api_key(api_key),
-        model=model or "gemini-3.5-flash",
-    )
+    try:
+        res = await asyncio.to_thread(
+            builder.generate_portfolio,
+            cv_source=resolved_cv,
+            output_dir=port_dir,
+            language=language,
+            theme=theme,
+            socials={
+                "linkedin": linkedin_url.strip(),
+                "github": github_url.strip(),
+                "whatsapp": whatsapp.strip(),
+            },
+            api_key=resolve_api_key(api_key),
+            model=model or "gemini-3.5-flash",
+        )
+    except HTTPException:
+        raise
+    except Exception as exc:
+        raise _server_error_500(exc, "فشل إنشاء البورتفوليو الاحترافي")
 
     slug = res["slug"]
     db.save_portfolio(

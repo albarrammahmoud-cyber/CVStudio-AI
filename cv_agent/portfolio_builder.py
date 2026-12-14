@@ -352,7 +352,10 @@ class PortfolioBuilder:
         except Exception:
             from playwright.sync_api import sync_playwright
             with sync_playwright() as p:
-                browser = p.chromium.launch(channel="msedge")
+                try:
+                    browser = p.chromium.launch()
+                except Exception:
+                    browser = p.chromium.launch(channel="msedge")
                 page = browser.new_page()
                 page.goto("file:///" + os.path.abspath(html_path).replace("\\", "/"), wait_until="networkidle")
                 page.pdf(path=pdf_path, format="A4", print_background=True)
