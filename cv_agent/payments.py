@@ -75,12 +75,19 @@ PRICING_CATALOG: Dict[str, Dict[str, Any]] = {
         "type": "micro",
         "quotas": {"cv_quota": 0, "ats_quota": 0, "cl_quota": 0, "linkedin_quota": 0, "jobs_quota": 5},
     },
-    "career_complete": {
-        "title_ar": "باقة «فرصتك الكاملة™» — جميع خدمات المنصة + التجهيز للانترفيو + 10 فرص عمل",
-        "title_en": "CareerComplete™ — All Platform Services + Interview Prep + 10 AI Job Matches",
-        "amount_egp": 260.0,
+    "portfolio": {
+        "title_ar": "استوديو البورتفوليو الاحترافي (رابط حي + HTML + PDF)",
+        "title_en": "AI Executive Portfolio Studio (Live Link + HTML + PDF)",
+        "amount_egp": 100.0,
         "type": "micro",
-        "quotas": {"cv_quota": 1, "ats_quota": 1, "cl_quota": 1, "linkedin_quota": 1, "jobs_quota": 10, "interview_quota": 1},
+        "quotas": {"cv_quota": 0, "ats_quota": 0, "cl_quota": 0, "linkedin_quota": 0, "jobs_quota": 0, "interview_quota": 0, "portfolio_quota": 1},
+    },
+    "career_complete": {
+        "title_ar": "باقة «فرصتك الكاملة™» — جميع خدمات المنصة + البورتفوليو + الانترفيو + 10 فرص عمل",
+        "title_en": "CareerComplete™ — All Platform Services + AI Portfolio + Interview Prep + 10 AI Job Matches",
+        "amount_egp": 350.0,
+        "type": "micro",
+        "quotas": {"cv_quota": 1, "ats_quota": 1, "cl_quota": 1, "linkedin_quota": 1, "jobs_quota": 10, "interview_quota": 1, "portfolio_quota": 1},
     },
     "sub_starter": {
         "title_ar": "اشتراك الباقة التمهيدية Starter",

@@ -276,6 +276,7 @@ def _require_service_quota(user: Dict[str, Any], service_type: str) -> None:
         "cover_letter": ("cl_quota", "خطاب التقديم التنفيذي"),
         "linkedin": ("linkedin_quota", "تحسين ملف LinkedIn الشامل"),
         "interview_prep": ("interview_quota", "التجهيز الاحترافي للانترفيو"),
+        "portfolio": ("portfolio_quota", "استوديو البورتفوليو الاحترافي"),
     }
     q_key, label_ar = quota_map.get(service_type, ("cv_quota", "الخدمة"))
     if int(user.get(q_key) or 0) < 1:
@@ -2178,6 +2179,105 @@ def api_search_egypt_jobs(
         model=str(payload.get("model") or "gemini-3.5-flash"),
     )
     return {"status": "success", "result": result}
+
+
+@app.post("/api/generate-portfolio")
+async def api_generate_portfolio(
+    request: Request,
+    cv_text: str = Form(""),
+    output_id: str = Form(""),
+    language: str = Form("ar"),
+    theme: str = Form("executive_dark"),
+    linkedin_url: str = Form(""),
+    github_url: str = Form(""),
+    whatsapp: str = Form(""),
+    api_key: str = Form(""),
+    model: str = Form("gemini-3.5-flash"),
+    cv_file: Optional[UploadFile] = File(None),
+    _user: Dict[str, Any] = Depends(_require_user),
+):
+    """
+    AI Executive Portfolio Studio:
+    Generates a live hosted public portfolio (/p/{slug}), downloadable HTML, and Portfolio PDF
+    from a saved platform CV, uploaded CV file, or pasted CV text.
+    """
+    _check_rate_limit(request, "ai", max_req=20, window_sec=60)
+    _require_service_quota(_user, "portfolio")
+
+    resolved_cv = (cv_text or "").strip()
+    if output_id and output_id.strip():
+        try:
+            oid = int(output_id.strip())
+            outputs = db.get_user_outputs(_user["id"], limit=60)
+            matched_out = next((o for o in outputs if o.get("id") == oid), None)
+            if matched_out:
+                p = matched_out.get("payload") or {}
+                cv_json = p.get("tailored_cv") or p.get("cv_data") or p
+                resolved_cv = (resolved_cv + "\n" + json.dumps(cv_json, ensure_ascii=False)).strip()
+        except Exception:
+            pass
+    if cv_file and cv_file.filename:
+        extracted = _extract_upload_text_temp(cv_file, "port_cv")
+        if extracted:
+            resolved_cv = (extracted + "\n\n" + resolved_cv).strip()
+
+    if not resolved_cv:
+        raise HTTPException(status_code=400, detail="يرجى اختيار سيرة ذاتية محفوظة، أو رفع ملف سيرة ذاتية، أو لصق بيانات السيرة أولاً.")
+
+    from cv_agent.portfolio_builder import PortfolioBuilder
+    builder = PortfolioBuilder()
+    port_dir = os.path.join(OUTPUT_DIR, "portfolios")
+    res = builder.generate_portfolio(
+        cv_source=resolved_cv,
+        output_dir=port_dir,
+        language=language,
+        theme=theme,
+        socials={
+            "linkedin": linkedin_url.strip(),
+            "github": github_url.strip(),
+            "whatsapp": whatsapp.strip(),
+        },
+        api_key=resolve_api_key(api_key),
+        model=model or "gemini-3.5-flash",
+    )
+
+    slug = res["slug"]
+    db.save_portfolio(
+        user_id=_user["id"],
+        slug=slug,
+        title=res["title"],
+        language=res["language"],
+        theme=res["theme"],
+        html_content=res["html_content"],
+    )
+
+    resp = {
+        "status": "success",
+        "slug": slug,
+        "title": res["title"],
+        "live_url": f"/p/{slug}",
+        "html_url": f"/output/portfolios/{res['html_filename']}",
+        "pdf_url": f"/output/portfolios/{res['pdf_filename']}",
+        "portfolio_data": res["portfolio_data"],
+    }
+    updated_user = db.consume_user_quota(_user["id"], "portfolio", "إنشاء بورتفوليو احترافي", res["title"])
+    out_id = db.save_user_output(_user["id"], "portfolio", f"بورتفوليو — {res['title']}", f"/p/{slug} ({res['theme']})", resp)
+    _persist_output_files_to_db(_user["id"], out_id, resp)
+    resp["output_id"] = out_id
+    resp["user"] = updated_user
+    return resp
+
+
+@app.get("/p/{slug}", response_class=HTMLResponse)
+def view_public_portfolio(slug: str):
+    """Public live hosted executive portfolio page."""
+    clean_slug = re.sub(r"[^A-Za-z0-9_-]", "", slug or "")
+    if not clean_slug:
+        raise HTTPException(status_code=404, detail="Portfolio not found.")
+    port = db.get_portfolio_by_slug(clean_slug)
+    if not port:
+        raise HTTPException(status_code=404, detail="البورتفوليو غير موجود.")
+    return HTMLResponse(content=port["html_content"])
 
 
 def _extract_upload_text_temp(upload: Optional[UploadFile], prefix: str) -> str:

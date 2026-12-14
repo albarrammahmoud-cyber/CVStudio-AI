@@ -1063,6 +1063,15 @@
             <span class="text-[9px] px-1.5 py-0.5 rounded bg-fuchsia-500/20 text-fuchsia-300 font-mono">PREP</span>
           </button>
 
+          <button onclick="switchPage('page-portfolio')" id="nav-page-portfolio"
+            class="sidebar-nav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-semibold transition text-slate-400 hover:text-white hover:bg-slate-800/70 border border-transparent">
+            <span class="flex items-center gap-2.5">
+              <i data-lucide="layout-template" class="w-4 h-4 text-cyan-400"></i>
+              <span data-ar="استوديو البورتفوليو (AI)" data-en="AI Portfolio Studio">استوديو البورتفوليو (AI)</span>
+            </span>
+            <span class="text-[9px] px-1.5 py-0.5 rounded bg-cyan-500/20 text-cyan-300 font-mono">WEB</span>
+          </button>
+
           <!-- My Sessions & Outputs (available to ALL logged-in users, strictly scoped to own data) -->
           <button onclick="switchPage('page-admin-sessions')" id="nav-page-admin-sessions"
             class="sidebar-nav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-semibold transition text-slate-400 hover:text-white hover:bg-slate-800/70 border border-transparent">
@@ -3066,6 +3075,102 @@
       </div>
     </div> <!-- END #page-interview -->
 
+    <!-- ==================== PAGE: AI PORTFOLIO STUDIO ==================== -->
+    <div id="page-portfolio" class="app-page hidden max-w-7xl mx-auto space-y-6">
+      <div class="glass-card rounded-2xl p-6 border border-cyan-500/25 bg-gradient-to-br from-cyan-950/30 via-slate-900/70 to-emerald-950/20 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div class="space-y-1">
+          <div class="flex items-center gap-2 flex-wrap">
+            <span class="px-2.5 py-0.5 rounded-full text-[10px] font-black bg-cyan-500/20 text-cyan-300 border border-cyan-500/35">AI EXECUTIVE PORTFOLIO STUDIO</span>
+            <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">رابط حي + HTML + PDF</span>
+          </div>
+          <h2 class="text-xl font-black text-white flex items-center gap-2">
+            <i data-lucide="layout-template" class="w-5 h-5 text-cyan-400"></i>
+            <span data-ar="استوديو البورتفوليو التنفيذي الاحترافي" data-en="AI Executive Portfolio Studio">استوديو البورتفوليو التنفيذي الاحترافي</span>
+          </h2>
+          <p class="text-xs text-slate-400" data-ar="حوّل سيرتك الذاتية إلى بورتفوليو ويب تفاعلي برابط عام مباشر ومشترك، مع دراسات حالة للمشاريع وملف HTML وPDF تنفيذي." data-en="Transform your CV into a live hosted executive web portfolio with case studies, downloadable HTML, and Portfolio PDF.">حوّل سيرتك الذاتية إلى بورتفوليو ويب تفاعلي برابط عام مباشر ومشترك، مع دراسات حالة للمشاريع وملف HTML وPDF تنفيذي.</p>
+        </div>
+        <button type="button" onclick="selectPricingItem('portfolio', 'استوديو البورتفوليو الاحترافي (رابط حي + HTML + PDF)', 'AI Executive Portfolio Studio (Live Link + HTML + PDF)', 100)"
+          class="shrink-0 px-4 py-2.5 rounded-xl bg-gradient-to-r from-cyan-500 to-emerald-500 hover:from-cyan-400 hover:to-emerald-400 text-slate-950 text-xs font-black shadow-lg transition flex items-center gap-1.5">
+          <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+          <span data-ar="طلب باقة البورتفوليو (100 ج.م)" data-en="Order Portfolio Studio (100 EGP)">طلب باقة البورتفوليو (100 ج.م)</span>
+        </button>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div class="lg:col-span-5 space-y-4">
+          <div class="glass-card rounded-2xl p-5 border border-slate-800 space-y-4">
+            <h3 class="text-sm font-bold text-white flex items-center gap-2">
+              <i data-lucide="sliders-horizontal" class="w-4 h-4 text-cyan-400"></i>
+              <span data-ar="بيانات السيرة الذاتية والتصميم" data-en="CV Source & Portfolio Theme">بيانات السيرة الذاتية والتصميم</span>
+            </h3>
+            <div>
+              <label class="block text-xs font-semibold text-slate-300 mb-1.5" data-ar="اختر سيرة ذاتية محفوظة من المنصة" data-en="Select a Saved CV from Platform">اختر سيرة ذاتية محفوظة من المنصة</label>
+              <select id="port-cv-select" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-cyan-500">
+                <option value="">-- بدون استيراد (ارفع ملفاً أو الصق النص بالأسفل) --</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-300 mb-1.5" data-ar="أو ارفع ملف سيرة ذاتية (PDF / Word / TXT)" data-en="Or Upload CV File (PDF / DOCX / TXT)">أو ارفع ملف سيرة ذاتية (PDF / Word / TXT)</label>
+              <input type="file" id="port-cv-file" accept=".pdf,.docx,.doc,.txt" class="w-full text-xs text-slate-300 file:me-3 file:py-2 file:px-3 file:rounded-xl file:border-0 file:bg-cyan-500/20 file:text-cyan-300 file:font-bold">
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-300 mb-1.5" data-ar="أو الصق ملخص السيرة الذاتية / المشاريع" data-en="Or Paste CV / Projects Summary">أو الصق ملخص السيرة الذاتية / المشاريع</label>
+              <textarea id="port-cv-text" rows="4" placeholder="الصق محتوى سيرتك الذاتية أو نبذة عن مشاريعك وإنجازاتك..." class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-cyan-500"></textarea>
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-[11px] font-semibold text-slate-300 mb-1" data-ar="لغة البورتفوليو" data-en="Language">لغة البورتفوليو</label>
+                <select id="port-lang" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white">
+                  <option value="ar">العربية (RTL)</option>
+                  <option value="en">English (LTR)</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-[11px] font-semibold text-slate-300 mb-1" data-ar="تصميم البورتفوليو" data-en="Theme">تصميم البورتفوليو</label>
+                <select id="port-theme" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white">
+                  <option value="executive_dark">Executive Dark (تنفيذي داكن)</option>
+                  <option value="minimal_light">Minimal Light (عصري فاتح)</option>
+                  <option value="creative_gradient">Creative Gradient (إبداعي)</option>
+                </select>
+              </div>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+              <input type="text" id="port-linkedin" placeholder="LinkedIn URL" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-[11px] text-white">
+              <input type="text" id="port-github" placeholder="GitHub / Behance" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-[11px] text-white">
+              <input type="text" id="port-whatsapp" placeholder="WhatsApp (+20...)" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-[11px] text-white">
+            </div>
+            <button type="button" id="btn-generate-portfolio" onclick="generatePortfolio()"
+              class="w-full py-3 rounded-xl bg-gradient-to-r from-cyan-500 to-emerald-500 hover:from-cyan-400 hover:to-emerald-400 text-slate-950 text-xs font-black shadow-lg transition flex items-center justify-center gap-2">
+              <i data-lucide="sparkles" class="w-4 h-4"></i>
+              <span data-ar="إنشاء البورتفوليو الاحترافي الآن" data-en="Generate Executive Portfolio">إنشاء البورتفوليو الاحترافي الآن</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="lg:col-span-7 space-y-4">
+          <div id="port-empty-state" class="glass-card rounded-2xl p-10 border border-slate-800 text-center space-y-3">
+            <div class="w-12 h-12 rounded-2xl bg-cyan-500/10 border border-cyan-500/25 flex items-center justify-center text-cyan-400 mx-auto">
+              <i data-lucide="globe" class="w-6 h-6"></i>
+            </div>
+            <h4 class="text-sm font-bold text-white" data-ar="معاينة البورتفوليو والرابط المباشر" data-en="Live Portfolio Preview & Shareable Link">معاينة البورتفوليو والرابط المباشر</h4>
+            <p class="text-xs text-slate-400 max-w-md mx-auto leading-relaxed" data-ar="بعد التوليد، ستحصل على رابط عام مباشر لبورتفوليوك تقدر تضيفه في سيرتك الذاتية ولينكدإن، بالإضافة لملفي HTML وPDF." data-en="Once generated, you get a live public link for your CV & LinkedIn plus downloadable HTML and PDF.">بعد التوليد، ستحصل على رابط عام مباشر لبورتفوليوك تقدر تضيفه في سيرتك الذاتية ولينكدإن، بالإضافة لملفي HTML وPDF.</p>
+          </div>
+          <div id="port-results-box" class="hidden glass-card rounded-2xl p-5 border border-cyan-500/35 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div id="port-title-badge" class="text-sm font-black text-white"></div>
+              <div class="flex flex-wrap gap-2">
+                <button type="button" onclick="copyPortfolioLink()" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-cyan-300">نسخ الرابط الحي</button>
+                <a id="port-open-live" href="#" target="_blank" rel="noopener" class="px-3 py-1.5 rounded-xl bg-cyan-500 text-slate-950 text-xs font-black">فتح البورتفوليو ↗</a>
+                <a id="port-dl-html" href="#" download class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-white">تحميل HTML</a>
+                <a id="port-dl-pdf" href="#" download class="px-3 py-1.5 rounded-xl bg-emerald-500 text-slate-950 text-xs font-black">تحميل PDF</a>
+              </div>
+            </div>
+            <iframe id="port-preview-frame" class="w-full h-[540px] rounded-xl border border-slate-800 bg-slate-950"></iframe>
+          </div>
+        </div>
+      </div>
+    </div> <!-- END #page-portfolio -->
+
     <!-- ============================================================ -->
     <!-- PAGE 4: SUBSCRIBERS CRM & DETAILED ANALYTICS DASHBOARD       -->
     <!-- ============================================================ -->
@@ -3759,9 +3864,32 @@
             </div>
           </div>
 
+          <!-- Card 6C: AI Executive Portfolio Studio (100 EGP) -->
+          <div class="bg-slate-900/80 rounded-2xl p-5 border border-cyan-500/40 hover:border-cyan-400 transition flex flex-col justify-between relative">
+            <span class="absolute -top-2.5 start-4 text-[9px] font-black px-2 py-0.5 rounded-full bg-cyan-500/20 text-cyan-300 border border-cyan-500/40">جديد — 3 مخرجات احترافية</span>
+            <div class="space-y-3 pt-1">
+              <div class="w-9 h-9 rounded-xl bg-cyan-500/15 border border-cyan-500/30 flex items-center justify-center text-cyan-400">
+                <i data-lucide="layout-template" class="w-4 h-4"></i>
+              </div>
+              <h4 class="text-sm font-bold text-white" data-ar="استوديو البورتفوليو الاحترافي (AI)" data-en="AI Executive Portfolio Studio">استوديو البورتفوليو الاحترافي (AI)</h4>
+              <p class="text-[11px] text-slate-400 leading-relaxed" data-ar="تحويل سيرتك الذاتية إلى بورتفوليو احترافي برابط عام حي على المنصة + ملف HTML مستقل + Portfolio PDF بدراسات حالة" data-en="Turn your CV into a live public portfolio link + standalone HTML + Portfolio PDF with case studies">تحويل سيرتك الذاتية إلى بورتفوليو احترافي برابط عام حي على المنصة + ملف HTML مستقل + Portfolio PDF بدراسات حالة</p>
+            </div>
+            <div class="mt-4 pt-3 border-t border-slate-800/80">
+              <div class="flex items-baseline gap-1 mb-3">
+                <span class="text-2xl font-black text-cyan-300">100</span>
+                <span class="text-xs text-slate-400" data-ar="ج.م / بورتفوليو" data-en="EGP / portfolio">ج.م / بورتفوليو</span>
+                <span class="text-[10px] text-slate-500 ms-auto">~$3.20</span>
+              </div>
+              <button onclick="selectPricingItem('portfolio', 'استوديو البورتفوليو الاحترافي (رابط حي + HTML + PDF)', 'AI Executive Portfolio Studio (Live Link + HTML + PDF)', 100)"
+                class="w-full py-2 rounded-xl bg-cyan-500/15 hover:bg-cyan-500 hover:text-slate-950 border border-cyan-500/40 text-cyan-300 text-xs font-black transition">
+                <span data-ar="طلب البورتفوليو (100 ج.م)" data-en="Order Portfolio (100 EGP)">طلب البورتفوليو (100 ج.م)</span>
+              </button>
+            </div>
+          </div>
+
           <!-- Card 7: CareerComplete™ Ultimate All-in-One Bundle -->
           <div class="sm:col-span-2 lg:col-span-2 bg-gradient-to-br from-amber-500/15 via-orange-500/10 to-emerald-500/15 rounded-2xl p-5 border-2 border-amber-400/70 hover:border-amber-300 transition flex flex-col justify-between relative shadow-2xl shadow-amber-900/20">
-            <span class="absolute -top-2.5 start-4 text-[9px] font-black px-3 py-0.5 rounded-full bg-gradient-to-r from-amber-400 via-orange-400 to-emerald-400 text-slate-950 tracking-wider">الأوفر والأشمل — خصم 32% (وفر 125 ج.م)</span>
+            <span class="absolute -top-2.5 start-4 text-[9px] font-black px-3 py-0.5 rounded-full bg-gradient-to-r from-amber-400 via-orange-400 to-emerald-400 text-slate-950 tracking-wider">الأوفر والأشمل — خصم 28% (وفر 135 ج.م)</span>
             <div class="space-y-2.5 pt-1">
               <div class="flex items-center gap-2.5">
                 <div class="w-9 h-9 rounded-xl bg-amber-500/20 border border-amber-400/40 flex items-center justify-center text-amber-300">
@@ -3769,22 +3897,22 @@
                 </div>
                 <div>
                   <h4 class="text-sm font-black text-white" data-ar="باقة «فرصتك الكاملة™» — CareerComplete™" data-en="CareerComplete™ — Ultimate All-in-One Bundle">باقة «فرصتك الكاملة™» — CareerComplete™</h4>
-                  <p class="text-[10px] text-amber-300 font-bold" data-ar="جميع خدمات المنصة + التجهيز للانترفيو + 10 فرص عمل متوافقة" data-en="All Platform Services + Interview Prep + 10 AI Job Matches">جميع خدمات المنصة + التجهيز للانترفيو + 10 فرص عمل متوافقة</p>
+                  <p class="text-[10px] text-amber-300 font-bold" data-ar="جميع خدمات المنصة + البورتفوليو الاحترافي (خصم 10%) + الانترفيو + 10 فرص عمل" data-en="All Platform Services + AI Portfolio (10% Off) + Interview Prep + 10 AI Job Matches">جميع خدمات المنصة + البورتفوليو الاحترافي (خصم 10%) + الانترفيو + 10 فرص عمل</p>
                 </div>
               </div>
-              <p class="text-[11px] text-slate-300 leading-relaxed" data-ar="تشمل: سيرة ذاتية احترافية (85 ج.م) + فحص ATS عميق (45 ج.م) + خطاب تقديم تنفيذي (35 ج.م) + تحسين LinkedIn الشامل (100 ج.م) + التجهيز للانترفيو (75 ج.م) + باقة 10 فرص عمل (45 ج.م)." data-en="Includes: Pro ATS CV + Deep ATS Audit + Cover Letter + Full LinkedIn Optimization + Interview Prep + 10 AI Job Matches.">تشمل: سيرة ذاتية احترافية (85 ج.م) + فحص ATS عميق (45 ج.م) + خطاب تقديم تنفيذي (35 ج.م) + تحسين LinkedIn الشامل (100 ج.م) + التجهيز للانترفيو (75 ج.م) + باقة 10 فرص عمل (45 ج.م).</p>
+              <p class="text-[11px] text-slate-300 leading-relaxed" data-ar="تشمل: سيرة ذاتية (85 ج.م) + فحص ATS (45 ج.م) + خطاب تقديم (35 ج.م) + تحسين LinkedIn (100 ج.م) + تجهيز الانترفيو (75 ج.م) + 10 فرص عمل (45 ج.م) + البورتفوليو الاحترافي (100 ج.م بخصم 10% = 90 ج.م)." data-en="Includes: Pro CV + Deep ATS Audit + Cover Letter + LinkedIn Optimization + Interview Prep + 10 Job Matches + AI Executive Portfolio (10% off).">تشمل: سيرة ذاتية (85 ج.م) + فحص ATS (45 ج.م) + خطاب تقديم (35 ج.م) + تحسين LinkedIn (100 ج.م) + تجهيز الانترفيو (75 ج.م) + 10 فرص عمل (45 ج.م) + البورتفوليو الاحترافي (100 ج.م بخصم 10% = 90 ج.م).</p>
             </div>
             <div class="mt-4 pt-3 border-t border-slate-800/80 space-y-2">
               <div class="flex items-baseline gap-2">
-                <span class="text-2xl font-black text-amber-300">260</span>
+                <span class="text-2xl font-black text-amber-300">350</span>
                 <span class="text-xs text-slate-300" data-ar="ج.م / الباقة الشاملة" data-en="EGP / complete pack">ج.م / الباقة الشاملة</span>
-                <span class="text-xs text-red-400/80 line-through font-mono">385 ج.م</span>
-                <span class="text-[10px] text-slate-400 ms-auto">~$8.40</span>
+                <span class="text-xs text-red-400/80 line-through font-mono">485 ج.م</span>
+                <span class="text-[10px] text-slate-400 ms-auto">~$11.30</span>
               </div>
               <div class="text-[10px] font-bold text-emerald-300 bg-emerald-500/15 border border-emerald-500/30 rounded-lg px-2.5 py-1 text-center">
-                🏆 قيمة التوفير الكاملة: 125 ج.م خصم فوري (385 ← 260 ج.م — توفير 32%)
+                🏆 قيمة التوفير الكاملة: 135 ج.م خصم فوري (485 ← 350 ج.م — تشمل البورتفوليو بـ 90 ج.م فقط!)
               </div>
-              <button onclick="selectPricingItem('career_complete', 'باقة «فرصتك الكاملة™» — جميع خدمات المنصة + التجهيز للانترفيو + 10 فرص عمل', 'CareerComplete™ — All Platform Services + Interview Prep + 10 AI Job Matches', 260)"
+              <button onclick="selectPricingItem('career_complete', 'باقة «فرصتك الكاملة™» — جميع خدمات المنصة + البورتفوليو + الانترفيو + 10 فرص عمل', 'CareerComplete™ — All Platform Services + AI Portfolio + Interview Prep + 10 AI Job Matches', 350)"
                 class="w-full py-2.5 rounded-xl bg-gradient-to-r from-amber-400 via-orange-400 to-emerald-400 hover:from-amber-300 hover:to-emerald-300 text-slate-950 text-xs font-black shadow-lg transition">
                 <span data-ar="طلب باقة «فرصتك الكاملة™» الآن" data-en="Order CareerComplete™ Bundle">طلب باقة «فرصتك الكاملة™» الآن</span>
               </button>
@@ -8906,6 +9034,8 @@
         loadLinkedInPageContext();
       } else if (pageId === 'page-interview') {
         loadInterviewPageContext();
+      } else if (pageId === 'page-portfolio') {
+        loadPortfolioPageContext();
       }
 
       window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -10420,6 +10550,84 @@
         await loadSubscriberOutputs(userId);
       } catch (err) {
         showToast('⚠️ ' + (err.message || String(err)), 'error');
+      }
+    }
+
+    // ── AI PORTFOLIO STUDIO ─────────────────────────────────────────
+    window._lastPortfolioLiveUrl = '';
+
+    async function loadPortfolioPageContext() {
+      const sel = document.getElementById('port-cv-select');
+      if (!sel) return;
+      const prevVal = sel.value;
+      try {
+        const res = await fetch('/api/user/outputs', { headers: getAuthHeaders() });
+        if (!res.ok) return;
+        const data = await safeJson(res);
+        const cvOutputs = (data.outputs || []).filter(o => o.service_type === 'cv' || o.service_type === 'tailored_cv');
+        const isAr = currentUiLang === 'ar';
+        const defaultOpt = isAr
+          ? '<option value="">-- بدون استيراد (ارفع ملفاً أو الصق النص بالأسفل) --</option>'
+          : '<option value="">-- No import (upload file or paste text below) --</option>';
+        sel.innerHTML = defaultOpt + cvOutputs.map(o =>
+          `<option value="${o.id}">${escapeHtml(o.title || ('CV #' + o.id))} (${escapeHtml((o.created_at || '').slice(0, 10))})</option>`
+        ).join('');
+        if (prevVal && [...sel.options].some(o => o.value === prevVal)) sel.value = prevVal;
+      } catch (e) {}
+    }
+
+    function copyPortfolioLink() {
+      if (!window._lastPortfolioLiveUrl) return;
+      const fullUrl = window.location.origin + window._lastPortfolioLiveUrl;
+      navigator.clipboard?.writeText(fullUrl).then(() => {
+        showToast('✅ تم نسخ رابط البورتفوليو الحي', 'success');
+      }).catch(() => {});
+    }
+
+    async function generatePortfolio() {
+      const outputId = document.getElementById('port-cv-select')?.value || '';
+      const cvText = document.getElementById('port-cv-text')?.value?.trim() || '';
+      const fileInp = document.getElementById('port-cv-file');
+      const file = fileInp?.files?.[0] || null;
+      if (!outputId && !cvText && !file) {
+        showToast('⚠️ اختر سيرة ذاتية محفوظة، أو ارفع ملفاً، أو الصق النص أولاً', 'error');
+        return;
+      }
+      const restore = setBtn('btn-generate-portfolio', 'جاري تصميم البورتفوليو...');
+      try {
+        const fd = new FormData();
+        fd.append('output_id', outputId);
+        fd.append('cv_text', cvText);
+        fd.append('language', document.getElementById('port-lang')?.value || 'ar');
+        fd.append('theme', document.getElementById('port-theme')?.value || 'executive_dark');
+        fd.append('linkedin_url', document.getElementById('port-linkedin')?.value?.trim() || '');
+        fd.append('github_url', document.getElementById('port-github')?.value?.trim() || '');
+        fd.append('whatsapp', document.getElementById('port-whatsapp')?.value?.trim() || '');
+        fd.append('api_key', localStorage.getItem('cv_api_key') || '');
+        if (file) fd.append('cv_file', file);
+
+        const res = await fetch('/api/generate-portfolio', {
+          method: 'POST',
+          headers: getAuthHeaders(),
+          body: fd
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || 'تعذر إنشاء البورتفوليو');
+        if (data.user) syncSessionUser(data.user);
+
+        window._lastPortfolioLiveUrl = data.live_url || '';
+        document.getElementById('port-empty-state')?.classList.add('hidden');
+        document.getElementById('port-results-box')?.classList.remove('hidden');
+        document.getElementById('port-title-badge').textContent = data.title || 'Portfolio';
+        document.getElementById('port-open-live').href = data.live_url || '#';
+        document.getElementById('port-dl-html').href = data.html_url || '#';
+        document.getElementById('port-dl-pdf').href = data.pdf_url || '#';
+        document.getElementById('port-preview-frame').src = data.live_url || '';
+        showToast('✅ تم إنشاء البورتفوليو الاحترافي بنجاح', 'success');
+      } catch (err) {
+        showToast('❌ ' + (err.message || err), 'error');
+      } finally {
+        restore();
       }
     }
 

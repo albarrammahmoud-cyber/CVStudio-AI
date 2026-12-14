@@ -281,6 +281,8 @@ def init_db():
         ("users", "jobs_searches", "INTEGER DEFAULT 0"),
         ("users", "interview_quota", "INTEGER DEFAULT 0"),
         ("users", "interview_preps", "INTEGER DEFAULT 0"),
+        ("users", "portfolio_quota", "INTEGER DEFAULT 0"),
+        ("users", "portfolios_generated", "INTEGER DEFAULT 0"),
         ("users", "cv_preview_count", "INTEGER DEFAULT 0"),
         ("payments", "receipt_image", "TEXT DEFAULT ''"),
         ("payments", "reviewed_by", "TEXT DEFAULT ''"),
@@ -297,6 +299,19 @@ def init_db():
             existing_cols = {r[1] for r in cur.fetchall()}
             if col not in existing_cols:
                 cur.execute(f"ALTER TABLE {tbl} ADD COLUMN {col} {col_def}")
+
+    cur.execute(f"""
+    CREATE TABLE IF NOT EXISTS portfolios (
+        id {id_col},
+        user_id INTEGER,
+        slug TEXT UNIQUE NOT NULL,
+        title TEXT DEFAULT '',
+        language TEXT DEFAULT 'ar',
+        theme TEXT DEFAULT 'executive_dark',
+        html_content TEXT NOT NULL,
+        created_at TEXT NOT NULL
+    )
+    """)
 
     conn.commit()
 
@@ -788,7 +803,7 @@ def update_subscriber(user_id: int, data: Dict[str, Any]) -> Optional[Dict[str, 
             fields.append(f"{key} = ?")
             params.append(data[key])
 
-    for q_key in ["cv_quota", "ats_quota", "cl_quota", "linkedin_quota", "jobs_quota", "interview_quota"]:
+    for q_key in ["cv_quota", "ats_quota", "cl_quota", "linkedin_quota", "jobs_quota", "interview_quota", "portfolio_quota"]:
         if q_key in data and data[q_key] is not None:
             fields.append(f"{q_key} = ?")
             params.append(max(0, int(data[q_key])))
@@ -858,12 +873,13 @@ def grant_free_task(
         "cover_letter": "خطاب تقديم مجاني",
         "linkedin": "تحسين ملف LinkedIn مجاني",
         "interview_prep": "تجهيز احترافي للانترفيو مجاني",
+        "portfolio": "بورتفوليو احترافي مجاني",
         "jobs": "باقة فرص عمل مجانية (AI)",
         "bundle": "حزمة كاملة مجانية (CV + ATS + خطاب)",
-        "career_complete": "باقة فرصتك الكاملة™ مجانية (كل الخدمات + التجهيز للانترفيو + 10 فرص عمل)",
+        "career_complete": "باقة فرصتك الكاملة™ مجانية (كل الخدمات + البورتفوليو + الانترفيو + 10 فرص عمل)",
     }
     if service_type not in labels:
-        raise ValueError("Invalid service_type. Allowed: cv, ats, cover_letter, linkedin, interview_prep, jobs, bundle, career_complete.")
+        raise ValueError("Invalid service_type. Allowed: cv, ats, cover_letter, linkedin, interview_prep, portfolio, jobs, bundle, career_complete.")
 
     conn = get_conn()
     cur = conn.cursor()
@@ -897,6 +913,11 @@ def grant_free_task(
             _q("UPDATE users SET interview_quota = COALESCE(interview_quota, 0) + ?, subscription_status = 'active' WHERE id = ?"),
             (count, user_id),
         )
+    elif service_type == "portfolio":
+        cur.execute(
+            _q("UPDATE users SET portfolio_quota = COALESCE(portfolio_quota, 0) + ?, subscription_status = 'active' WHERE id = ?"),
+            (count, user_id),
+        )
     elif service_type == "jobs":
         jobs_to_add = 10 if count == 1 else count
         cur.execute(
@@ -913,10 +934,11 @@ def grant_free_task(
                       linkedin_quota = COALESCE(linkedin_quota, 0) + ?,
                       jobs_quota = COALESCE(jobs_quota, 0) + ?,
                       interview_quota = COALESCE(interview_quota, 0) + ?,
+                      portfolio_quota = COALESCE(portfolio_quota, 0) + ?,
                       cv_preview_count = 0,
                       subscription_status = 'active'
                   WHERE id = ?"""),
-            (count, count, count, count, count * 10, count, user_id),
+            (count, count, count, count, count * 10, count, count, user_id),
         )
     else:  # bundle
         cur.execute(
@@ -1009,6 +1031,7 @@ def consume_user_quota(user_id: int, service_type: str, action_title: str = "", 
         "cover_letter": ("cl_quota", "cover_letters_generated"),
         "linkedin": ("linkedin_quota", "linkedin_audits"),
         "interview_prep": ("interview_quota", "interview_preps"),
+        "portfolio": ("portfolio_quota", "portfolios_generated"),
     }
     if service_type not in col_map:
         return None
@@ -1187,6 +1210,7 @@ def approve_payment(payment_id: int, admin_name: str, quotas: Dict[str, int]) ->
         add_li = int(quotas.get("linkedin_quota", 0))
         add_jobs = int(quotas.get("jobs_quota", 0))
         add_iv = int(quotas.get("interview_quota", 0))
+        add_port = int(quotas.get("portfolio_quota", 0))
         total_egp = float(pay_dict.get("total_egp") or 0.0)
 
         cur.execute(
@@ -1200,9 +1224,10 @@ def approve_payment(payment_id: int, admin_name: str, quotas: Dict[str, int]) ->
                 cl_quota = COALESCE(cl_quota, 0) + ?,
                 linkedin_quota = COALESCE(linkedin_quota, 0) + ?,
                 jobs_quota = COALESCE(jobs_quota, 0) + ?,
-                interview_quota = COALESCE(interview_quota, 0) + ?
+                interview_quota = COALESCE(interview_quota, 0) + ?,
+                portfolio_quota = COALESCE(portfolio_quota, 0) + ?
                 WHERE id = ?"""),
-            (today_str, expiry_str, total_egp, add_cv, add_ats, add_cl, add_li, add_jobs, add_iv, uid)
+            (today_str, expiry_str, total_egp, add_cv, add_ats, add_cl, add_li, add_jobs, add_iv, add_port, uid)
         )
         cur.execute(
             _q("INSERT INTO activity_logs (user_id, action_type, title, details, created_at) VALUES (?, ?, ?, ?, ?)"),
@@ -1549,3 +1574,44 @@ def delete_contact_message(msg_id: int) -> bool:
     conn.commit()
     conn.close()
     return changed
+
+
+def save_portfolio(
+    user_id: int,
+    slug: str,
+    title: str,
+    language: str,
+    theme: str,
+    html_content: str,
+) -> str:
+    """Persist or update a live public portfolio by slug."""
+    conn = get_conn()
+    cur = conn.cursor()
+    now_str = datetime.utcnow().strftime("%Y-%m-%d %H:%M")
+    cur.execute(_q("SELECT id FROM portfolios WHERE slug = ?"), (slug,))
+    if cur.fetchone():
+        cur.execute(
+            _q("UPDATE portfolios SET user_id = ?, title = ?, language = ?, theme = ?, html_content = ?, created_at = ? WHERE slug = ?"),
+            (user_id, title, language, theme, html_content, now_str, slug),
+        )
+    else:
+        cur.execute(
+            _q("INSERT INTO portfolios (user_id, slug, title, language, theme, html_content, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)"),
+            (user_id, slug, title, language, theme, html_content, now_str),
+        )
+    conn.commit()
+    conn.close()
+    return slug
+
+
+def get_portfolio_by_slug(slug: str) -> Optional[Dict[str, Any]]:
+    """Retrieve a live public portfolio by its URL slug."""
+    conn = get_conn()
+    cur = conn.cursor()
+    cur.execute(_q("SELECT id, user_id, slug, title, language, theme, html_content, created_at FROM portfolios WHERE slug = ?"), (slug,))
+    row = cur.fetchone()
+    conn.close()
+    if not row:
+        return None
+    cols = ("id", "user_id", "slug", "title", "language", "theme", "html_content", "created_at")
+    return {c: _row_val(row, c) for c in cols}
