@@ -10,12 +10,17 @@
   <style>
     @page {
       size: A4;
-      margin: 6mm 10mm;
+      margin: 9mm 12mm;
     }
     * {
       box-sizing: border-box;
       margin: 0;
       padding: 0;
+    }
+    html, body {
+      width: 100%;
+      max-width: 100%;
+      overflow-wrap: break-word;
     }
     body {
       font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
@@ -420,18 +425,6 @@
     </div>
   </div>
 
-  <!-- AUTO-FIT 1-PAGE GUARANTEE SCRIPT -->
-  <script>
-    window.addEventListener('DOMContentLoaded', () => {
-      // Available height on A4 (297mm) minus 12mm total vertical margins = ~1075px at 96 DPI
-      const targetHeight = 1075;
-      const currentHeight = document.body.scrollHeight;
-      if (currentHeight > targetHeight) {
-        const zoomFactor = targetHeight / currentHeight;
-        document.body.style.zoom = zoomFactor;
-      }
-    });
-  </script>
-
+  <!-- 1-page fitting is handled cleanly at compositor scale by PDFBuilder.html_to_pdf -->
 </body>
 </html>

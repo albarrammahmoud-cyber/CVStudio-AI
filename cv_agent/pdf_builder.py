@@ -29,7 +29,10 @@ class PDFBuilder:
         enforce_one_page = strict_single_page or output_abs.lower().endswith("_1page.pdf")
 
         with sync_playwright() as p:
-            browser = p.chromium.launch()
+            try:
+                browser = p.chromium.launch()
+            except Exception:
+                browser = p.chromium.launch(channel="msedge")
             page = browser.new_page()
             page.goto(f"file:///{html_abs}", wait_until="networkidle")
 
@@ -45,9 +48,10 @@ class PDFBuilder:
                 with pymupdf.open(output_abs) as chk:
                     pages = len(chk)
                 if pages > 1:
-                    # Step 1: Slightly tighten vertical margins/gaps while keeping fonts legible
+                    # Step 1: Slightly tighten vertical margins/gaps while keeping clean A4 side margins
                     page.add_style_tag(content="""
-                        @page { margin: 7mm 9mm !important; }
+                        @page { margin: 9mm 12mm !important; }
+                        html, body { width: 100% !important; max-width: 100% !important; overflow-wrap: break-word !important; }
                         body { line-height: 1.28 !important; }
                         h1, h2, h3, .section, section, ul, li, p {
                             margin-top: 2px !important;
