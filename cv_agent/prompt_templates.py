@@ -24,6 +24,7 @@ Core Principles of Excellence:
 4. Authentic Truthfulness (Zero Hallucination):
    - Extract facts strictly from the provided text.
    - Refine and elevate the language professionally, but do not invent dates, companies, or credentials that the candidate never claimed.
+   - NEVER add phrases like "Open to International Relocation", "Open to Relocation", "Willing to Relocate", "مستعد للانتقال", or "مستعد للعمل الدولي" to `personal_info.location` or `summary` unless the candidate explicitly requested or wrote them in their input (candidates may be applying for an internal promotion within their current company).
 5. Strict JSON Output:
    - Your response MUST be valid JSON conforming strictly to the requested schema. Do not wrap in markdown quotes or preamble.
 """

@@ -9,7 +9,7 @@ from pydantic import BaseModel, Field
 class PersonalInfo(BaseModel):
     full_name: str = Field(description="Full professional name")
     target_title: str = Field(description="Target professional title / headline")
-    location: str = Field(description="City, Country, and work arrangement / relocation info")
+    location: str = Field(description="City and Country only (include work arrangement or relocation ONLY if explicitly requested by the candidate)")
     phone_numbers: List[str] = Field(default_factory=list, description="Contact phone numbers")
     email: Optional[str] = Field(default=None, description="Professional email address if available")
     linkedin_url: Optional[str] = Field(default=None, description="LinkedIn profile URL")

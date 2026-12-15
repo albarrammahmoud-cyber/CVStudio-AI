@@ -70,15 +70,15 @@ SURVEY_SCHEMA = [
             },
             {
                 "key": "location",
-                "label_ar": "الموقع الجغرافي ونمط العمل المفضل",
-                "label_en": "Location & Work Arrangement",
-                "question_ar": "أي مدينة ودولة تود إظهارها؟ وما نمط العمل المفضل (حضوري، عن بُعد، هجين، أو استعداد للانتقال)؟",
-                "question_en": "Which city and country would you like to show? What is your preferred work arrangement (on-site, remote, hybrid)?",
+                "label_ar": "الموقع الجغرافي (ونمط العمل اختيارياً)",
+                "label_en": "Location (Work Arrangement Optional)",
+                "question_ar": "أي مدينة ودولة تود إظهارها؟ (اختياري: يمكنك إضافة نمط العمل أو الاستعداد للانتقال فقط إذا رغبت في إظهاره، واتركه فارغاً للترقيات الداخلية).",
+                "question_en": "Which city and country would you like to show? (Optional: add work arrangement or relocation only if desired; leave out for internal promotions).",
                 "type": "text",
                 "required": True,
                 "importance": "high",
-                "placeholder_ar": "الموقع الجغرافي ونمط العمل المفضل",
-                "placeholder_en": "Location & Preferred Work Arrangement"
+                "placeholder_ar": "مثال: القاهرة، مصر",
+                "placeholder_en": "e.g., Cairo, Egypt"
             },
             {
                 "key": "linkedin_url",
@@ -508,23 +508,22 @@ def detect_cv_gaps(cv_data: CVData) -> Dict[str, Any]:
             "placeholder_en": "Phone Number with Country Code"
         })
 
-    # 5. Work Arrangement Preference & Relocation (from cv final.docx Question 8)
-    loc = cv_data.personal_info.location or ""
-    has_work_pref = any(term in loc.lower() for term in ["hybrid", "remote", "on-site", "relocation", "هجين", "عن بعد", "انتقال"])
-    if has_work_pref:
+    # 5. Location (Relocation / Work Arrangement is strictly optional so internal promotion CVs stay clean)
+    loc = (cv_data.personal_info.location or "").strip()
+    if loc and loc.lower() not in ("n/a", "none", "unknown"):
         passed_checks += 1
     else:
         gaps.append({
             "section_id": "personal_info",
-            "section_title_ar": "نمط العمل المفضل والاستعداد للانتقال",
-            "section_title_en": "Preferred Work Arrangement & Relocation",
-            "field_key": "work_arrangement",
-            "question_ar": "أي نمط عمل تفضل (حضوري، عن بُعد، أو هجين)؟ وهل أنت مستعد للانتقال جغرافياً (مثلاً للخليج أو أوروبا)؟",
-            "question_en": "Which work arrangement do you prefer (on-site, remote, hybrid)? Are you open to relocation (e.g. Arab Gulf, Europe)?",
+            "section_title_ar": "الموقع الجغرافي (ونمط العمل اختيارياً)",
+            "section_title_en": "Location (Work Arrangement Optional)",
+            "field_key": "location",
+            "question_ar": "ما المدينة والدولة التي تود إظهارها في السيرة الذاتية؟ (اختياري: أضف الاستعداد للانتقال أو نمط العمل فقط إذا رغبت).",
+            "question_en": "What city and country should appear on your CV? (Optional: include relocation/work mode only if desired).",
             "type": "text",
-            "importance": "high",
-            "placeholder_ar": "نمط العمل المفضل والاستعداد للانتقال",
-            "placeholder_en": "Preferred Work Arrangement & Relocation"
+            "importance": "medium",
+            "placeholder_ar": "مثال: القاهرة، مصر",
+            "placeholder_en": "e.g., Cairo, Egypt"
         })
 
     # 6. Target Industry & Job Market Countries (from cv final.docx Question 21-23)
