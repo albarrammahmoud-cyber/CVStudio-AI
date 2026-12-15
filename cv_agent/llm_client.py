@@ -6,13 +6,17 @@ import re
 import json
 from typing import Optional, Dict, Any
 
-FALLBACK_MODELS = ["gemini-3.5-flash", "gemini-3.5-flash-lite", "gemini-3.8-flash"]
+FALLBACK_MODELS = ["gemini-3.5-flash", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-3.6-flash", "gemini-3.8-flash"]
 
 
 def _generate_with_model(api_key: str, model_name: str, prompt: str, timeout: float = 90.0) -> str:
     try:
         from google import genai
-        client = genai.Client(api_key=api_key)
+        from google.genai import types
+        try:
+            client = genai.Client(api_key=api_key, http_options=types.HttpOptions(timeout=min(int(timeout * 1000), 30_000)))
+        except Exception:
+            client = genai.Client(api_key=api_key)
         response = client.models.generate_content(
             model=model_name,
             contents=prompt,

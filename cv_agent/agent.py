@@ -22,7 +22,9 @@ class CareerIntelligenceAgent:
     GEMINI_FALLBACK_CHAIN: List[str] = [
         "gemini-3.5-flash",
         "gemini-3.5-flash-lite",
-        "gemini-3.8-flash"
+        "gemini-3.1-flash-lite",
+        "gemini-3.6-flash",
+        "gemini-3.8-flash",
     ]
 
     def __init__(self, provider: str = "auto", api_key: Optional[str] = None, model: Optional[str] = None):
@@ -71,12 +73,8 @@ class CareerIntelligenceAgent:
             else:
                 raise ValueError(f"Unsupported provider: {self.provider}")
         except Exception as api_err:
-            print(f"[CareerIntelligenceAgent] AI API temporarily unavailable ({api_err}). Engaging resilient heuristic parser fallback.")
-            from cv_agent.heuristic_parser import HeuristicDocumentParser
-            return _enforce_language_purity(
-                prioritize_cv_by_relevance(HeuristicDocumentParser.parse_document(raw_text, language=language)),
-                lang_code,
-            )
+            print(f"[CareerIntelligenceAgent] All AI models unavailable: {api_err}")
+            raise RuntimeError("خوادم الذكاء الاصطناعي تشهد ضغطاً مؤقتاً حالياً، يرجى إعادة المحاولة بعد لحظات (لم يتم خصم أي رصيد).") from api_err
 
         # Clean JSON text
         clean_json = self._clean_json_string(raw_response_text)
@@ -106,48 +104,40 @@ class CareerIntelligenceAgent:
             raise ValueError("GEMINI_API_KEY or GOOGLE_API_KEY environment variable is required.")
 
         try:
-            client = genai.Client(api_key=api_key, http_options=types.HttpOptions(timeout=45_000))
+            client = genai.Client(api_key=api_key, http_options=types.HttpOptions(timeout=28_000))
         except Exception:
             client = genai.Client(api_key=api_key)
 
         # Build fallback model list: preferred model first, then remaining fallbacks
         preferred = self.model or "gemini-3.5-flash"
         models_to_try = [preferred] + [m for m in self.GEMINI_FALLBACK_CHAIN if m != preferred]
-        deadline = time.monotonic() + 95.0
+        deadline = time.monotonic() + 120.0
 
         last_error = None
         for model_name in models_to_try:
             if time.monotonic() >= deadline:
                 break
-            # Retry each model up to 2 times for transient network/spikes
-            for attempt in range(2):
-                if time.monotonic() >= deadline:
-                    break
-                try:
-                    response = client.models.generate_content(
-                        model=model_name,
-                        contents=prompt,
-                        config=types.GenerateContentConfig(
-                            system_instruction=SYSTEM_PROMPT,
-                            response_mime_type="application/json",
-                            response_schema=CVData,
-                            temperature=0.2,
-                        )
+            try:
+                response = client.models.generate_content(
+                    model=model_name,
+                    contents=prompt,
+                    config=types.GenerateContentConfig(
+                        system_instruction=SYSTEM_PROMPT,
+                        response_mime_type="application/json",
+                        response_schema=CVData,
+                        temperature=0.2,
                     )
-                    # Success!
-                    self.model = model_name
-                    return response.text
-                except Exception as err:
-                    last_error = err
-                    err_str = str(err)
-                    print(f"[CareerIntelligenceAgent] Model '{model_name}' attempt {attempt+1} failed: {err_str[:120]}")
-                    # If 503 (high demand) or 429 (rate limit), sleep briefly and try next
-                    if "503" in err_str or "429" in err_str or "UNAVAILABLE" in err_str:
-                        time.sleep(1.2)
-                        continue
-                    else:
-                        # 404 or other non-retryable error on this model name, break to next model
-                        break
+                )
+                # Success!
+                self.model = model_name
+                return response.text
+            except Exception as err:
+                last_error = err
+                err_str = str(err)
+                print(f"[CareerIntelligenceAgent] Model '{model_name}' failed: {err_str[:120]}")
+                if any(c in err_str for c in ("503", "504", "429", "UNAVAILABLE", "DEADLINE")):
+                    time.sleep(0.5)
+                    continue
 
         # If all models in the fallback chain were exhausted
         raise RuntimeError(f"All Gemini models temporarily unavailable. Last error: {last_error}")
