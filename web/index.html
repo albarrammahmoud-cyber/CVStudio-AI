@@ -375,6 +375,7 @@
 
         <nav class="hidden md:flex items-center gap-5 text-xs font-bold text-slate-300">
           <a href="#landing-tools" class="hover:text-white transition" data-ar="الأدوات والقدرات" data-en="Tools & Features">الأدوات والقدرات</a>
+          <a href="#landing-before-after" class="hover:text-white transition text-emerald-300" data-ar="قبل وبعد" data-en="Before & After">قبل وبعد</a>
           <a href="#landing-about" class="hover:text-white transition" data-ar="من نحن" data-en="About Us">من نحن</a>
           <a href="#landing-contact" class="hover:text-white transition" data-ar="تواصل معنا" data-en="Contact Us">تواصل معنا</a>
         </nav>
@@ -525,6 +526,90 @@
           <div class="w-10 h-10 rounded-xl bg-fuchsia-500/15 text-fuchsia-400 flex items-center justify-center"><i data-lucide="mic" class="w-5 h-5"></i></div>
           <h3 class="text-base font-black text-white" data-ar="التجهيز للانترفيو ومحاكي الإجابات" data-en="Executive Interview Prep Coach">التجهيز للانترفيو ومحاكي الإجابات</h3>
           <p class="text-xs text-slate-400 leading-relaxed" data-ar="خطة مقابلة كاملة لوظيفة محددة: إجابات STAR + سد الفجوات + تفاوض الراتب + ملفا PDF عربي وإنجليزي." data-en="Job-specific STAR answers, gap defense, salary negotiation, live evaluator & AR/EN PDFs.">خطة مقابلة كاملة لوظيفة محددة: إجابات STAR + سد الفجوات + تفاوض الراتب + ملفا PDF عربي وإنجليزي.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Interactive Before & After Showcase (#landing-before-after) -->
+    <section id="landing-before-after" class="max-w-7xl mx-auto px-4 sm:px-6 pb-16 w-full">
+      <div class="glass-card rounded-3xl p-6 sm:p-10 border border-emerald-500/25 bg-gradient-to-br from-slate-950/90 via-slate-900/75 to-emerald-950/20 space-y-6">
+        <div class="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-4">
+          <div class="space-y-2 max-w-2xl">
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-xs font-bold">
+              <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+              <span data-ar="معرض التحول الفعلي — قبل وبعد HirePath AI™" data-en="Live Transformation — Before & After HirePath AI™">معرض التحول الفعلي — قبل وبعد HirePath AI™</span>
+            </div>
+            <h2 class="text-2xl sm:text-3xl font-black text-white" data-ar="شاهد الفرق الحقيقي بين السيرة العشوائية والسيرة التنفيذية" data-en="See the Real Difference Between a Generic Resume and an Executive ATS CV">شاهد الفرق الحقيقي بين السيرة العشوائية والسيرة التنفيذية</h2>
+            <p class="text-xs sm:text-sm text-slate-300 leading-relaxed" data-ar="اختر التخصص الوظيفي وقارن بنفسك كيف يحوّل المحرك الذكي الصياغة التقليدية المرفوضة إلى سيرة تنفيذية متوافقة مع ATS بنسبة +95%." data-en="Pick a career track and compare how our AI engine transforms an ATS-rejected draft into a +95% interview-ready executive CV.">اختر التخصص الوظيفي وقارن بنفسك كيف يحوّل المحرك الذكي الصياغة التقليدية المرفوضة إلى سيرة تنفيذية متوافقة مع ATS بنسبة +95%.</p>
+          </div>
+          <!-- View Mode Switch -->
+          <div class="inline-flex items-center gap-1 p-1 rounded-xl bg-slate-950/80 border border-slate-800 self-start lg:self-auto">
+            <button type="button" onclick="setBeforeAfterMode('both')" data-ba-mode="both" class="ba-mode-btn px-3 py-1.5 rounded-lg text-[11px] font-black bg-emerald-500 text-slate-950 transition" data-ar="مقارنة شاملة" data-en="Side-by-Side">مقارنة شاملة</button>
+            <button type="button" onclick="setBeforeAfterMode('before')" data-ba-mode="before" class="ba-mode-btn px-3 py-1.5 rounded-lg text-[11px] font-bold text-slate-300 hover:text-white transition" data-ar="قبل التحسين" data-en="Before">قبل التحسين</button>
+            <button type="button" onclick="setBeforeAfterMode('after')" data-ba-mode="after" class="ba-mode-btn px-3 py-1.5 rounded-lg text-[11px] font-bold text-slate-300 hover:text-white transition" data-ar="بعد HirePath AI" data-en="After AI">بعد HirePath AI</button>
+          </div>
+        </div>
+
+        <!-- Role Tabs -->
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" onclick="setBeforeAfterCase('eng')" data-ba-case="eng" class="ba-case-btn px-4 py-2 rounded-xl text-xs font-black bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 transition" data-ar="مهندس ومدير مشاريع" data-en="Engineering & Projects">مهندس ومدير مشاريع</button>
+          <button type="button" onclick="setBeforeAfterCase('fin')" data-ba-case="fin" class="ba-case-btn px-4 py-2 rounded-xl text-xs font-bold bg-slate-900/70 text-slate-300 border border-slate-800 hover:border-slate-700 transition" data-ar="محاسب أول ومحلل مالي" data-en="Senior Accountant & Finance">محاسب أول ومحلل مالي</button>
+          <button type="button" onclick="setBeforeAfterCase('tech')" data-ba-case="tech" class="ba-case-btn px-4 py-2 rounded-xl text-xs font-bold bg-slate-900/70 text-slate-300 border border-slate-800 hover:border-slate-700 transition" data-ar="مطور برمجيات وذكاء اصطناعي" data-en="Software & AI Engineer">مطور برمجيات وذكاء اصطناعي</button>
+        </div>
+
+        <!-- Comparison Grid -->
+        <div id="ba-grid" class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+          <!-- BEFORE CARD -->
+          <div id="ba-card-before" class="rounded-2xl p-5 sm:p-6 bg-rose-950/15 border border-rose-500/30 space-y-4">
+            <div class="flex items-center justify-between gap-2 flex-wrap">
+              <div class="inline-flex items-center gap-2 text-rose-300 font-black text-sm">
+                <i data-lucide="x-circle" class="w-4 h-4"></i>
+                <span data-ar="قبل التحسين (سيرة تقليدية)" data-en="Before (Generic Draft)">قبل التحسين (سيرة تقليدية)</span>
+              </div>
+              <span id="ba-before-score" class="px-2.5 py-1 rounded-full text-[11px] font-black bg-rose-500/20 text-rose-300 border border-rose-500/40">ATS: 38% • مرفوض</span>
+            </div>
+            <div class="p-4 rounded-xl bg-slate-950/75 border border-slate-800/90 space-y-3">
+              <div>
+                <div id="ba-before-title" class="text-xs font-bold text-slate-400"></div>
+                <p id="ba-before-summary" class="text-xs text-slate-300 leading-relaxed mt-1"></p>
+              </div>
+              <div class="border-t border-slate-800 pt-3">
+                <div class="text-[11px] font-bold text-slate-400 mb-1.5" data-ar="وصف الخبرة:" data-en="Experience Bullets:">وصف الخبرة:</div>
+                <ul id="ba-before-bullets" class="space-y-1.5 text-xs text-slate-400 list-disc ps-4"></ul>
+              </div>
+            </div>
+            <div id="ba-before-flags" class="flex flex-wrap gap-2"></div>
+          </div>
+
+          <!-- AFTER CARD -->
+          <div id="ba-card-after" class="rounded-2xl p-5 sm:p-6 bg-emerald-950/20 border border-emerald-500/40 space-y-4 shadow-lg shadow-emerald-950/30">
+            <div class="flex items-center justify-between gap-2 flex-wrap">
+              <div class="inline-flex items-center gap-2 text-emerald-300 font-black text-sm">
+                <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+                <span data-ar="بعد HirePath AI™ (سيرة تنفيذية)" data-en="After HirePath AI™ (Executive ATS CV)">بعد HirePath AI™ (سيرة تنفيذية)</span>
+              </div>
+              <span id="ba-after-score" class="px-2.5 py-1 rounded-full text-[11px] font-black bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">ATS: 96% • جاهز للمقابلة</span>
+            </div>
+            <div class="p-4 rounded-xl bg-slate-950/85 border border-emerald-500/25 space-y-3">
+              <div>
+                <div id="ba-after-title" class="text-xs font-black text-cyan-300"></div>
+                <p id="ba-after-summary" class="text-xs text-slate-200 leading-relaxed mt-1"></p>
+              </div>
+              <div class="border-t border-slate-800 pt-3">
+                <div class="text-[11px] font-bold text-emerald-300 mb-1.5" data-ar="إنجازات موثقة بالأرقام (Google XYZ):" data-en="Quantified Executive Impact (Google XYZ):">إنجازات موثقة بالأرقام (Google XYZ):</div>
+                <ul id="ba-after-bullets" class="space-y-1.5 text-xs text-slate-100 list-disc ps-4"></ul>
+              </div>
+            </div>
+            <div id="ba-after-wins" class="flex flex-wrap gap-2"></div>
+          </div>
+        </div>
+
+        <div class="flex flex-col sm:flex-row items-center justify-between gap-4 pt-2 border-t border-slate-800/80">
+          <div class="text-xs text-slate-300 font-bold" data-ar="النتيجة: ارتفاع فرص اجتياز الفحص الآلي (ATS) والوصول للمقابلة بأكثر من 3 أضعاف + بورتفوليو تفاعلي جاهز." data-en="Result: 3x higher ATS pass rate & recruiter callbacks + live interactive web portfolio.">النتيجة: ارتفاع فرص اجتياز الفحص الآلي (ATS) والوصول للمقابلة بأكثر من 3 أضعاف + بورتفوليو تفاعلي جاهز.</div>
+          <button type="button" onclick="openAuthModal('register')" class="shrink-0 px-5 py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-cyan-500 hover:from-emerald-400 hover:to-cyan-400 text-slate-950 text-xs font-black shadow-lg transition flex items-center gap-2">
+            <i data-lucide="wand-2" class="w-4 h-4"></i>
+            <span data-ar="حوّل سيرتك الذاتية الآن" data-en="Transform Your CV Now">حوّل سيرتك الذاتية الآن</span>
+          </button>
         </div>
       </div>
     </section>
@@ -11323,6 +11408,212 @@
         if (btn) btn.disabled = false;
       }
     }
+
+    // ── INTERACTIVE BEFORE & AFTER SHOWCASE ────────────────────────────
+    const BA_CASES = {
+      eng: {
+        before: {
+          score_ar: 'ATS: 38% • مرفوض آلياً',
+          score_en: 'ATS: 38% • Auto-Rejected',
+          title_ar: 'مهندس اتصالات وشبكات (عنوان عام)',
+          title_en: 'Telecom Engineer (Generic Title)',
+          summary_ar: 'مهندس اتصالات أبحث عن فرصة عمل جيدة في شركة محترمة لتطوير مهاراتي وخبراتي العملية.',
+          summary_en: 'Telecom engineer looking for a good job opportunity in a reputable company to grow my skills.',
+          bullets_ar: [
+            'مسؤول عن صيانة الشبكات وحل الأعطال اليومية.',
+            'المشاركة في مشاريع تركيب الكابلات مع الفريق.',
+            'إعداد تقارير أسبوعية للمدير المباشر.'
+          ],
+          bullets_en: [
+            'Responsible for network maintenance and daily troubleshooting.',
+            'Participated in cable installation projects with the team.',
+            'Prepared weekly reports for the direct manager.'
+          ],
+          flags_ar: ['❌ صياغة سلبية بدون أرقام', '❌ غياب كلمات ATS التخصصية', '❌ هدف شخصي لا يبرز القيمة'],
+          flags_en: ['❌ Passive phrasing, zero metrics', '❌ Missing ATS keywords', '❌ Self-focused objective']
+        },
+        after: {
+          score_ar: 'ATS: 96% • جاهز للمقابلة',
+          score_en: 'ATS: 96% • Interview-Ready',
+          title_ar: 'مدير تشغيل وصيانة شبكات الألياف الضوئية | قيادة مشاريع البنية التحتية',
+          title_en: 'Senior Access Network O&M Manager | Fiber & Telecom Infrastructure Lead',
+          summary_ar: 'قائد هندسي بخبرة +15 عاماً في إدارة شبكات GPON وDWDM وتحقيق التزام SLA بنسبة 99.99% مع خفض النفقات التشغيلية.',
+          summary_en: 'Executive Telecom Leader with 15+ years scaling GPON & DWDM networks, delivering 99.99% SLA uptime and OPEX optimization.',
+          bullets_ar: [
+            'قيادة خطط إحلال وتحديث الشبكات لـ 4 أقاليم، مما رفع سعات النطاق العريض بنسبة 65% وقلّص الأعطال 42%.',
+            'توظيف الصيانة التنبؤية وتحليل البيانات لتحقيق وفر تشغيلي (OPEX) بقيمة 666 ألف دولار سنوياً.',
+            'إدارة اتفاقيات مستوى الخدمة (SLA) واجتياز تدقيق Meta 2024 بنسبة امتثال 100%.'
+          ],
+          bullets_en: [
+            'Spearheaded legacy-to-GPON modernization across 4 regions, boosting bandwidth 65% and cutting outages by 42%.',
+            'Engineered predictive maintenance analytics delivering $666K in annual OPEX savings.',
+            'Directed SLA governance & crisis recovery, achieving 100% compliance on Meta 2024 technical audit.'
+          ],
+          wins_ar: ['✅ إنجازات موثقة بالأرقام', '✅ 100% كلمات مفتاحية ATS', '✅ 4 نسخ Word/PDF + بورتفوليو'],
+          wins_en: ['✅ Quantified ROI & KPIs', '✅ Full ATS Keyword Match', '✅ 4 Word/PDF Files + Portfolio']
+        }
+      },
+      fin: {
+        before: {
+          score_ar: 'ATS: 41% • ضعيف',
+          score_en: 'ATS: 41% • Low Match',
+          title_ar: 'محاسب',
+          title_en: 'Accountant',
+          summary_ar: 'محاسب خبرة في مسك الدفاتر وإعداد القيود اليومية وأعمال الضرائب.',
+          summary_en: 'Accountant experienced in bookkeeping, daily journal entries, and tax work.',
+          bullets_ar: [
+            'تسجيل الفواتير والمصروفات اليومية على الإكسل.',
+            'مراجعة كشوف حسابات العملاء والموردين.',
+            'المساعدة في تجهيز القوائم المالية.'
+          ],
+          bullets_en: [
+            'Recorded daily invoices and expenses in Excel.',
+            'Reviewed customer and vendor account statements.',
+            'Assisted in preparing financial statements.'
+          ],
+          flags_ar: ['❌ مهام روتينية مكررة', '❌ غياب معايير IFRS/ERP', '❌ بدون أثر مالي واضح'],
+          flags_en: ['❌ Generic clerical tasks', '❌ Missing IFRS & ERP stack', '❌ No financial impact']
+        },
+        after: {
+          score_ar: 'ATS: 95% • جاهز للمقابلة',
+          score_en: 'ATS: 95% • Interview-Ready',
+          title_ar: 'محاسب مالي أول (R2R) | إعداد التقارير المالية وفق معايير IFRS وأنظمة ERP',
+          title_en: 'Senior Financial Accountant (R2R) | IFRS Reporting & SAP/Oracle ERP',
+          summary_ar: 'محاسب أول متخصص في الإقفال المالي (Month-End Close) والتدقيق الضريبي وإدارة التدفقات النقدية بدقة 100%.',
+          summary_en: 'Results-driven Senior Accountant specializing in R2R cycles, IFRS compliance, and automated ERP reconciliations.',
+          bullets_ar: [
+            'تقليص دورة الإقفال الشهري (Month-End Close) بنسبة 40% عبر أتمتة التسويات على SAP ERP.',
+            'إدارة محفظة ذمم مدينة بقيمة 45 مليون جنيه وخفض المتأخرات بنسبة 28% خلال 6 أشهر.',
+            'إعداد القوائم المالية الربع سنوية واجتياز الفحص الضريبي والمراجعة الخارجية دون أي ملاحظات.'
+          ],
+          bullets_en: [
+            'Accelerated Month-End Close cycle by 40% by automating SAP ERP account reconciliations.',
+            'Managed EGP 45M AR portfolio, cutting overdue receivables by 28% within two quarters.',
+            'Delivered IFRS quarterly statements with zero external audit adjustments.'
+          ],
+          wins_ar: ['✅ إبراز SAP & IFRS بوضوح', '✅ مؤشرات أداء مالية دقيقة', '✅ متوافق مع أنظمة التوظيف'],
+          wins_en: ['✅ Highlights SAP & IFRS', '✅ Clear Financial KPIs', '✅ ATS-Parsed Structure']
+        }
+      },
+      tech: {
+        before: {
+          score_ar: 'ATS: 35% • مرفوض',
+          score_en: 'ATS: 35% • Rejected',
+          title_ar: 'مبرمج مواقع',
+          title_en: 'Web Developer',
+          summary_ar: 'أعمل كمطور مواقع باستخدام HTML وCSS وPython وأحب التعلم السريع.',
+          summary_en: 'I work as a web developer using HTML, CSS, and Python and love fast learning.',
+          bullets_ar: [
+            'بناء صفحات ويب للشركات والعملاء.',
+            'التعامل مع قواعد البيانات وإصلاح الأخطاء.',
+            'العمل مع فريق التطوير.'
+          ],
+          bullets_en: [
+            'Built web pages for companies and clients.',
+            'Worked with databases and fixed bugs.',
+            'Collaborated with the development team.'
+          ],
+          flags_ar: ['❌ تقنيات غير محددة بعمق', '❌ لا توجد مقاييس أداء', '❌ غياب دراسات الحالة'],
+          flags_en: ['❌ Vague tech stack', '❌ No scale/latency metrics', '❌ No case studies']
+        },
+        after: {
+          score_ar: 'ATS: 97% • جاهز للمقابلة',
+          score_en: 'ATS: 97% • Interview-Ready',
+          title_ar: 'مهندس برمجيات متكامل ومعماري حلول الذكاء الاصطناعي (Full-Stack & AI)',
+          title_en: 'Senior Full-Stack & AI Systems Engineer | FastAPI, Cloud & LLMs',
+          summary_ar: 'مهندس برمجيات متكامل متخصص في بناء منصات SaaS عالية التوسع ودمج نماذج الذكاء الاصطناعي بزمن استجابة منخفض.',
+          summary_en: 'Full-Stack & AI Engineer architecting scalable SaaS platforms, PostgreSQL pipelines, and resilient LLM workflows.',
+          bullets_ar: [
+            'تصميم وإطلاق منصة SaaS متكاملة بـ FastAPI وPostgreSQL تخدم آلاف الطلبات بتوافر 99.9%.',
+            'تقليص زمن استجابة واجهات الذكاء الاصطناعي بنسبة 55% عبر المعالجة غير المتزامنة وسلاسل البدائل.',
+            'بناء خط أنابيب أتمتة لتوليد ملفات PDF وWord بدقة تنسيق تامة واختبارات مؤتمتة.'
+          ],
+          bullets_en: [
+            'Architected production SaaS platform (FastAPI + PostgreSQL) sustaining 99.9% uptime.',
+            'Cut AI inference latency by 55% using async worker pools and multi-model fallback chains.',
+            'Engineered automated document rendering & CI verification pipeline with zero regressions.'
+          ],
+          wins_ar: ['✅ بنية تقنية واضحة', '✅ مقاييس سرعة واعتمادية', '✅ رابط بورتفوليو حي'],
+          wins_en: ['✅ Clear Cloud/AI Stack', '✅ Latency & Uptime Metrics', '✅ Live Portfolio Ready']
+        }
+      }
+    };
+
+    let currentBaCase = 'eng';
+    let currentBaMode = 'both';
+
+    function renderBeforeAfterShowcase() {
+      const c = BA_CASES[currentBaCase] || BA_CASES.eng;
+      const isAr = (typeof currentUiLang === 'undefined' || currentUiLang === 'ar');
+      const suf = isAr ? '_ar' : '_en';
+
+      const setText = (id, txt) => { const el = document.getElementById(id); if (el) el.textContent = txt || ''; };
+      const setList = (id, arr) => {
+        const el = document.getElementById(id);
+        if (el) el.innerHTML = (arr || []).map(x => `<li>${escapeHtml(x)}</li>`).join('');
+      };
+      const setPills = (id, arr, cls) => {
+        const el = document.getElementById(id);
+        if (el) el.innerHTML = (arr || []).map(x => `<span class="${cls}">${escapeHtml(x)}</span>`).join('');
+      };
+
+      setText('ba-before-score', c.before['score' + suf]);
+      setText('ba-before-title', c.before['title' + suf]);
+      setText('ba-before-summary', c.before['summary' + suf]);
+      setList('ba-before-bullets', c.before['bullets' + suf]);
+      setPills('ba-before-flags', c.before['flags' + suf], 'px-2.5 py-1 rounded-lg text-[10px] font-bold bg-rose-500/15 text-rose-300 border border-rose-500/30');
+
+      setText('ba-after-score', c.after['score' + suf]);
+      setText('ba-after-title', c.after['title' + suf]);
+      setText('ba-after-summary', c.after['summary' + suf]);
+      setList('ba-after-bullets', c.after['bullets' + suf]);
+      setPills('ba-after-wins', c.after['wins' + suf], 'px-2.5 py-1 rounded-lg text-[10px] font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30');
+
+      const grid = document.getElementById('ba-grid');
+      const cardBefore = document.getElementById('ba-card-before');
+      const cardAfter = document.getElementById('ba-card-after');
+      if (grid && cardBefore && cardAfter) {
+        if (currentBaMode === 'before') {
+          cardBefore.classList.remove('hidden');
+          cardAfter.classList.add('hidden');
+          grid.className = 'grid grid-cols-1 gap-5';
+        } else if (currentBaMode === 'after') {
+          cardBefore.classList.add('hidden');
+          cardAfter.classList.remove('hidden');
+          grid.className = 'grid grid-cols-1 gap-5';
+        } else {
+          cardBefore.classList.remove('hidden');
+          cardAfter.classList.remove('hidden');
+          grid.className = 'grid grid-cols-1 lg:grid-cols-2 gap-5';
+        }
+      }
+    }
+
+    function setBeforeAfterCase(key) {
+      currentBaCase = key;
+      document.querySelectorAll('.ba-case-btn').forEach(btn => {
+        const active = btn.getAttribute('data-ba-case') === key;
+        btn.className = active
+          ? 'ba-case-btn px-4 py-2 rounded-xl text-xs font-black bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 transition'
+          : 'ba-case-btn px-4 py-2 rounded-xl text-xs font-bold bg-slate-900/70 text-slate-300 border border-slate-800 hover:border-slate-700 transition';
+      });
+      renderBeforeAfterShowcase();
+    }
+
+    function setBeforeAfterMode(mode) {
+      currentBaMode = mode;
+      document.querySelectorAll('.ba-mode-btn').forEach(btn => {
+        const active = btn.getAttribute('data-ba-mode') === mode;
+        btn.className = active
+          ? 'ba-mode-btn px-3 py-1.5 rounded-lg text-[11px] font-black bg-emerald-500 text-slate-950 transition'
+          : 'ba-mode-btn px-3 py-1.5 rounded-lg text-[11px] font-bold text-slate-300 hover:text-white transition';
+      });
+      renderBeforeAfterShowcase();
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      renderBeforeAfterShowcase();
+    });
 
   </script>
 </body>
