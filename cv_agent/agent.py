@@ -105,16 +105,24 @@ class CareerIntelligenceAgent:
         if not api_key:
             raise ValueError("GEMINI_API_KEY or GOOGLE_API_KEY environment variable is required.")
 
-        client = genai.Client(api_key=api_key)
+        try:
+            client = genai.Client(api_key=api_key, http_options=types.HttpOptions(timeout=45_000))
+        except Exception:
+            client = genai.Client(api_key=api_key)
 
         # Build fallback model list: preferred model first, then remaining fallbacks
         preferred = self.model or "gemini-3.5-flash"
         models_to_try = [preferred] + [m for m in self.GEMINI_FALLBACK_CHAIN if m != preferred]
+        deadline = time.monotonic() + 95.0
 
         last_error = None
         for model_name in models_to_try:
+            if time.monotonic() >= deadline:
+                break
             # Retry each model up to 2 times for transient network/spikes
             for attempt in range(2):
+                if time.monotonic() >= deadline:
+                    break
                 try:
                     response = client.models.generate_content(
                         model=model_name,

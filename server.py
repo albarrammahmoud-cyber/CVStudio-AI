@@ -942,7 +942,7 @@ async def extract_and_detect_gaps(
     )
 
     try:
-        audit_result = pipeline.extract_and_audit(saved_file_path)
+        audit_result = await asyncio.to_thread(pipeline.extract_and_audit, saved_file_path)
 
         # Cache job data for stage 2 (never persist API keys on disk)
         cache_path = os.path.join(CACHE_DIR, f"{job_id}.json")

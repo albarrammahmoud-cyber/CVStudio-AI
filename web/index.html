@@ -6475,7 +6475,7 @@
 
           if (!res.ok) {
             const err = await safeJson(res);
-            throw new Error(err.detail || 'Error extracting and auditing document.');
+            throw new Error(err.detail || `Error extracting and auditing document (HTTP ${res.status}).`);
           }
 
           const auditData = await safeJson(res);
