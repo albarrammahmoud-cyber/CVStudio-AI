@@ -3089,11 +3089,17 @@
           </h2>
           <p class="text-xs text-slate-400" data-ar="حوّل سيرتك الذاتية إلى بورتفوليو ويب تفاعلي برابط عام مباشر ومشترك، مع دراسات حالة للمشاريع وملف HTML وPDF تنفيذي." data-en="Transform your CV into a live hosted executive web portfolio with case studies, downloadable HTML, and Portfolio PDF.">حوّل سيرتك الذاتية إلى بورتفوليو ويب تفاعلي برابط عام مباشر ومشترك، مع دراسات حالة للمشاريع وملف HTML وPDF تنفيذي.</p>
         </div>
-        <button type="button" onclick="selectPricingItem('portfolio', 'استوديو البورتفوليو الاحترافي (رابط حي + HTML + PDF)', 'AI Executive Portfolio Studio (Live Link + HTML + PDF)', 100)"
-          class="shrink-0 px-4 py-2.5 rounded-xl bg-gradient-to-r from-cyan-500 to-emerald-500 hover:from-cyan-400 hover:to-emerald-400 text-slate-950 text-xs font-black shadow-lg transition flex items-center gap-1.5">
-          <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
-          <span data-ar="طلب باقة البورتفوليو (100 ج.م)" data-en="Order Portfolio Studio (100 EGP)">طلب باقة البورتفوليو (100 ج.م)</span>
-        </button>
+        <div class="flex flex-wrap items-center gap-2 shrink-0">
+          <button type="button" onclick="openSectionGuide('portfolio')" class="inline-flex items-center gap-1.5 px-3 py-2.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-amber-300 text-xs font-black transition" title="دليل كيفية الاستخدام">
+            <i data-lucide="book-open-check" class="w-3.5 h-3.5"></i>
+            <span data-ar="دليل الاستخدام" data-en="How to Use">دليل الاستخدام</span>
+          </button>
+          <button type="button" onclick="selectPricingItem('portfolio', 'استوديو البورتفوليو الاحترافي (رابط حي + HTML + PDF)', 'AI Executive Portfolio Studio (Live Link + HTML + PDF)', 100)"
+            class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-cyan-500 to-emerald-500 hover:from-cyan-400 hover:to-emerald-400 text-slate-950 text-xs font-black shadow-lg transition flex items-center gap-1.5">
+            <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+            <span data-ar="طلب باقة البورتفوليو (100 ج.م)" data-en="Order Portfolio Studio (100 EGP)">طلب باقة البورتفوليو (100 ج.م)</span>
+          </button>
+        </div>
       </div>
 
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
@@ -11226,10 +11232,28 @@
         ],
         tip_ar: 'جميع ملفاتك محفوظة في قاعدة البيانات وتظل متاحة لك من أي جهاز عند تسجيل الدخول.',
         tip_en: 'All outputs are persisted to the database and remain accessible whenever you sign in.'
+      },
+      portfolio: {
+        title_ar: 'دليل استخدام استوديو البورتفوليو التنفيذي (AI)',
+        title_en: 'How to Use AI Executive Portfolio Studio',
+        sub_ar: 'حوّل سيرتك الذاتية إلى بورتفوليو ويب تفاعلي + رابط مباشر + HTML وPDF',
+        sub_en: 'Turn your CV into a live interactive web portfolio + HTML & PDF',
+        steps_ar: [
+          'اختر سيرة ذاتية محفوظة من المنصة، أو ارفع ملف سيرة ذاتية (PDF / Word / TXT)، أو الصق ملخص خبراتك ومشاريعك.',
+          'حدد لغة البورتفوليو (العربية RTL أو الإنجليزية LTR) واختر التصميم المناسب (Executive Dark / Minimal Light / Creative Gradient).',
+          'أضف روابط التواصل الاختيارية (LinkedIn، GitHub/Behance، WhatsApp) ثم اضغط «إنشاء البورتفوليو الاحترافي الآن».',
+          'انسخ الرابط العام المباشر لإضافته في سيرتك الذاتية وحساب LinkedIn، أو حمّل ملف HTML وملف PDF التنفيذي.'
+        ],
+        steps_en: [
+          'Select a saved platform CV, upload a CV file (PDF / Word / TXT), or paste your career summary.',
+          'Choose the portfolio language (Arabic RTL or English LTR) and pick your preferred theme.',
+          'Optionally add your LinkedIn, GitHub/Behance, and WhatsApp links, then click Generate.',
+          'Copy your live public portfolio URL for LinkedIn and your CV, or download the HTML & PDF files.'
+        ],
+        tip_ar: 'يمكنك طلب البورتفوليو بشكل مستقل (100 ج.م) أو الحصول عليه بخصم 10% (90 ج.م) ضمن باقة «فرصتك الكاملة».',
+        tip_en: 'Available standalone (100 EGP) or with a 10% discount (90 EGP) inside the Career Complete bundle.'
       }
     };
-
-    function openSectionGuide(sectionKey) {
       const g = SECTION_GUIDES[sectionKey];
       if (!g) return;
       const isAr = (typeof currentUiLang === 'undefined' || currentUiLang === 'ar');
