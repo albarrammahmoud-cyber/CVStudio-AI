@@ -11254,6 +11254,8 @@
         tip_en: 'Available standalone (100 EGP) or with a 10% discount (90 EGP) inside the Career Complete bundle.'
       }
     };
+
+    function openSectionGuide(sectionKey) {
       const g = SECTION_GUIDES[sectionKey];
       if (!g) return;
       const isAr = (typeof currentUiLang === 'undefined' || currentUiLang === 'ar');
