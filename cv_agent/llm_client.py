@@ -6,7 +6,7 @@ import re
 import json
 from typing import Optional, Dict, Any
 
-FALLBACK_MODELS = ["gemini-3.5-flash", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-3.6-flash", "gemini-3.8-flash"]
+FALLBACK_MODELS = ["gemini-3.1-flash-lite", "gemini-3.5-flash-lite", "gemini-3.5-flash", "gemini-3.7-flash", "gemini-3.8-flash"]
 
 
 def _generate_with_model(api_key: str, model_name: str, prompt: str, timeout: float = 90.0) -> str:

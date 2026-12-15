@@ -20,10 +20,10 @@ from cv_agent.prompt_templates import SYSTEM_PROMPT, USER_PROMPT_TEMPLATE
 class CareerIntelligenceAgent:
     # Stable production fallback models in order of resilience
     GEMINI_FALLBACK_CHAIN: List[str] = [
-        "gemini-3.5-flash",
-        "gemini-3.5-flash-lite",
         "gemini-3.1-flash-lite",
-        "gemini-3.6-flash",
+        "gemini-3.5-flash-lite",
+        "gemini-3.5-flash",
+        "gemini-3.7-flash",
         "gemini-3.8-flash",
     ]
 
@@ -49,7 +49,7 @@ class CareerIntelligenceAgent:
         else:
             self.provider = provider.lower()
 
-        self.model = model or ("gemini-3.5-flash" if self.provider == "gemini" else "gpt-4o")
+        self.model = model or ("gemini-3.1-flash-lite" if self.provider == "gemini" else "gpt-4o")
 
     def analyze_and_structure(self, raw_text: str, language: str = "English") -> CVData:
         """

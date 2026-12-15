@@ -76,6 +76,9 @@ async def validation_exception_handler(request: Request, exc: RequestValidationE
 def _server_error_500(exc: Exception, public_msg: str = "حدث خطأ داخلي في الخادم") -> HTTPException:
     err_id = uuid.uuid4().hex[:8]
     print(f"❌ Server error [{err_id}]: {type(exc).__name__}: {exc}")
+    msg = str(exc)
+    if "خوادم الذكاء الاصطناعي" in msg or "temporarily unavailable" in msg.lower():
+        return HTTPException(status_code=503, detail=msg)
     return HTTPException(status_code=500, detail=f"{public_msg} (Ref: {err_id})")
 
 
