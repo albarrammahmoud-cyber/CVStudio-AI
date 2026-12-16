@@ -376,6 +376,7 @@
         <nav class="hidden md:flex items-center gap-5 text-xs font-bold text-slate-300">
           <a href="#landing-tools" class="hover:text-white transition" data-ar="الأدوات والقدرات" data-en="Tools & Features">الأدوات والقدرات</a>
           <a href="#landing-before-after" class="hover:text-white transition text-emerald-300" data-ar="قبل وبعد" data-en="Before & After">قبل وبعد</a>
+          <a href="#landing-quick-grader" class="hover:text-white transition text-cyan-300" data-ar="فحص مجاني" data-en="Free ATS Check">فحص مجاني</a>
           <a href="#landing-about" class="hover:text-white transition" data-ar="من نحن" data-en="About Us">من نحن</a>
           <a href="#landing-contact" class="hover:text-white transition" data-ar="تواصل معنا" data-en="Contact Us">تواصل معنا</a>
         </nav>
@@ -610,6 +611,71 @@
             <i data-lucide="wand-2" class="w-4 h-4"></i>
             <span data-ar="حوّل سيرتك الذاتية الآن" data-en="Transform Your CV Now">حوّل سيرتك الذاتية الآن</span>
           </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Free 5-Second ATS Grader Lead Magnet (#landing-quick-grader) -->
+    <section id="landing-quick-grader" class="max-w-7xl mx-auto px-4 sm:px-6 pb-16 w-full">
+      <div class="glass-card rounded-3xl p-6 sm:p-10 border border-cyan-500/30 bg-gradient-to-br from-cyan-950/30 via-slate-900/80 to-blue-950/25 space-y-6">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          <div class="lg:col-span-6 space-y-4">
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-cyan-500/15 border border-cyan-500/35 text-cyan-300 text-xs font-black">
+              <i data-lucide="zap" class="w-3.5 h-3.5"></i>
+              <span data-ar="فحص مجاني فوري في 5 ثوانٍ — بدون تسجيل" data-en="Free 5-Second ATS Check — No Sign-up Required">فحص مجاني فوري في 5 ثوانٍ — بدون تسجيل</span>
+            </div>
+            <h2 class="text-2xl sm:text-3xl font-black text-white" data-ar="اختبر قوة سيرتك الذاتية أمام أنظمة ATS الآن مجاناً" data-en="Test Your Resume Against ATS Filters in 5 Seconds for Free">اختبر قوة سيرتك الذاتية أمام أنظمة ATS الآن مجاناً</h2>
+            <p class="text-xs sm:text-sm text-slate-300 leading-relaxed" data-ar="ارفع ملف سيرتك الذاتية أو الصق نصها، واحصل فوراً على تقييمك من 100 وأهم 3 أخطاء تمنع وصولك للمقابلة." data-en="Upload your CV or paste its text to get an instant score out of 100 plus the top 3 issues holding back callbacks.">ارفع ملف سيرتك الذاتية أو الصق نصها، واحصل فوراً على تقييمك من 100 وأهم 3 أخطاء تمنع وصولك للمقابلة.</p>
+
+            <div class="space-y-3">
+              <input id="lead-ats-role" type="text" class="w-full rounded-xl bg-slate-950/80 border border-slate-700 px-3.5 py-2.5 text-xs text-white focus:border-cyan-500 focus:outline-none"
+                placeholder="المسمى الوظيفي المستهدف (اختياري، مثال: محاسب أول / مهندس شبكات)" data-ar-placeholder="المسمى الوظيفي المستهدف (اختياري، مثال: محاسب أول / مهندس شبكات)" data-en-placeholder="Target Job Title (optional, e.g. Senior Accountant)" />
+              <textarea id="lead-ats-text" rows="4" class="w-full rounded-xl bg-slate-950/80 border border-slate-700 px-3.5 py-2.5 text-xs text-white focus:border-cyan-500 focus:outline-none"
+                placeholder="الصق نص سيرتك الذاتية هنا أو ارفع ملفاً بالأسفل..." data-ar-placeholder="الصق نص سيرتك الذاتية هنا أو ارفع ملفاً بالأسفل..." data-en-placeholder="Paste your resume text here or upload a file below..."></textarea>
+              <div class="flex flex-col sm:flex-row gap-2.5">
+                <input id="lead-ats-file" type="file" accept=".pdf,.docx,.doc,.txt" class="flex-1 text-xs text-slate-300 file:me-3 file:py-2 file:px-3 file:rounded-xl file:border-0 file:bg-slate-800 file:text-cyan-300 file:font-bold" />
+                <button type="button" id="btn-lead-ats" onclick="runPublicQuickGrader()" class="shrink-0 px-5 py-2.5 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-slate-950 text-xs font-black shadow-lg transition flex items-center justify-center gap-2">
+                  <i data-lucide="scan-search" class="w-4 h-4"></i>
+                  <span data-ar="افحص سيرتك مجاناً الآن" data-en="Grade My CV Free">افحص سيرتك مجاناً الآن</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Instant Result Card -->
+          <div class="lg:col-span-6">
+            <div id="lead-ats-empty" class="rounded-2xl p-8 bg-slate-950/70 border border-dashed border-slate-700 text-center space-y-3">
+              <div class="w-14 h-14 mx-auto rounded-2xl bg-cyan-500/10 border border-cyan-500/30 flex items-center justify-center text-cyan-400">
+                <i data-lucide="gauge" class="w-7 h-7"></i>
+              </div>
+              <div class="text-sm font-black text-white" data-ar="نتيجة الفحص الفوري تظهر هنا" data-en="Your Instant ATS Score Appears Here">نتيجة الفحص الفوري تظهر هنا</div>
+              <p class="text-xs text-slate-400 max-w-sm mx-auto leading-relaxed" data-ar="يتم فحص بيانات التواصل، كثافة الأرقام ومؤشرات الأداء (KPIs)، هيكل الأقسام، والكلمات المفتاحية خلال ثوانٍ." data-en="We check contact parseability, quantified KPIs, standard ATS structure, and role keyword density in seconds.">يتم فحص بيانات التواصل، كثافة الأرقام ومؤشرات الأداء (KPIs)، هيكل الأقسام، والكلمات المفتاحية خلال ثوانٍ.</p>
+            </div>
+
+            <div id="lead-ats-result" class="hidden rounded-2xl p-6 bg-slate-950/85 border border-cyan-500/35 space-y-4">
+              <div class="flex items-center justify-between gap-3 border-b border-slate-800 pb-4">
+                <div>
+                  <div class="text-[11px] font-bold text-slate-400" data-ar="درجة توافق ATS المبدئية" data-en="Preliminary ATS Score">درجة توافق ATS المبدئية</div>
+                  <div id="lead-ats-grade" class="text-sm font-black text-amber-300 mt-0.5"></div>
+                </div>
+                <div class="px-4 py-2 rounded-2xl bg-slate-900 border border-cyan-500/40 text-center">
+                  <span id="lead-ats-score" class="text-3xl font-black text-cyan-300">0</span>
+                  <span class="text-xs text-slate-400 font-bold">/100</span>
+                </div>
+              </div>
+              <div id="lead-ats-wins" class="space-y-1.5"></div>
+              <div>
+                <div class="text-xs font-black text-rose-300 mb-2" data-ar="أهم الثغرات التي تحتاج إصلاحاً فورياً:" data-en="Top Gaps Holding Back Your Score:">أهم الثغرات التي تحتاج إصلاحاً فورياً:</div>
+                <ul id="lead-ats-issues" class="space-y-2 text-xs text-slate-200"></ul>
+              </div>
+              <div class="pt-3 border-t border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <span class="text-[11px] text-emerald-300 font-bold" data-ar="ارفع نتيجتك إلى +95% الآن داخل المنصة" data-en="Boost your score to 95%+ inside HirePath AI™">ارفع نتيجتك إلى +95% الآن داخل المنصة</span>
+                <button type="button" onclick="openAuthModal('register')" class="px-4 py-2 rounded-xl bg-gradient-to-r from-emerald-500 to-cyan-500 text-slate-950 text-xs font-black transition">
+                  <span data-ar="سجّل وأصلح سيرتك الآن ←" data-en="Sign Up & Fix My CV →">سجّل وأصلح سيرتك الآن ←</span>
+                </button>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
     </section>
@@ -1234,6 +1300,27 @@
 
     <!-- MAIN CONTENT CONTAINER -->
     <main id="app-main-content" class="flex-1 min-w-0 px-4 sm:px-6 lg:px-8 py-8 overflow-x-hidden">
+
+    <!-- CAREER READINESS SCORE BAR -->
+    <section id="career-readiness-bar" class="hidden max-w-7xl mx-auto mb-6 glass-card rounded-2xl p-4 sm:p-5 border border-emerald-500/25 bg-gradient-to-r from-slate-900/90 via-slate-900/80 to-emerald-950/25">
+      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div class="flex items-center gap-3.5">
+          <div class="w-12 h-12 rounded-2xl bg-emerald-500/15 border border-emerald-500/35 flex flex-col items-center justify-center shrink-0">
+            <span id="crs-percent" class="text-base font-black text-emerald-300 leading-none">0%</span>
+          </div>
+          <div>
+            <div class="text-xs sm:text-sm font-black text-white flex items-center gap-2">
+              <span data-ar="مؤشر الجاهزية المهنية الشاملة" data-en="Career Readiness Score">مؤشر الجاهزية المهنية الشاملة</span>
+              <span id="crs-badge" class="px-2 py-0.5 rounded-full text-[10px] font-black bg-emerald-500/15 text-emerald-300 border border-emerald-500/30"></span>
+            </div>
+            <div class="w-48 sm:w-64 h-2 rounded-full bg-slate-800 overflow-hidden mt-1.5">
+              <div id="crs-progress-fill" class="h-full rounded-full bg-gradient-to-r from-cyan-400 to-emerald-400 transition-all duration-500" style="width:0%"></div>
+            </div>
+          </div>
+        </div>
+        <div id="crs-pillars" class="flex flex-wrap items-center gap-2 text-[11px]"></div>
+      </div>
+    </section>
 
     <!-- PAGE 1: CV STUDIO -->
     <div id="page-cv-studio" class="app-page max-w-7xl mx-auto">
@@ -5211,6 +5298,9 @@
         badgeEl.textContent = roleLabel;
       }
       applyUserPermissions(user);
+      if (typeof renderCareerReadinessBar === 'function') {
+        renderCareerReadinessBar(user);
+      }
       if (typeof updatePreviewButtonsCounter === 'function') {
         updatePreviewButtonsCounter(Number(user.cv_preview_count || 0), 3, user.role_id === 'admin');
       }
@@ -6994,6 +7084,7 @@
 
       activeTab = results.en ? 'en' : 'ar';
       switchLanguageTab(activeTab);
+      if (typeof mountNextStepBar === 'function') mountNextStepBar('results-studio', 'cv');
       lucide.createIcons();
     }
 
@@ -7377,7 +7468,10 @@
       const emptyStateEl = document.getElementById('ats-empty-state');
       if (emptyStateEl) emptyStateEl.classList.add('hidden');
       const resultsPanelEl = document.getElementById('ats-results-panel');
-      if (resultsPanelEl) resultsPanelEl.classList.remove('hidden');
+      if (resultsPanelEl) {
+        resultsPanelEl.classList.remove('hidden');
+        if (typeof mountNextStepBar === 'function') mountNextStepBar('ats-results-panel', 'ats');
+      }
 
       // Render Interactive Keyword Cloud
       renderKeywordCloud(r);
@@ -8223,6 +8317,7 @@
       if (!r) return;
       document.getElementById('jobs-empty-state')?.classList.add('hidden');
       document.getElementById('jobs-results-panel')?.classList.remove('hidden');
+      if (typeof mountNextStepBar === 'function') mountNextStepBar('jobs-results-panel', 'jobs');
 
       const summaryEl = document.getElementById('jobs-summary-card');
       if (summaryEl) {
@@ -8670,7 +8765,10 @@
       }
       document.getElementById('li-empty-state')?.classList.add('hidden');
       const box = document.getElementById('li-results-container');
-      if (box) box.classList.remove('hidden');
+      if (box) {
+        box.classList.remove('hidden');
+        if (typeof mountNextStepBar === 'function') mountNextStepBar('li-results-container', 'linkedin');
+      }
 
       setTxt('li-score-val', `${Number(r.profile_score || 0)}%`);
       setTxt('li-grade-val', `Grade: ${r.grade || 'A'}`);
@@ -10712,6 +10810,7 @@
         window._lastPortfolioLiveUrl = data.live_url || '';
         document.getElementById('port-empty-state')?.classList.add('hidden');
         document.getElementById('port-results-box')?.classList.remove('hidden');
+        if (typeof mountNextStepBar === 'function') mountNextStepBar('port-results-box', 'portfolio');
         document.getElementById('port-title-badge').textContent = data.title || 'Portfolio';
         document.getElementById('port-open-live').href = data.live_url || '#';
         document.getElementById('port-dl-html').href = data.html_url || '#';
@@ -11614,6 +11713,163 @@
     document.addEventListener('DOMContentLoaded', () => {
       renderBeforeAfterShowcase();
     });
+
+    // ── FREE 5-SECOND ATS GRADER (LEAD MAGNET) ─────────────────────────
+    async function runPublicQuickGrader() {
+      const textEl = document.getElementById('lead-ats-text');
+      const roleEl = document.getElementById('lead-ats-role');
+      const fileEl = document.getElementById('lead-ats-file');
+      const btn = document.getElementById('btn-lead-ats');
+      const isAr = (typeof currentUiLang === 'undefined' || currentUiLang === 'ar');
+
+      const cvText = (textEl?.value || '').trim();
+      const file = fileEl?.files?.[0];
+      if (!cvText && !file) {
+        showToast(isAr ? 'يرجى لصق نص السيرة الذاتية أو رفع ملف أولاً.' : 'Please paste resume text or upload a file first.', 'error');
+        return;
+      }
+
+      const fd = new FormData();
+      fd.append('cv_text', cvText);
+      fd.append('target_role', (roleEl?.value || '').trim());
+      if (file) fd.append('cv_file', file);
+
+      if (btn) btn.disabled = true;
+      try {
+        const res = await fetch('/api/public/quick-ats-grade', { method: 'POST', body: fd });
+        const data = await safeJson(res);
+        if (!res.ok) throw new Error(data.detail || (isAr ? 'تعذر فحص السيرة الذاتية' : 'Failed to grade CV'));
+
+        document.getElementById('lead-ats-empty')?.classList.add('hidden');
+        document.getElementById('lead-ats-result')?.classList.remove('hidden');
+        const scoreEl = document.getElementById('lead-ats-score');
+        if (scoreEl) scoreEl.textContent = String(data.score || 0);
+        const gradeEl = document.getElementById('lead-ats-grade');
+        if (gradeEl) gradeEl.textContent = isAr ? data.grade_ar : data.grade_en;
+
+        const winsEl = document.getElementById('lead-ats-wins');
+        if (winsEl) {
+          const wins = isAr ? (data.wins_ar || []) : (data.wins_en || []);
+          winsEl.innerHTML = wins.map(w => `<div class="text-xs text-emerald-300 font-bold">✅ ${escapeHtml(w)}</div>`).join('');
+        }
+        const issuesEl = document.getElementById('lead-ats-issues');
+        if (issuesEl) {
+          const issues = isAr ? (data.issues_ar || []) : (data.issues_en || []);
+          issuesEl.innerHTML = issues.map(i => `<li class="p-2.5 rounded-xl bg-rose-950/25 border border-rose-500/25">⚠️ ${escapeHtml(i)}</li>`).join('');
+        }
+      } catch (err) {
+        showToast('❌ ' + (err.message || String(err)), 'error');
+      } finally {
+        if (btn) btn.disabled = false;
+      }
+    }
+
+    // ── CAREER READINESS SCORE BAR ─────────────────────────────────────
+    function renderCareerReadinessBar(user) {
+      const bar = document.getElementById('career-readiness-bar');
+      if (!bar || !user) return;
+      bar.classList.remove('hidden');
+      const isAr = (typeof currentUiLang === 'undefined' || currentUiLang === 'ar');
+
+      const steps = [
+        { key: 'cv', done: Number(user.cvs_generated || 0) > 0, weight: 25, page: 'page-cv-studio', ar: 'سيرة ATS', en: 'ATS CV' },
+        { key: 'ats', done: Number(user.ats_audits || 0) > 0, weight: 20, page: 'page-ats', ar: 'فحص ATS', en: 'ATS Audit' },
+        { key: 'linkedin', done: Number(user.linkedin_audits || 0) > 0, weight: 20, page: 'page-linkedin', ar: 'LinkedIn', en: 'LinkedIn' },
+        { key: 'portfolio', done: Number(user.portfolios_generated || 0) > 0, weight: 20, page: 'page-portfolio', ar: 'بورتفوليو', en: 'Portfolio' },
+        { key: 'interview', done: Number(user.interview_preps_generated || 0) > 0, weight: 15, page: 'page-interview', ar: 'انترفيو', en: 'Interview' },
+      ];
+
+      const total = steps.reduce((acc, s) => acc + (s.done ? s.weight : 0), 0);
+      const pctEl = document.getElementById('crs-percent');
+      const fillEl = document.getElementById('crs-progress-fill');
+      const badgeEl = document.getElementById('crs-badge');
+      const pillarsEl = document.getElementById('crs-pillars');
+
+      if (pctEl) pctEl.textContent = `${total}%`;
+      if (fillEl) fillEl.style.width = `${total}%`;
+      if (badgeEl) {
+        badgeEl.textContent = total >= 80
+          ? (isAr ? 'جاهز للمنافسة العالمية' : 'Executive Ready')
+          : (isAr ? 'أكمل خطواتك لرفع القبول' : 'Complete steps to boost callbacks');
+      }
+      if (pillarsEl) {
+        pillarsEl.innerHTML = steps.map(s => `
+          <button type="button" onclick="switchPage('${s.page}')"
+            class="px-2.5 py-1 rounded-xl border font-bold transition ${s.done
+              ? 'bg-emerald-500/15 border-emerald-500/35 text-emerald-300'
+              : 'bg-slate-800/80 border-slate-700 text-slate-300 hover:border-cyan-500/50 hover:text-cyan-300'}">
+            ${s.done ? '✅' : '○'} ${isAr ? s.ar : s.en} (+${s.weight}%)
+          </button>
+        `).join('');
+      }
+    }
+
+    // ── SMART POST-ACTION UPSELL BAR ───────────────────────────────────
+    function mountNextStepBar(containerId, contextKey) {
+      const container = document.getElementById(containerId);
+      if (!container) return;
+      const isAr = (typeof currentUiLang === 'undefined' || currentUiLang === 'ar');
+
+      const map = {
+        cv: {
+          title_ar: '🚀 الخطوة التالية الذكية: ضاعف فرص قبولك بسيرتك الجديدة!',
+          title_en: '🚀 Smart Next Step: Maximize callbacks with your new CV!',
+          actions: [
+            { page: 'page-portfolio', ar: 'حوّلها لبورتفوليو تفاعلي (خصم 10% بالباقة)', en: 'Build Live Web Portfolio', cls: 'bg-cyan-500 text-slate-950' },
+            { page: 'page-jobs', ar: 'ابحث عن أحدث 5 وظائف مطابقة في محافظتك', en: 'Find Matching Live Jobs', cls: 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40' },
+            { page: 'page-ats', ar: 'افحص التوافق مع وصف وظيفي محدد', en: 'Run Deep ATS Audit', cls: 'bg-slate-800 text-slate-200 border border-slate-700' },
+          ]
+        },
+        ats: {
+          title_ar: '🎯 الخطوة التالية الذكية: استعد الآن للمقابلة والتقديم!',
+          title_en: '🎯 Smart Next Step: Prepare for the interview & application!',
+          actions: [
+            { page: 'page-interview', ar: 'التجهيز الاحترافي للانترفيو + المحاكي', en: 'Interview Prep + Simulator', cls: 'bg-fuchsia-500 text-white' },
+            { page: 'page-cover-letter', ar: 'إنشاء خطاب تقديم مخصص للوظيفة', en: 'Generate Tailored Cover Letter', cls: 'bg-slate-800 text-slate-200 border border-slate-700' },
+          ]
+        },
+        jobs: {
+          title_ar: '💼 الخطوة التالية الذكية: جهّز ملفك قبل إرسال التقديم!',
+          title_en: '💼 Smart Next Step: Upgrade your profile before applying!',
+          actions: [
+            { page: 'page-interview', ar: 'جهّز إجابات STAR للوظيفة المختارة', en: 'Prep STAR Interview Answers', cls: 'bg-fuchsia-500 text-white' },
+            { page: 'page-portfolio', ar: 'أرفق رابط بورتفوليو احترافي مع التقديم', en: 'Attach Live Web Portfolio', cls: 'bg-cyan-500/20 text-cyan-300 border border-cyan-500/40' },
+          ]
+        },
+        linkedin: {
+          title_ar: '✨ الخطوة التالية الذكية: أضف بورتفوليو احترافي في قسم Featured على LinkedIn!',
+          title_en: '✨ Smart Next Step: Add a live portfolio to your LinkedIn Featured section!',
+          actions: [
+            { page: 'page-portfolio', ar: 'أنشئ بورتفوليو تنفيذي الآن', en: 'Create Executive Portfolio', cls: 'bg-cyan-500 text-slate-950' },
+            { page: 'page-jobs', ar: 'استكشف وظائف متوافقة مع ملفك', en: 'Explore Matched Jobs', cls: 'bg-slate-800 text-slate-200 border border-slate-700' },
+          ]
+        },
+        portfolio: {
+          title_ar: '🌐 الخطوة التالية الذكية: انشر رابط بورتفوليوك في حساب LinkedIn والوظائف!',
+          title_en: '🌐 Smart Next Step: Feature your portfolio link on LinkedIn & job apps!',
+          actions: [
+            { page: 'page-linkedin', ar: 'تحسين ملف LinkedIn الشامل', en: 'Optimize LinkedIn Profile', cls: 'bg-sky-500 text-white' },
+            { page: 'page-jobs', ar: 'ابحث عن وظائف وتقدّم بالبورتفوليو', en: 'Find Jobs & Apply', cls: 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40' },
+          ]
+        }
+      };
+
+      const cfg = map[contextKey];
+      if (!cfg) return;
+      const barId = `smart-next-step-${contextKey}`;
+      document.getElementById(barId)?.remove();
+
+      const el = document.createElement('div');
+      el.id = barId;
+      el.className = 'mt-5 rounded-2xl p-4 bg-gradient-to-r from-cyan-950/40 via-slate-900/90 to-emerald-950/35 border border-cyan-500/30 flex flex-col sm:flex-row sm:items-center justify-between gap-3';
+      el.innerHTML = `
+        <div class="text-xs font-black text-white">${isAr ? cfg.title_ar : cfg.title_en}</div>
+        <div class="flex flex-wrap items-center gap-2 shrink-0">
+          ${cfg.actions.map(a => `<button type="button" onclick="switchPage('${a.page}')" class="px-3.5 py-2 rounded-xl text-[11px] font-black transition ${a.cls}">${isAr ? a.ar : a.en}</button>`).join('')}
+        </div>
+      `;
+      container.appendChild(el);
+    }
 
   </script>
 </body>

@@ -2606,6 +2606,139 @@ def _send_contact_email_async(name: str, email: str, subject: str, message: str,
     threading.Thread(target=_worker, daemon=True).start()
 
 
+@app.post("/api/public/quick-ats-grade")
+def api_public_quick_ats_grade(
+    request: Request,
+    cv_text: str = Form(""),
+    target_role: str = Form(""),
+    cv_file: Optional[UploadFile] = File(None),
+):
+    """
+    Free 5-Second ATS Grader (Public Lead Magnet):
+    Fast deterministic ATS audit of pasted CV text or uploaded file (.pdf/.docx/.txt).
+    """
+    _check_rate_limit(request, "public_grader", max_req=12, window_sec=60)
+    raw = (cv_text or "").strip()
+    if cv_file and cv_file.filename:
+        extracted = _extract_upload_text_temp(cv_file, "lead_ats")
+        if extracted:
+            raw = (extracted + "\n" + raw).strip()
+
+    if len(raw) < 40:
+        raise HTTPException(status_code=400, detail="يرجى لصق نص السيرة الذاتية (40 حرفاً على الأقل) أو رفع ملف PDF / Word.")
+
+    low = raw.lower()
+    words = re.findall(r"\S+", raw)
+    word_count = len(words)
+
+    score = 32
+    issues_ar, issues_en = [], []
+    wins_ar, wins_en = [], []
+
+    # 1. Contact & LinkedIn completeness
+    has_email = bool(re.search(r"[A-Za-z0-9_.+-]+@[A-Za-z0-9-]+\.[A-Za-z0-9-.]+", raw))
+    has_phone = bool(re.search(r"\+?\d[\d\s\-()]{7,}\d", raw))
+    has_linkedin = "linkedin.com" in low
+    if has_email and has_phone:
+        score += 12
+        wins_ar.append("بيانات التواصل الأساسية (البريد والهاتف) متوفرة")
+        wins_en.append("Core contact details (email & phone) detected")
+    else:
+        issues_ar.append("بيانات التواصل ناقصة أو غير واضحة لأنظمة الفحص الآلي (ATS)")
+        issues_en.append("Missing or unparseable contact details (email/phone)")
+
+    if has_linkedin:
+        score += 6
+    else:
+        issues_ar.append("غياب رابط LinkedIn الشخصي يضعف الموثوقية لدى مسؤولي التوظيف")
+        issues_en.append("Missing LinkedIn profile URL reduces recruiter trust")
+
+    # 2. Quantified metrics & KPIs
+    metrics = re.findall(r"\b\d+(?:\.\d+)?\s*(?:%|k|m|b|\$|egp|sar|aed|ألف|مليون|بالمئة|سنوات)\b", low)
+    if len(metrics) >= 3:
+        score += 18
+        wins_ar.append(f"تحتوي السيرة على {len(metrics)} مؤشرات وأرقام قياس للأثر")
+        wins_en.append(f"Contains {len(metrics)} quantified impact metrics")
+    elif len(metrics) >= 1:
+        score += 8
+        issues_ar.append("نسبة الأرقام ومؤشرات الأداء (KPIs / %) قليلة جداً — الشركات تفضل الإنجاز الموثق رقمياً")
+        issues_en.append("Too few quantified KPIs (%, $, revenue, time saved) to prove impact")
+    else:
+        issues_ar.append("السيرة خالية تقريباً من الأرقام ومؤشرات الأداء (تظهر كوصف وظيفي روتيني)")
+        issues_en.append("Zero quantified metrics found — reads like a generic job description")
+
+    # 3. Executive structure & sections
+    section_hits = sum(1 for kw in (
+        "experience", "education", "skills", "summary", "projects",
+        "الخبر", "التعليم", "المؤهلات", "المهارات", "الملخص", "المشاريع"
+    ) if kw in low)
+    if section_hits >= 4:
+        score += 14
+        wins_ar.append("هيكل الأقسام القياسي واضح (خبرات، تعليم، مهارات)")
+        wins_en.append("Standard ATS section headers detected")
+    else:
+        issues_ar.append("عناوين الأقسام القياسية غير مكتملة مما يربك قراءة أنظمة ATS")
+        issues_en.append("Incomplete standard ATS section headers (Summary, Experience, Skills, Education)")
+
+    # 4. Word count / density
+    if 220 <= word_count <= 950:
+        score += 10
+        wins_ar.append("حجم المحتوى متوازن ومناسب لصفحة أو صفحتين")
+        wins_en.append("Balanced resume length for 1–2 page ATS parsing")
+    elif word_count < 220:
+        issues_ar.append(f"السيرة مختصرة جداً ({word_count} كلمة) وتفتقر للتفاصيل والمشاريع")
+        issues_en.append(f"Resume is too brief ({word_count} words) and lacks achievement depth")
+    else:
+        score += 4
+        issues_ar.append(f"السيرة طويلة ({word_count} كلمة) وتحتاج تكثيفاً تنفيذياً لتجنب التشتت")
+        issues_en.append(f"Resume is overly dense ({word_count} words); needs executive tightening")
+
+    # 5. Passive phrasing check
+    passive_hits = sum(1 for p in ("responsible for", "duties included", "worked on", "مسؤول عن", "القيام ب", "المساعدة في") if p in low)
+    if passive_hits >= 2:
+        issues_ar.append("استخدام عبارات سلبية مثل «مسؤول عن» بدلاً من أفعال القيادة والإنجاز (Google XYZ)")
+        issues_en.append("Uses passive phrases ('responsible for') instead of action-impact verbs")
+    else:
+        score += 6
+
+    # 6. Target role alignment
+    role_clean = (target_role or "").strip()
+    if role_clean:
+        role_tokens = [t for t in re.split(r"\s+", role_clean.lower()) if len(t) >= 3]
+        matched = sum(1 for t in role_tokens if t in low)
+        if role_tokens and matched == len(role_tokens):
+            score += 8
+            wins_ar.append(f"تطابق جيد مع المسمى المستهدف «{role_clean}»")
+            wins_en.append(f"Good keyword alignment with target role '{role_clean}'")
+        else:
+            issues_ar.append(f"الكلمات المفتاحية للمسمى المستهدف «{role_clean}» غير بارزة بما يكفي")
+            issues_en.append(f"Target role keywords for '{role_clean}' are underrepresented")
+
+    score = max(28, min(89, score))
+    if score >= 75:
+        grade_ar, grade_en = "جيدة — تحتاج صقلاً تنفيذياً للوصول إلى +95%", "Good — Needs Executive Polish for 95%+"
+    elif score >= 55:
+        grade_ar, grade_en = "متوسطة — معرضة للتصفية في الوظائف التنافسية", "Fair — At Risk in Competitive ATS Filters"
+    else:
+        grade_ar, grade_en = "ضعيفة — احتمال رفض آلي مرتفع (ATS)", "Needs Work — High Risk of ATS Rejection"
+
+    if not issues_ar:
+        issues_ar.append("يمكن رفع التوافق إلى +95% بإضافة كلمات مفتاحية مخصصة للوصف الوظيفي وبورتفوليو تفاعلي")
+        issues_en.append("Reach 95%+ by tailoring keywords to the JD and attaching a live portfolio")
+
+    return {
+        "status": "success",
+        "score": score,
+        "word_count": word_count,
+        "grade_ar": grade_ar,
+        "grade_en": grade_en,
+        "issues_ar": issues_ar[:3],
+        "issues_en": issues_en[:3],
+        "wins_ar": wins_ar[:2],
+        "wins_en": wins_en[:2],
+    }
+
+
 @app.post("/api/contact")
 def api_submit_contact(request: Request, payload: Dict[str, Any] = Body(...)):
     """Public & in-app Contact Us endpoint — stores inquiry in DB and notifies official email."""
