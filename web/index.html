@@ -11773,7 +11773,7 @@
 
       const steps = [
         { key: 'cv', done: Number(user.cvs_generated || 0) > 0, weight: 25, page: 'page-cv-studio', ar: 'سيرة ATS', en: 'ATS CV' },
-        { key: 'ats', done: Number(user.ats_audits || 0) > 0, weight: 20, page: 'page-ats', ar: 'فحص ATS', en: 'ATS Audit' },
+        { key: 'ats', done: Number(user.ats_audits || 0) > 0, weight: 20, page: 'page-ats-analyzer', ar: 'فحص ATS', en: 'ATS Audit' },
         { key: 'linkedin', done: Number(user.linkedin_audits || 0) > 0, weight: 20, page: 'page-linkedin', ar: 'LinkedIn', en: 'LinkedIn' },
         { key: 'portfolio', done: Number(user.portfolios_generated || 0) > 0, weight: 20, page: 'page-portfolio', ar: 'بورتفوليو', en: 'Portfolio' },
         { key: 'interview', done: Number(user.interview_preps_generated || 0) > 0, weight: 15, page: 'page-interview', ar: 'انترفيو', en: 'Interview' },
@@ -11817,7 +11817,7 @@
           actions: [
             { page: 'page-portfolio', ar: 'حوّلها لبورتفوليو تفاعلي (خصم 10% بالباقة)', en: 'Build Live Web Portfolio', cls: 'bg-cyan-500 text-slate-950' },
             { page: 'page-jobs', ar: 'ابحث عن أحدث 5 وظائف مطابقة في محافظتك', en: 'Find Matching Live Jobs', cls: 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40' },
-            { page: 'page-ats', ar: 'افحص التوافق مع وصف وظيفي محدد', en: 'Run Deep ATS Audit', cls: 'bg-slate-800 text-slate-200 border border-slate-700' },
+            { page: 'page-ats-analyzer', ar: 'افحص التوافق مع وصف وظيفي محدد', en: 'Run Deep ATS Audit', cls: 'bg-slate-800 text-slate-200 border border-slate-700' },
           ]
         },
         ats: {
