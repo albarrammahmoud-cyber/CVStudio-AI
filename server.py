@@ -103,7 +103,8 @@ os.makedirs(CACHE_DIR, exist_ok=True)
 
 # Serve generated outputs from disk or PostgreSQL stored_files — strictly authenticated & owner-scoped
 @app.get("/output/{subpath:path}")
-def serve_output_file(subpath: str, request: Request):
+def serve_output_file(subpath: str, request: Request, dl: Optional[str] = None):
+    from urllib.parse import quote
     _user = _require_user(request)
     clean_rel = subpath.lstrip("/\\")
     target_path = os.path.abspath(os.path.join(OUTPUT_DIR, clean_rel))
@@ -126,15 +127,20 @@ def serve_output_file(subpath: str, request: Request):
             if not owns_file:
                 raise HTTPException(status_code=403, detail="Access denied")
 
+    fname = os.path.basename(url_key) or "hirepath-output"
+    force_download = (dl == "1") or url_key.lower().endswith(".docx")
+    disp_type = "attachment" if force_download else "inline"
+    ascii_fname = re.sub(r"[^A-Za-z0-9._-]", "_", fname) or "hirepath-output"
+    disp_header = f'{disp_type}; filename="{ascii_fname}"; filename*=UTF-8\'\'{quote(fname)}'
+    base_headers = {"Cache-Control": "private, no-store"}
+    if force_download or url_key.lower().endswith((".pdf", ".docx", ".json")):
+        base_headers["Content-Disposition"] = disp_header
+
     if os.path.isfile(target_path):
-        return FileResponse(target_path)
+        return FileResponse(target_path, headers=base_headers)
 
     if stored:
-        headers = {}
-        if url_key.lower().endswith((".pdf", ".docx", ".json")):
-            fname = os.path.basename(url_key)
-            headers["Content-Disposition"] = f'inline; filename="{fname}"'
-        return Response(content=stored["content"], media_type=stored["mime_type"], headers=headers)
+        return Response(content=stored["content"], media_type=stored["mime_type"], headers=base_headers)
     raise HTTPException(status_code=404, detail="Output file not found")
 
 

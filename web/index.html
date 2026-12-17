@@ -9928,23 +9928,44 @@
       const a    = document.createElement('a');
       a.href     = url;
       a.download = filename;
+      a.style.display = 'none';
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
-      setTimeout(() => URL.revokeObjectURL(url), 1500);
+      setTimeout(() => URL.revokeObjectURL(url), 10000);
     }
 
     function _triggerUrlDownload(url, filename) {
-      if (!url) return;
+      if (!url || url === '#') return;
+      if (url.startsWith('/output/')) {
+        const sep = url.includes('?') ? '&' : '?';
+        const dlUrl = url.includes('dl=1') ? url : `${url}${sep}dl=1`;
+        // Same-tab navigation to Content-Disposition: attachment works reliably on iOS Safari,
+        // Android Chrome, and in-app WebViews without leaving the page or hitting popup blockers.
+        window.location.assign(dlUrl);
+        return;
+      }
       const a = document.createElement('a');
       a.href = url;
       if (filename) a.download = filename;
-      a.target = '_blank';
-      a.rel = 'noopener noreferrer';
+      a.style.display = 'none';
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
     }
+
+    // Intercept all /output/ file download anchor clicks for reliable mobile downloads
+    document.addEventListener('click', (e) => {
+      const anchor = e.target && e.target.closest ? e.target.closest('a[href]') : null;
+      if (!anchor) return;
+      const href = anchor.getAttribute('href') || '';
+      if (!href.startsWith('/output/')) return;
+      if (anchor.id === 'btn-view-html') return;
+      const isDownloadLink = anchor.hasAttribute('download') || /\.(pdf|docx|json|csv|xlsx|txt|html)(\?|$)/i.test(href);
+      if (!isDownloadLink) return;
+      e.preventDefault();
+      _triggerUrlDownload(href, anchor.getAttribute('download') || '');
+    });
 
     function _safeFileSlug(str, fallback = 'hirepath-output') {
       const cleaned = String(str || '').replace(/[^\w\u0600-\u06FF-]+/g, '_').replace(/^_+|_+$/g, '');
