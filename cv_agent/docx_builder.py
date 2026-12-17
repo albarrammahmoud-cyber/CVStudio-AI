@@ -2,53 +2,104 @@
 """
 Executive ATS Word Document (.docx) Builder
 Generates professionally formatted, ATS-compliant Microsoft Word documents
-for both English (LTR) and Arabic (RTL) resumes.
+matching the executive PDF visual hierarchy for both English (LTR) and Arabic (RTL).
 """
 
 import os
-from typing import Optional
+from typing import List, Tuple
 from docx import Document
 from docx.shared import Inches, Pt, RGBColor
 from docx.enum.text import WD_ALIGN_PARAGRAPH
 from docx.enum.table import WD_TABLE_ALIGNMENT
-from docx.oxml import OxmlElement
-from docx.oxml.ns import qn, nsdecls
-from docx.oxml import parse_xml
+from docx.oxml import OxmlElement, parse_xml
+from docx.oxml.ns import qn
 
 from cv_agent.models import CVData
 
 
-def set_cell_margins(cell, top=50, bottom=50, left=100, right=100):
-    """Set inner cell padding in twips (1/20th of a point)"""
+def _set_cell_margins(cell, top=30, bottom=30, left=80, right=80):
+    """Set inner cell padding in twips (1/20th of a point)."""
     tc = cell._tc
     tcPr = tc.get_or_add_tcPr()
-    tcMar = OxmlElement('w:tcMar')
-    for m, val in [('w:top', top), ('w:bottom', bottom), ('w:left', left), ('w:right', right)]:
+    tcMar = OxmlElement("w:tcMar")
+    for m, val in [("w:top", top), ("w:bottom", bottom), ("w:left", left), ("w:right", right)]:
         node = OxmlElement(m)
-        node.set(qn('w:w'), str(val))
-        node.set(qn('w:type'), 'dxa')
+        node.set(qn("w:w"), str(val))
+        node.set(qn("w:type"), "dxa")
         tcMar.append(node)
     tcPr.append(tcMar)
 
 
-def set_rtl_paragraph(paragraph):
-    """Force right-to-left layout for Arabic paragraphs in Word"""
+def _set_table_borderless(table, is_ar: bool = False):
+    """Remove all table borders and apply RTL table direction when Arabic."""
+    tblPr = table._tbl.tblPr
+    borders = parse_xml(
+        '<w:tblBorders xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">'
+        '<w:top w:val="none" w:sz="0" w:space="0" w:color="auto"/>'
+        '<w:left w:val="none" w:sz="0" w:space="0" w:color="auto"/>'
+        '<w:bottom w:val="none" w:sz="0" w:space="0" w:color="auto"/>'
+        '<w:right w:val="none" w:sz="0" w:space="0" w:color="auto"/>'
+        '<w:insideH w:val="none" w:sz="0" w:space="0" w:color="auto"/>'
+        '<w:insideV w:val="none" w:sz="0" w:space="0" w:color="auto"/>'
+        "</w:tblBorders>"
+    )
+    tblPr.append(borders)
+    if is_ar:
+        bidi = OxmlElement("w:bidiVisual")
+        tblPr.append(bidi)
+
+
+def _set_cell_shading(cell, hex_color: str):
+    """Apply subtle background shading to a table cell."""
+    tcPr = cell._tc.get_or_add_tcPr()
+    shd = parse_xml(
+        f'<w:shd xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" '
+        f'w:val="clear" w:color="auto" w:fill="{hex_color}"/>'
+    )
+    tcPr.append(shd)
+
+
+def _set_rtl_paragraph(paragraph):
+    """Force right-to-left layout for Arabic paragraphs in Word."""
     pPr = paragraph._p.get_or_add_pPr()
-    bidi = OxmlElement('w:bidi')
-    bidi.set(qn('w:val'), '1')
+    bidi = OxmlElement("w:bidi")
+    bidi.set(qn("w:val"), "1")
     pPr.append(bidi)
+
+
+set_rtl_paragraph = _set_rtl_paragraph
+
+
+def _apply_run_font(run, font_name: str, is_ar: bool):
+    """Ensure Word uses the target font for both Latin and Complex Script (Arabic)."""
+    run.font.name = font_name
+    rPr = run._r.get_or_add_rPr()
+    rFonts = rPr.find(qn("w:rFonts"))
+    if rFonts is None:
+        rFonts = OxmlElement("w:rFonts")
+        rPr.insert(0, rFonts)
+    rFonts.set(qn("w:ascii"), font_name)
+    rFonts.set(qn("w:hAnsi"), font_name)
+    rFonts.set(qn("w:cs"), font_name)
+    if is_ar:
+        rtl = OxmlElement("w:rtl")
+        rtl.set(qn("w:val"), "1")
+        rPr.append(rtl)
 
 
 class DocxResumeBuilder:
     NAVY = RGBColor(15, 41, 66)        # #0f2942
+    INK = RGBColor(15, 23, 42)         # #0f172a
     SLATE = RGBColor(71, 85, 105)      # #475569
-    DARK = RGBColor(17, 24, 39)        # #111827
-    BLUE = RGBColor(37, 99, 235)       # #2563eb
+    MUTED = RGBColor(100, 116, 139)    # #64748b
+    DARK = RGBColor(51, 65, 85)        # #334155
+    BLUE = RGBColor(30, 64, 175)       # #1e40af
+    ACCENT = RGBColor(37, 99, 235)     # #2563eb
 
     @classmethod
     def build_docx(cls, cv_data: CVData, output_docx_path: str, language: str = "en") -> str:
         """
-        Build an executive ATS resume in .docx format.
+        Build an executive ATS resume in .docx format mirroring the PDF visual design.
         language: 'en' for English (LTR), 'ar' for Arabic (RTL)
         """
         os.makedirs(os.path.dirname(os.path.abspath(output_docx_path)), exist_ok=True)
@@ -56,259 +107,315 @@ class DocxResumeBuilder:
 
         doc = Document()
 
-        # Set tight professional margins (0.55 in = ~14mm)
+        # A4 page setup with balanced executive margins (~12mm top/bottom, ~14mm left/right)
         for section in doc.sections:
-            section.top_margin = Inches(0.55)
-            section.bottom_margin = Inches(0.55)
-            section.left_margin = Inches(0.6)
-            section.right_margin = Inches(0.6)
-            section.page_width = Inches(8.27)   # A4 Width
-            section.page_height = Inches(11.69) # A4 Height
+            section.top_margin = Inches(0.45)
+            section.bottom_margin = Inches(0.45)
+            section.left_margin = Inches(0.55)
+            section.right_margin = Inches(0.55)
+            section.page_width = Inches(8.27)
+            section.page_height = Inches(11.69)
 
-        font_name = "Arial" if is_ar else "Calibri"
+        font_name = "Cairo" if is_ar else "Calibri"
 
         # ----------------------------------------------------------------------
-        # 1. HEADER (Candidate Name & Target Title)
+        # 1. EXECUTIVE CENTERED HEADER (matches PDF header & 2pt navy divider)
         # ----------------------------------------------------------------------
         p_name = doc.add_paragraph()
         p_name.paragraph_format.space_before = Pt(0)
         p_name.paragraph_format.space_after = Pt(2)
-        p_name.alignment = WD_ALIGN_PARAGRAPH.RIGHT if is_ar else WD_ALIGN_PARAGRAPH.LEFT
+        p_name.alignment = WD_ALIGN_PARAGRAPH.CENTER
         if is_ar:
             set_rtl_paragraph(p_name)
 
-        run_name = p_name.add_run(cv_data.personal_info.full_name.upper() if not is_ar else cv_data.personal_info.full_name)
-        run_name.font.name = font_name
+        display_name = cv_data.personal_info.full_name if is_ar else cv_data.personal_info.full_name.upper()
+        run_name = p_name.add_run(display_name)
+        _apply_run_font(run_name, font_name, is_ar)
         run_name.font.size = Pt(20)
         run_name.font.bold = True
-        run_name.font.color.rgb = cls.NAVY
+        run_name.font.color.rgb = cls.INK
 
-        # Target Headline
         p_title = doc.add_paragraph()
         p_title.paragraph_format.space_before = Pt(0)
         p_title.paragraph_format.space_after = Pt(4)
-        p_title.alignment = WD_ALIGN_PARAGRAPH.RIGHT if is_ar else WD_ALIGN_PARAGRAPH.LEFT
+        p_title.alignment = WD_ALIGN_PARAGRAPH.CENTER
         if is_ar:
             set_rtl_paragraph(p_title)
 
         run_title = p_title.add_run(cv_data.personal_info.target_title)
-        run_title.font.name = font_name
-        run_title.font.size = Pt(11)
+        _apply_run_font(run_title, font_name, is_ar)
+        run_title.font.size = Pt(10.5)
         run_title.font.bold = True
         run_title.font.color.rgb = cls.BLUE
 
-        # Contacts line
-        contact_parts = []
+        # Contact bar centered with bottom navy border
+        contact_parts: List[str] = []
         if cv_data.personal_info.location:
-            contact_parts.append(cv_data.personal_info.location)
+            contact_parts.append(f"📍 {cv_data.personal_info.location}")
         if cv_data.personal_info.phone_numbers:
-            contact_parts.append(" / ".join(cv_data.personal_info.phone_numbers))
+            contact_parts.append("📞 " + " / ".join(cv_data.personal_info.phone_numbers))
         if cv_data.personal_info.email:
-            contact_parts.append(cv_data.personal_info.email)
+            contact_parts.append(f"✉️ {cv_data.personal_info.email}")
         if cv_data.personal_info.linkedin_url:
-            contact_parts.append(cv_data.personal_info.linkedin_url.replace("https://www.", "").replace("https://", ""))
+            clean_li = cv_data.personal_info.linkedin_url.replace("https://www.", "").replace("https://", "")
+            contact_parts.append(f"🔗 {clean_li}")
         if cv_data.personal_info.github_url:
-            contact_parts.append(cv_data.personal_info.github_url.replace("https://www.", "").replace("https://", ""))
+            clean_gh = cv_data.personal_info.github_url.replace("https://www.", "").replace("https://", "")
+            contact_parts.append(clean_gh)
+        if cv_data.personal_info.portfolio_url:
+            clean_pt = cv_data.personal_info.portfolio_url.replace("https://www.", "").replace("https://", "")
+            contact_parts.append(f"🌐 {clean_pt}")
 
         p_contact = doc.add_paragraph()
         p_contact.paragraph_format.space_before = Pt(0)
-        p_contact.paragraph_format.space_after = Pt(10)
-        p_contact.alignment = WD_ALIGN_PARAGRAPH.RIGHT if is_ar else WD_ALIGN_PARAGRAPH.LEFT
+        p_contact.paragraph_format.space_after = Pt(8)
+        p_contact.alignment = WD_ALIGN_PARAGRAPH.CENTER
         if is_ar:
             set_rtl_paragraph(p_contact)
 
-        run_contact = p_contact.add_run("  •  ".join(contact_parts))
-        run_contact.font.name = font_name
+        run_contact = p_contact.add_run("   •   ".join(contact_parts))
+        _apply_run_font(run_contact, font_name, is_ar)
         run_contact.font.size = Pt(8.5)
         run_contact.font.color.rgb = cls.SLATE
+
+        # Crisp 2pt navy bottom border under header
+        pPr_hdr = p_contact._p.get_or_add_pPr()
+        pPr_hdr.append(parse_xml(
+            '<w:pBdr xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">'
+            '<w:bottom w:val="single" w:sz="16" w:space="6" w:color="0F2942"/>'
+            "</w:pBdr>"
+        ))
 
         # ----------------------------------------------------------------------
         # 2. EXECUTIVE SUMMARY
         # ----------------------------------------------------------------------
-        cls._add_section_heading(doc, "الموجز التنفيذي" if is_ar else "EXECUTIVE SUMMARY", font_name, is_ar)
-        p_summary = doc.add_paragraph()
-        p_summary.paragraph_format.space_before = Pt(3)
-        p_summary.paragraph_format.space_after = Pt(8)
-        p_summary.paragraph_format.line_spacing = 1.18
-        p_summary.alignment = WD_ALIGN_PARAGRAPH.JUSTIFY
-        if is_ar:
-            set_rtl_paragraph(p_summary)
+        if cv_data.summary:
+            cls._add_section_heading(
+                doc,
+                "الملخص المهني والتنفيذي" if is_ar else "EXECUTIVE SUMMARY",
+                font_name,
+                is_ar,
+            )
+            p_summary = doc.add_paragraph()
+            p_summary.paragraph_format.space_before = Pt(2)
+            p_summary.paragraph_format.space_after = Pt(6)
+            p_summary.paragraph_format.line_spacing = 1.22
+            p_summary.alignment = WD_ALIGN_PARAGRAPH.JUSTIFY
+            if is_ar:
+                set_rtl_paragraph(p_summary)
 
-        run_sum = p_summary.add_run(cv_data.summary)
-        run_sum.font.name = font_name
-        run_sum.font.size = Pt(9.5)
-        run_sum.font.color.rgb = cls.DARK
+            run_sum = p_summary.add_run(cv_data.summary)
+            _apply_run_font(run_sum, font_name, is_ar)
+            run_sum.font.size = Pt(9.2)
+            run_sum.font.color.rgb = cls.DARK
 
         # ----------------------------------------------------------------------
-        # 3. CORE COMPETENCIES
+        # 3. CORE COMPETENCIES (2-Column Executive Grid)
         # ----------------------------------------------------------------------
         if cv_data.competencies:
-            cls._add_section_heading(doc, "الكفاءات والخبرات الجوهرية" if is_ar else "CORE COMPETENCIES & TECHNICAL PROFICIENCY", font_name, is_ar)
-            for comp in cv_data.competencies:
-                p_comp = doc.add_paragraph()
-                p_comp.paragraph_format.space_before = Pt(1)
-                p_comp.paragraph_format.space_after = Pt(2)
-                p_comp.alignment = WD_ALIGN_PARAGRAPH.RIGHT if is_ar else WD_ALIGN_PARAGRAPH.LEFT
-                if is_ar:
-                    set_rtl_paragraph(p_comp)
+            cls._add_section_heading(
+                doc,
+                "الكفاءات الأساسية والخبرات التقنية" if is_ar else "CORE COMPETENCIES & TECHNICAL PROFICIENCY",
+                font_name,
+                is_ar,
+            )
+            comps = cv_data.competencies
+            rows_needed = (len(comps) + 1) // 2
+            tbl = doc.add_table(rows=rows_needed, cols=2)
+            tbl.alignment = WD_TABLE_ALIGNMENT.CENTER
+            tbl.autofit = False
+            _set_table_borderless(tbl, is_ar=is_ar)
 
-                r_cat = p_comp.add_run(f"•  {comp.category_name}: ")
-                r_cat.font.name = font_name
-                r_cat.font.bold = True
-                r_cat.font.size = Pt(9)
-                r_cat.font.color.rgb = cls.NAVY
+            for r_idx in range(rows_needed):
+                row = tbl.rows[r_idx]
+                for c_idx in range(2):
+                    cell = row.cells[c_idx]
+                    cell.width = Inches(3.58)
+                    _set_cell_margins(cell, top=25, bottom=35, left=70, right=70)
+                    item_idx = r_idx * 2 + c_idx
+                    p_cell = cell.paragraphs[0]
+                    p_cell.paragraph_format.space_before = Pt(0)
+                    p_cell.paragraph_format.space_after = Pt(1)
+                    p_cell.paragraph_format.line_spacing = 1.15
+                    p_cell.alignment = WD_ALIGN_PARAGRAPH.RIGHT if is_ar else WD_ALIGN_PARAGRAPH.LEFT
+                    if is_ar:
+                        set_rtl_paragraph(p_cell)
 
-                r_skills = p_comp.add_run(", ".join(comp.skills))
-                r_skills.font.name = font_name
-                r_skills.font.size = Pt(9)
-                r_skills.font.color.rgb = cls.DARK
+                    if item_idx < len(comps):
+                        comp = comps[item_idx]
+                        r_cat = p_cell.add_run(f"{comp.category_name}: ")
+                        _apply_run_font(r_cat, font_name, is_ar)
+                        r_cat.font.bold = True
+                        r_cat.font.size = Pt(8.8)
+                        r_cat.font.color.rgb = cls.INK
 
-            # Spacer
-            p_spacer = doc.add_paragraph()
-            p_spacer.paragraph_format.space_after = Pt(4)
+                        sep = "، " if is_ar else ", "
+                        r_sk = p_cell.add_run(sep.join(comp.skills))
+                        _apply_run_font(r_sk, font_name, is_ar)
+                        r_sk.font.size = Pt(8.7)
+                        r_sk.font.color.rgb = cls.DARK
 
         # ----------------------------------------------------------------------
-        # 4. PROFESSIONAL WORK EXPERIENCE
+        # 4. PROFESSIONAL WORK EXPERIENCE (2-Column Role/Date + Company/Loc)
         # ----------------------------------------------------------------------
         if cv_data.work_experience:
-            cls._add_section_heading(doc, "الخبرات المهنية وسجل الإنجازات" if is_ar else "PROFESSIONAL WORK EXPERIENCE", font_name, is_ar)
+            cls._add_section_heading(
+                doc,
+                "الخبرات المهنية" if is_ar else "PROFESSIONAL EXPERIENCE",
+                font_name,
+                is_ar,
+            )
             for exp in cv_data.work_experience:
-                p_exp_header = doc.add_paragraph()
-                p_exp_header.paragraph_format.space_before = Pt(4)
-                p_exp_header.paragraph_format.space_after = Pt(1)
-                p_exp_header.alignment = WD_ALIGN_PARAGRAPH.RIGHT if is_ar else WD_ALIGN_PARAGRAPH.LEFT
-                if is_ar:
-                    set_rtl_paragraph(p_exp_header)
+                cls._add_two_col_header(
+                    doc=doc,
+                    left_top=exp.job_title,
+                    right_top=f"{exp.start_date} – {exp.end_date}",
+                    left_bottom=exp.company_name,
+                    right_bottom=exp.location or "",
+                    font_name=font_name,
+                    is_ar=is_ar,
+                )
 
-                r_role = p_exp_header.add_run(f"{exp.job_title} | {exp.company_name}")
-                r_role.font.name = font_name
-                r_role.font.bold = True
-                r_role.font.size = Pt(9.5)
-                r_role.font.color.rgb = cls.NAVY
-
-                date_loc = f"  ({exp.start_date} – {exp.end_date} | {exp.location})"
-                r_sub = p_exp_header.add_run(date_loc)
-                r_sub.font.name = font_name
-                r_sub.font.italic = True
-                r_sub.font.size = Pt(8.5)
-                r_sub.font.color.rgb = cls.SLATE
-
-                # Achievements bullets
                 for ach in exp.achievements:
-                    p_ach = doc.add_paragraph()
-                    p_ach.paragraph_format.space_before = Pt(1)
-                    p_ach.paragraph_format.space_after = Pt(2)
-                    p_ach.paragraph_format.left_indent = Inches(0.2) if not is_ar else Inches(0)
-                    p_ach.paragraph_format.right_indent = Inches(0.2) if is_ar else Inches(0)
-                    p_ach.paragraph_format.line_spacing = 1.15
-                    p_ach.alignment = WD_ALIGN_PARAGRAPH.JUSTIFY
-                    if is_ar:
-                        set_rtl_paragraph(p_ach)
-
-                    r_bullet = p_ach.add_run("▪  " + ach)
-                    r_bullet.font.name = font_name
-                    r_bullet.font.size = Pt(9)
-                    r_bullet.font.color.rgb = cls.DARK
+                    cls._add_bullet(doc, ach, font_name, is_ar)
 
                 if exp.tools_used:
                     p_tools = doc.add_paragraph()
                     p_tools.paragraph_format.space_before = Pt(1)
-                    p_tools.paragraph_format.space_after = Pt(4)
-                    p_tools.paragraph_format.left_indent = Inches(0.2) if not is_ar else Inches(0)
-                    p_tools.paragraph_format.right_indent = Inches(0.2) if is_ar else Inches(0)
+                    p_tools.paragraph_format.space_after = Pt(5)
+                    p_tools.paragraph_format.left_indent = Inches(0.18) if not is_ar else Inches(0)
+                    p_tools.paragraph_format.right_indent = Inches(0.18) if is_ar else Inches(0)
+                    p_tools.alignment = WD_ALIGN_PARAGRAPH.RIGHT if is_ar else WD_ALIGN_PARAGRAPH.LEFT
                     if is_ar:
                         set_rtl_paragraph(p_tools)
 
-                    r_tl_label = p_tools.add_run("البيئة والأنظمة: " if is_ar else "Environment & Tools: ")
-                    r_tl_label.font.name = font_name
-                    r_tl_label.font.bold = True
-                    r_tl_label.font.size = Pt(8.5)
-                    r_tl_label.font.color.rgb = cls.SLATE
+                    r_tl_lbl = p_tools.add_run("الأنظمة والأدوات المستخدمة: " if is_ar else "Environment & Tools: ")
+                    _apply_run_font(r_tl_lbl, font_name, is_ar)
+                    r_tl_lbl.font.bold = True
+                    r_tl_lbl.font.size = Pt(8.4)
+                    r_tl_lbl.font.color.rgb = cls.INK
 
                     r_tl_val = p_tools.add_run(exp.tools_used)
-                    r_tl_val.font.name = font_name
-                    r_tl_val.font.size = Pt(8.5)
-                    r_tl_val.font.color.rgb = cls.DARK
+                    _apply_run_font(r_tl_val, font_name, is_ar)
+                    r_tl_val.font.size = Pt(8.4)
+                    r_tl_val.font.color.rgb = cls.SLATE
 
         # ----------------------------------------------------------------------
         # 5. KEY STRATEGIC PROJECTS
         # ----------------------------------------------------------------------
         if cv_data.projects:
-            cls._add_section_heading(doc, "المشاريع الاستراتيجية والابتكارات" if is_ar else "STRATEGIC PROJECTS & DIGITAL INITIATIVES", font_name, is_ar)
+            cls._add_section_heading(
+                doc,
+                "المشاريع التقنية والرقمية الرائدة" if is_ar else "STRATEGIC PROJECTS & INITIATIVES",
+                font_name,
+                is_ar,
+            )
             for proj in cv_data.projects:
-                p_proj = doc.add_paragraph()
-                p_proj.paragraph_format.space_before = Pt(3)
-                p_proj.paragraph_format.space_after = Pt(1)
-                p_proj.alignment = WD_ALIGN_PARAGRAPH.RIGHT if is_ar else WD_ALIGN_PARAGRAPH.LEFT
-                if is_ar:
-                    set_rtl_paragraph(p_proj)
-
-                r_pname = p_proj.add_run(f"{proj.project_name} ({proj.role})")
-                r_pname.font.name = font_name
-                r_pname.font.bold = True
-                r_pname.font.size = Pt(9.5)
-                r_pname.font.color.rgb = cls.NAVY
-
+                cls._add_two_col_header(
+                    doc=doc,
+                    left_top=proj.project_name,
+                    right_top=proj.role or "",
+                    left_bottom="",
+                    right_bottom="",
+                    font_name=font_name,
+                    is_ar=is_ar,
+                )
                 for b in proj.bullets:
-                    p_b = doc.add_paragraph()
-                    p_b.paragraph_format.space_before = Pt(1)
-                    p_b.paragraph_format.space_after = Pt(2)
-                    p_b.paragraph_format.left_indent = Inches(0.2) if not is_ar else Inches(0)
-                    p_b.paragraph_format.right_indent = Inches(0.2) if is_ar else Inches(0)
-                    if is_ar:
-                        set_rtl_paragraph(p_b)
-                    r_b = p_b.add_run("▪  " + b)
-                    r_b.font.name = font_name
-                    r_b.font.size = Pt(9)
-                    r_b.font.color.rgb = cls.DARK
+                    cls._add_bullet(doc, b, font_name, is_ar)
 
         # ----------------------------------------------------------------------
         # 6. EDUCATION & ACADEMIC CREDENTIALS
         # ----------------------------------------------------------------------
         if cv_data.education:
-            cls._add_section_heading(doc, "المؤهلات العلمية والأكاديمية" if is_ar else "EDUCATION & ACADEMIC QUALIFICATIONS", font_name, is_ar)
+            cls._add_section_heading(
+                doc,
+                "المؤهلات الأكاديمية" if is_ar else "EDUCATION & ACADEMIC QUALIFICATIONS",
+                font_name,
+                is_ar,
+            )
             for edu in cv_data.education:
-                p_edu = doc.add_paragraph()
-                p_edu.paragraph_format.space_before = Pt(2)
-                p_edu.paragraph_format.space_after = Pt(2)
-                p_edu.alignment = WD_ALIGN_PARAGRAPH.RIGHT if is_ar else WD_ALIGN_PARAGRAPH.LEFT
-                if is_ar:
-                    set_rtl_paragraph(p_edu)
-
-                r_deg = p_edu.add_run(f"•  {edu.degree} - {edu.field_of_study}")
-                r_deg.font.name = font_name
-                r_deg.font.bold = True
-                r_deg.font.size = Pt(9)
-                r_deg.font.color.rgb = cls.NAVY
-
-                sub_info = f" | {edu.institution} ({edu.graduation_date})"
+                inst_line = edu.institution
                 if edu.honors_or_grade:
-                    sub_info += f" - {edu.honors_or_grade}"
-                r_sub = p_edu.add_run(sub_info)
-                r_sub.font.name = font_name
-                r_sub.font.size = Pt(8.5)
-                r_sub.font.color.rgb = cls.SLATE
+                    inst_line += f" — {edu.honors_or_grade}"
+                cls._add_two_col_header(
+                    doc=doc,
+                    left_top=f"{edu.degree} — {edu.field_of_study}".strip(" —"),
+                    right_top=edu.graduation_date or "",
+                    left_bottom=inst_line,
+                    right_bottom="",
+                    font_name=font_name,
+                    is_ar=is_ar,
+                    bottom_bold=False,
+                )
 
         # ----------------------------------------------------------------------
-        # 7. CERTIFICATIONS & LANGUAGES (Combined Table or Sections)
+        # 7. CERTIFICATIONS
         # ----------------------------------------------------------------------
         if cv_data.certifications:
-            cls._add_section_heading(doc, "الشهادات والاعتمادات المهنية" if is_ar else "PROFESSIONAL CERTIFICATIONS & LICENSES", font_name, is_ar)
+            cls._add_section_heading(
+                doc,
+                "الشهادات المهنية والدورات المعتمدة" if is_ar else "PROFESSIONAL CERTIFICATIONS & LICENSES",
+                font_name,
+                is_ar,
+            )
             for cert in cv_data.certifications:
-                p_cert = doc.add_paragraph()
-                p_cert.paragraph_format.space_before = Pt(1)
-                p_cert.paragraph_format.space_after = Pt(2)
-                p_cert.alignment = WD_ALIGN_PARAGRAPH.RIGHT if is_ar else WD_ALIGN_PARAGRAPH.LEFT
+                cls._add_bullet(
+                    doc,
+                    f"{cert.name} — {cert.issuing_organization} ({cert.year})",
+                    font_name,
+                    is_ar,
+                    bold_prefix=cert.name,
+                )
+
+        # ----------------------------------------------------------------------
+        # 8. EXECUTIVE HIGHLIGHTS (when present)
+        # ----------------------------------------------------------------------
+        if getattr(cv_data, "executive_highlights", None):
+            cls._add_section_heading(
+                doc,
+                "القيم التنفيذية وأبرز الإنجازات" if is_ar else "EXECUTIVE VALUE PROPOSITIONS",
+                font_name,
+                is_ar,
+            )
+            box = doc.add_table(rows=1, cols=1)
+            box.alignment = WD_TABLE_ALIGNMENT.CENTER
+            box.autofit = False
+            _set_table_borderless(box, is_ar=is_ar)
+            cell = box.rows[0].cells[0]
+            cell.width = Inches(7.17)
+            _set_cell_margins(cell, top=60, bottom=60, left=110, right=110)
+            _set_cell_shading(cell, "F8FAFC")
+
+            for idx, hl in enumerate(cv_data.executive_highlights):
+                p_hl = cell.paragraphs[0] if idx == 0 else cell.add_paragraph()
+                p_hl.paragraph_format.space_before = Pt(1)
+                p_hl.paragraph_format.space_after = Pt(2)
+                p_hl.paragraph_format.line_spacing = 1.15
+                p_hl.alignment = WD_ALIGN_PARAGRAPH.RIGHT if is_ar else WD_ALIGN_PARAGRAPH.LEFT
                 if is_ar:
-                    set_rtl_paragraph(p_cert)
+                    set_rtl_paragraph(p_hl)
 
-                r_c = p_cert.add_run(f"•  {cert.name} - {cert.issuing_organization} ({cert.year})")
-                r_c.font.name = font_name
-                r_c.font.size = Pt(9)
-                r_c.font.color.rgb = cls.DARK
+                r_t = p_hl.add_run(f"◆  {hl.title}: ")
+                _apply_run_font(r_t, font_name, is_ar)
+                r_t.font.bold = True
+                r_t.font.size = Pt(8.8)
+                r_t.font.color.rgb = cls.NAVY
 
+                r_d = p_hl.add_run(hl.description)
+                _apply_run_font(r_d, font_name, is_ar)
+                r_d.font.size = Pt(8.8)
+                r_d.font.color.rgb = cls.DARK
+
+        # ----------------------------------------------------------------------
+        # 9. LANGUAGES
+        # ----------------------------------------------------------------------
         if cv_data.languages:
-            cls._add_section_heading(doc, "اللغات ومستوى الإتقان" if is_ar else "LANGUAGES & FLUENCY", font_name, is_ar)
+            cls._add_section_heading(
+                doc,
+                "اللغات ومستوى الإتقان" if is_ar else "LANGUAGES & FLUENCY",
+                font_name,
+                is_ar,
+            )
             p_lang = doc.add_paragraph()
             p_lang.paragraph_format.space_before = Pt(2)
             p_lang.paragraph_format.space_after = Pt(4)
@@ -316,20 +423,31 @@ class DocxResumeBuilder:
             if is_ar:
                 set_rtl_paragraph(p_lang)
 
-            lang_strs = [f"{l.language}: {l.proficiency}" for l in cv_data.languages]
-            r_l = p_lang.add_run("  •  ".join(lang_strs))
-            r_l.font.name = font_name
-            r_l.font.size = Pt(9)
-            r_l.font.color.rgb = cls.DARK
+            for idx, l in enumerate(cv_data.languages):
+                if idx > 0:
+                    r_sep = p_lang.add_run("   •   ")
+                    _apply_run_font(r_sep, font_name, is_ar)
+                    r_sep.font.size = Pt(8.8)
+                    r_sep.font.color.rgb = cls.MUTED
+                r_ln = p_lang.add_run(f"{l.language}: ")
+                _apply_run_font(r_ln, font_name, is_ar)
+                r_ln.font.bold = True
+                r_ln.font.size = Pt(8.8)
+                r_ln.font.color.rgb = cls.INK
+
+                r_lp = p_lang.add_run(l.proficiency)
+                _apply_run_font(r_lp, font_name, is_ar)
+                r_lp.font.size = Pt(8.8)
+                r_lp.font.color.rgb = cls.DARK
 
         doc.save(output_docx_path)
         return output_docx_path
 
     @classmethod
     def _add_section_heading(cls, doc: Document, title: str, font_name: str, is_ar: bool):
-        """Add a professional ATS section divider with underline"""
+        """Add an executive ATS section heading with subtle divider line."""
         p = doc.add_paragraph()
-        p.paragraph_format.space_before = Pt(9)
+        p.paragraph_format.space_before = Pt(8)
         p.paragraph_format.space_after = Pt(3)
         p.paragraph_format.keep_with_next = True
         p.alignment = WD_ALIGN_PARAGRAPH.RIGHT if is_ar else WD_ALIGN_PARAGRAPH.LEFT
@@ -337,17 +455,141 @@ class DocxResumeBuilder:
             set_rtl_paragraph(p)
 
         run = p.add_run(title)
-        run.font.name = font_name
+        _apply_run_font(run, font_name, is_ar)
         run.font.size = Pt(10.5)
         run.font.bold = True
         run.font.color.rgb = cls.NAVY
 
-        # Add bottom border in XML
         pPr = p._p.get_or_add_pPr()
-        pBdr = parse_xml(r'<w:pBdr xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">'
-                         r'<w:bottom w:val="single" w:sz="8" w:space="2" w:color="2563EB"/>'
-                         r'</w:pBdr>')
+        pBdr = parse_xml(
+            '<w:pBdr xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">'
+            '<w:bottom w:val="single" w:sz="10" w:space="2" w:color="CBD5E1"/>'
+            "</w:pBdr>"
+        )
         pPr.append(pBdr)
+
+    @classmethod
+    def _add_two_col_header(
+        cls,
+        doc: Document,
+        left_top: str,
+        right_top: str,
+        left_bottom: str,
+        right_bottom: str,
+        font_name: str,
+        is_ar: bool,
+        bottom_bold: bool = True,
+    ):
+        """Render a clean 2-column executive header row (Role/Date + Company/Location)."""
+        has_bottom = bool(left_bottom or right_bottom)
+        tbl = doc.add_table(rows=2 if has_bottom else 1, cols=2)
+        tbl.alignment = WD_TABLE_ALIGNMENT.CENTER
+        tbl.autofit = False
+        _set_table_borderless(tbl, is_ar=is_ar)
+
+        # Top row: Primary Title + Dates/Role
+        c0 = tbl.rows[0].cells[0]
+        c1 = tbl.rows[0].cells[1]
+        c0.width = Inches(5.17)
+        c1.width = Inches(2.00)
+        _set_cell_margins(c0, top=40, bottom=5, left=0, right=0)
+        _set_cell_margins(c1, top=40, bottom=5, left=0, right=0)
+
+        p0 = c0.paragraphs[0]
+        p0.paragraph_format.space_before = Pt(0)
+        p0.paragraph_format.space_after = Pt(0)
+        p0.paragraph_format.keep_with_next = True
+        p0.alignment = WD_ALIGN_PARAGRAPH.RIGHT if is_ar else WD_ALIGN_PARAGRAPH.LEFT
+        if is_ar:
+            set_rtl_paragraph(p0)
+        r0 = p0.add_run(left_top)
+        _apply_run_font(r0, font_name, is_ar)
+        r0.font.bold = True
+        r0.font.size = Pt(9.8)
+        r0.font.color.rgb = cls.INK
+
+        p1 = c1.paragraphs[0]
+        p1.paragraph_format.space_before = Pt(0)
+        p1.paragraph_format.space_after = Pt(0)
+        p1.paragraph_format.keep_with_next = True
+        p1.alignment = WD_ALIGN_PARAGRAPH.LEFT if is_ar else WD_ALIGN_PARAGRAPH.RIGHT
+        if is_ar:
+            set_rtl_paragraph(p1)
+        r1 = p1.add_run(right_top)
+        _apply_run_font(r1, font_name, is_ar)
+        r1.font.bold = True
+        r1.font.size = Pt(8.6)
+        r1.font.color.rgb = cls.BLUE
+
+        if has_bottom:
+            b0 = tbl.rows[1].cells[0]
+            b1 = tbl.rows[1].cells[1]
+            b0.width = Inches(5.17)
+            b1.width = Inches(2.00)
+            _set_cell_margins(b0, top=0, bottom=25, left=0, right=0)
+            _set_cell_margins(b1, top=0, bottom=25, left=0, right=0)
+
+            pb0 = b0.paragraphs[0]
+            pb0.paragraph_format.space_before = Pt(0)
+            pb0.paragraph_format.space_after = Pt(0)
+            pb0.paragraph_format.keep_with_next = True
+            pb0.alignment = WD_ALIGN_PARAGRAPH.RIGHT if is_ar else WD_ALIGN_PARAGRAPH.LEFT
+            if is_ar:
+                set_rtl_paragraph(pb0)
+            rb0 = pb0.add_run(left_bottom)
+            _apply_run_font(rb0, font_name, is_ar)
+            rb0.font.bold = bottom_bold
+            rb0.font.size = Pt(8.8)
+            rb0.font.color.rgb = cls.SLATE
+
+            pb1 = b1.paragraphs[0]
+            pb1.paragraph_format.space_before = Pt(0)
+            pb1.paragraph_format.space_after = Pt(0)
+            pb1.paragraph_format.keep_with_next = True
+            pb1.alignment = WD_ALIGN_PARAGRAPH.LEFT if is_ar else WD_ALIGN_PARAGRAPH.RIGHT
+            if is_ar:
+                set_rtl_paragraph(pb1)
+            rb1 = pb1.add_run(right_bottom)
+            _apply_run_font(rb1, font_name, is_ar)
+            rb1.font.size = Pt(8.4)
+            rb1.font.color.rgb = cls.MUTED
+
+    @classmethod
+    def _add_bullet(cls, doc: Document, text: str, font_name: str, is_ar: bool, bold_prefix: str = ""):
+        """Render a crisp square-bullet line matching the executive PDF style."""
+        p = doc.add_paragraph()
+        p.paragraph_format.space_before = Pt(1)
+        p.paragraph_format.space_after = Pt(2)
+        p.paragraph_format.line_spacing = 1.15
+        p.paragraph_format.left_indent = Inches(0.18) if not is_ar else Inches(0)
+        p.paragraph_format.right_indent = Inches(0.18) if is_ar else Inches(0)
+        p.paragraph_format.first_line_indent = Inches(-0.14)
+        p.alignment = WD_ALIGN_PARAGRAPH.JUSTIFY
+        if is_ar:
+            set_rtl_paragraph(p)
+
+        r_sym = p.add_run("▪  ")
+        _apply_run_font(r_sym, font_name, is_ar)
+        r_sym.font.size = Pt(8.8)
+        r_sym.font.color.rgb = cls.ACCENT
+
+        if bold_prefix and text.startswith(bold_prefix):
+            rest = text[len(bold_prefix):]
+            r_pre = p.add_run(bold_prefix)
+            _apply_run_font(r_pre, font_name, is_ar)
+            r_pre.font.bold = True
+            r_pre.font.size = Pt(8.8)
+            r_pre.font.color.rgb = cls.INK
+
+            r_rest = p.add_run(rest)
+            _apply_run_font(r_rest, font_name, is_ar)
+            r_rest.font.size = Pt(8.8)
+            r_rest.font.color.rgb = cls.DARK
+        else:
+            r_txt = p.add_run(text)
+            _apply_run_font(r_txt, font_name, is_ar)
+            r_txt.font.size = Pt(8.8)
+            r_txt.font.color.rgb = cls.DARK
 
 
 # Convenient alias
