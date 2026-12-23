@@ -52,11 +52,66 @@ class DocumentExtractor:
         return "\n".join(content_lines)
 
     @staticmethod
-    def extract_from_pdf(file_path: str) -> str:
+    def _ocr_pdf_with_gemini(file_path: str, max_pages: int = 6) -> str:
+        """
+        Tier 3 fallback for scanned/image-only PDFs using Gemini Vision OCR.
+        Renders up to max_pages pages to JPEG and extracts exact verbatim text.
+        """
+        api_key = (os.environ.get("GEMINI_API_KEY") or os.environ.get("GOOGLE_API_KEY") or "").strip()
+        if not api_key:
+            return ""
+
+        try:
+            import pymupdf
+            from google import genai
+            from google.genai import types
+
+            doc = pymupdf.open(file_path)
+            image_parts = []
+            pages_to_scan = min(len(doc), max_pages)
+            for idx in range(pages_to_scan):
+                try:
+                    pix = doc[idx].get_pixmap(dpi=150)
+                    img_bytes = pix.tobytes("jpeg")
+                    image_parts.append(types.Part.from_bytes(data=img_bytes, mime_type="image/jpeg"))
+                except Exception as page_err:
+                    print(f"[DocumentExtractor] Vision render page {idx} error: {page_err}")
+            doc.close()
+
+            if not image_parts:
+                return ""
+
+            prompt = (
+                "Extract ALL readable text from these CV/resume page images verbatim, preserving "
+                "headings, dates, numbers, contact info, bullets, Arabic and English text. "
+                "Return ONLY the extracted text without commentary or markdown fences."
+            )
+            client = genai.Client(api_key=api_key, http_options=types.HttpOptions(timeout=30_000))
+            for model_name in ("gemini-3.1-flash-lite", "gemini-3.5-flash-lite", "gemini-3.5-flash"):
+                try:
+                    resp = client.models.generate_content(
+                        model=model_name,
+                        contents=[prompt, *image_parts],
+                    )
+                    text = (resp.text or "").strip()
+                    if text and len(text) >= 40:
+                        print(f"[DocumentExtractor] Gemini Vision OCR succeeded via {model_name} ({len(text)} chars, {pages_to_scan} pages)")
+                        return text
+                except Exception as ocr_err:
+                    print(f"[DocumentExtractor] Vision OCR model '{model_name}' failed: {str(ocr_err)[:120]}")
+                    continue
+        except Exception as e:
+            print(f"[DocumentExtractor] Gemini Vision OCR fallback error: {e}")
+
+        return ""
+
+    @classmethod
+    def extract_from_pdf(cls, file_path: str) -> str:
         """
         Extract text from PDF file using a resilient multi-tier strategy:
         1. Primary: pypdf (pure Python, immune to C-API PyMuPDF syntax errors like unknown keyword 'Qq')
         2. Fallback: PyMuPDF / fitz with per-page safety guards
+        3. OCR Fallback: Gemini Vision for scanned / image-only PDFs (up to 6 pages)
         """
         text_lines: List[str] = []
 
@@ -91,11 +146,16 @@ class DocumentExtractor:
         except Exception as e:
             print(f"[DocumentExtractor] PyMuPDF fallback failed: {e}")
 
-        # If nothing extracted
-        if not text_lines:
-            raise ValueError("Could not extract any readable text from the provided PDF file. The file may be image-only or corrupted.")
+        # Strategy 3: Gemini Vision OCR for scanned / image-only PDFs
+        ocr_text = cls._ocr_pdf_with_gemini(file_path)
+        if ocr_text:
+            return ocr_text
 
-        return "\n\n".join(text_lines)
+        # If nothing extracted
+        raise ValueError(
+            "ملف الـ PDF عبارة عن صور غير قابلة للقراءة آلياً أو تالف (Scanned PDF). "
+            "يرجى رفع ملف PDF نصي قابل للنسخ أو ملف Word (.docx)."
+        )
 
 
 # Backward compatibility alias

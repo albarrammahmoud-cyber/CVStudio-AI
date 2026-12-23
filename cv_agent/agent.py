@@ -58,10 +58,16 @@ class CareerIntelligenceAgent:
         lang_code = "en" if "en" in language.lower() else "ar"
         lang_display = "English" if lang_code == "en" else "Arabic (العربية)"
 
+        # Guard against oversized merged PDFs / binders truncating model output
+        safe_raw_text = raw_text or ""
+        if len(safe_raw_text) > 28000:
+            print(f"[CareerIntelligenceAgent] Truncating oversized input ({len(safe_raw_text)} -> 28000 chars)")
+            safe_raw_text = safe_raw_text[:28000]
+
         user_prompt = USER_PROMPT_TEMPLATE.format(
             language=lang_display,
             lang_code=lang_code,
-            raw_text=raw_text
+            raw_text=safe_raw_text
         )
 
         raw_response_text = ""

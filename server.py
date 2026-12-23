@@ -77,8 +77,34 @@ def _server_error_500(exc: Exception, public_msg: str = "حدث خطأ داخل�
     err_id = uuid.uuid4().hex[:8]
     print(f"❌ Server error [{err_id}]: {type(exc).__name__}: {exc}")
     msg = str(exc)
-    if "خوادم الذكاء الاصطناعي" in msg or "temporarily unavailable" in msg.lower():
+    msg_low = msg.lower()
+    if "خوادم الذكاء الاصطناعي" in msg or "temporarily unavailable" in msg_low:
         return HTTPException(status_code=503, detail=msg)
+    if (
+        "صور غير قابلة للقراءة" in msg
+        or "could not extract any readable text" in msg_low
+        or "unsupported file format" in msg_low
+        or "scanned pdf" in msg_low
+    ):
+        return HTTPException(
+            status_code=400,
+            detail=(
+                "تعذر استخراج نص قابل للقراءة من ملف الـ PDF (غالباً ملف صور ممسوح ضوئياً أو تالف). "
+                "يرجى رفع ملف PDF نصي أو ملف Word (.docx)."
+            ),
+        )
+    if (
+        "failed to parse and validate cvdata" in msg_low
+        or "تعذر قراءة استجابة الذكاء الاصطناعي" in msg
+        or "jsondecodeerror" in msg_low
+    ):
+        return HTTPException(
+            status_code=502,
+            detail=(
+                "تعذر تنظيم بيانات الملف عبر الذكاء الاصطناعي هذه المرة (قد يكون الملف طويلاً جداً أو منسقاً بشكل غير معتاد). "
+                "يرجى إعادة المحاولة أو رفع نسخة Word/PDF أصغر حجماً (لم يتم خصم أي رصيد)."
+            ),
+        )
     return HTTPException(status_code=500, detail=f"{public_msg} (Ref: {err_id})")
 
 
