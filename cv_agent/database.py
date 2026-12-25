@@ -977,7 +977,16 @@ def renew_subscriber_plan(user_id: int, days: int = 30, amount_paid: float = 565
         return None
 
     now = datetime.utcnow()
-    new_expiry = (now + timedelta(days=days)).strftime("%Y-%m-%d")
+    base_dt = now
+    existing_exp = (row["subscription_expiry"] or "").strip() if "subscription_expiry" in row.keys() else ""
+    if existing_exp:
+        try:
+            parsed_exp = datetime.strptime(existing_exp[:10], "%Y-%m-%d")
+            if parsed_exp > now:
+                base_dt = parsed_exp
+        except Exception:
+            pass
+    new_expiry = (base_dt + timedelta(days=days)).strftime("%Y-%m-%d")
     target_plan = plan_name or row["plan_name"]
     new_paid = float(row["total_paid"] or 0) + float(amount_paid)
 
