@@ -3,7 +3,8 @@ FROM python:3.11-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
-    PORT=8000
+    PORT=8000 \
+    PLAYWRIGHT_BROWSERS_PATH=/ms-playwright
 
 WORKDIR /app
 
@@ -19,12 +20,14 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt \
-    && playwright install chromium --with-deps
+    && playwright install chromium --with-deps \
+    && chmod -R a+rX /ms-playwright
 
 COPY . .
 
-RUN mkdir -p output client_uploads job_cache
+RUN mkdir -p output client_uploads job_cache \
+    && chmod -R 777 output client_uploads job_cache /app
 
-EXPOSE 8000
+EXPOSE 8000 7860
 
 CMD ["sh", "-c", "uvicorn server:app --host 0.0.0.0 --port ${PORT:-8000}"]
