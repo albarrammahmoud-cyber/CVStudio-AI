@@ -57,8 +57,9 @@ class DocumentExtractor:
         Tier 3 fallback for scanned/image-only PDFs using Gemini Vision OCR.
         Renders up to max_pages pages to JPEG and extracts exact verbatim text.
         """
-        api_key = (os.environ.get("GEMINI_API_KEY") or os.environ.get("GOOGLE_API_KEY") or "").strip()
-        if not api_key:
+        from cv_agent.llm_client import get_gemini_api_keys
+        api_keys = get_gemini_api_keys()
+        if not api_keys:
             return ""
 
         try:
@@ -86,20 +87,21 @@ class DocumentExtractor:
                 "headings, dates, numbers, contact info, bullets, Arabic and English text. "
                 "Return ONLY the extracted text without commentary or markdown fences."
             )
-            client = genai.Client(api_key=api_key, http_options=types.HttpOptions(timeout=30_000))
-            for model_name in ("gemini-3.1-flash-lite", "gemini-3.5-flash-lite", "gemini-3.5-flash"):
-                try:
-                    resp = client.models.generate_content(
-                        model=model_name,
-                        contents=[prompt, *image_parts],
-                    )
-                    text = (resp.text or "").strip()
-                    if text and len(text) >= 40:
-                        print(f"[DocumentExtractor] Gemini Vision OCR succeeded via {model_name} ({len(text)} chars, {pages_to_scan} pages)")
-                        return text
-                except Exception as ocr_err:
-                    print(f"[DocumentExtractor] Vision OCR model '{model_name}' failed: {str(ocr_err)[:120]}")
-                    continue
+            for key_idx, active_key in enumerate(api_keys):
+                client = genai.Client(api_key=active_key, http_options=types.HttpOptions(timeout=30_000))
+                for model_name in ("gemini-3.1-flash-lite", "gemini-3.5-flash-lite", "gemini-3.5-flash", "gemini-2.5-pro"):
+                    try:
+                        resp = client.models.generate_content(
+                            model=model_name,
+                            contents=[prompt, *image_parts],
+                        )
+                        text = (resp.text or "").strip()
+                        if text and len(text) >= 40:
+                            print(f"[DocumentExtractor] Gemini Vision OCR succeeded via key #{key_idx + 1} / {model_name} ({len(text)} chars, {pages_to_scan} pages)")
+                            return text
+                    except Exception as ocr_err:
+                        print(f"[DocumentExtractor] Vision OCR key #{key_idx + 1} / '{model_name}' failed: {str(ocr_err)[:120]}")
+                        continue
         except Exception as e:
             print(f"[DocumentExtractor] Gemini Vision OCR fallback error: {e}")
 
