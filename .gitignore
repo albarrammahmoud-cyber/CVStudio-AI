@@ -25,3 +25,4 @@ video_full_analysis.txt
 # OS / IDE
 .DS_Store
 Thumbs.db
+cloudflared.exe
