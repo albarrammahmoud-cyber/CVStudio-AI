@@ -9,6 +9,10 @@ services:
         sync: false
       - key: GEMINI_API_KEY
         sync: false
+      - key: GEMINI_API_KEY_2
+        sync: false
+      - key: GEMINI_API_KEY_3
+        sync: false
       - key: PAYMOB_API_KEY
         sync: false
       - key: PAYMOB_INTEGRATION_ID
