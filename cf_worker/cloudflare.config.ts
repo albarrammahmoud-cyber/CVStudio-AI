@@ -2,25 +2,23 @@ import { defineConfig, bindings } from "cf/config";
 import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
 
 export default defineConfig(({ mode }) => ({
+  accountId: "33e0b84c99e648362401aa90ff05fe55",
   worker: {
     name: mode === "staging" ? "hirepath-ai-staging" : "hirepath-ai",
     entrypoint,
-    compatibilityDate: "2026-12-28",
+    compatibilityDate: "2026-12-27",
     observability: {
       enabled: true,
       traces: {
         enabled: true,
       },
     },
-    bindings: {
-      // Replace with your real D1 Database ID after running: cf d1 create hirepath-ai-db
+    env: {
       DB: bindings.d1({
-        databaseId: "REPLACE_WITH_YOUR_D1_DATABASE_ID",
+        id: "3b5e1b66-e6a6-4891-9dc0-f5a53c1d24c3",
+        name: "hirepath-ai-db",
       }),
-      // Replace with your real R2 bucket name after running: cf r2 bucket create hirepath-ai-uploads
-      UPLOADS: bindings.r2({
-        bucketName: "hirepath-ai-uploads",
-      }),
+      // R2 can be added later once enabled in Cloudflare Dashboard (requires no code change to auth/D1).
     },
   },
 }));

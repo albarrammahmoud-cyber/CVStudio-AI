@@ -11,7 +11,6 @@ import { generateWithGemini, type GeminiEnv } from "./lib/gemini";
 
 interface Env extends GeminiEnv {
   DB: D1Database;
-  UPLOADS: R2Bucket;
   ALLOWED_ORIGINS?: string;
 }
 
@@ -402,8 +401,7 @@ app.get("/", (c) =>
     <h1>HirePath AI™ على Cloudflare Workers</h1>
     <p>تم تشغيل الأساس السحابي المجاني بالكامل (بدون بطاقة وبدون Docker):</p>
     <ul>
-      <li>قاعدة البيانات: <strong>Cloudflare D1 (SQLite)</strong></li>
-      <li>تخزين الملفات: <strong>Cloudflare R2</strong></li>
+      <li>قاعدة البيانات: <strong>Cloudflare D1 (SQLite — WEUR)</strong></li>
       <li>الذكاء الاصطناعي: <strong>Gemini REST API</strong> مع تدوير مفاتيح تلقائي</li>
       <li>فحص الحالة: <code>GET /api/health</code> &amp; <code>GET /api/db-status</code></li>
     </ul>
