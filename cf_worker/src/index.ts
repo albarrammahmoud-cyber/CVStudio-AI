@@ -13,6 +13,15 @@ import {
   CV_SYSTEM_INSTRUCTION,
   extractJsonObject,
 } from "./lib/cv_prompt";
+import {
+  ATS_SYSTEM_INSTRUCTION,
+  cleanHtmlResponse,
+  COVER_LETTER_SYSTEM_INSTRUCTION,
+  generatePortfolioSlug,
+  langInstruction,
+  LINKEDIN_SYSTEM_INSTRUCTION,
+  PORTFOLIO_SYSTEM_INSTRUCTION,
+} from "./lib/studios";
 import { APP_HTML } from "./ui";
 
 interface Env extends GeminiEnv {
@@ -457,6 +466,236 @@ app.post("/api/cv/generate", async (c) => {
       502
     );
   }
+});
+
+// ---------- Phase 3 Studios: ATS, Cover Letter, LinkedIn, Portfolio ----------
+
+app.post("/api/ats/analyze", async (c) => {
+  const body = (await c.req.json().catch(() => ({}))) as {
+    cv_text?: string;
+    jd_text?: string;
+    language?: string;
+    model?: string;
+  };
+  const cvText = (body.cv_text || "").trim().slice(0, 20_000);
+  const jdText = (body.jd_text || "").trim().slice(0, 15_000);
+  if (cvText.length < 20 || jdText.length < 20) {
+    return c.json({ detail: "يرجى إدخال نص السيرة الذاتية والوصف الوظيفي معاً." }, 400);
+  }
+  try {
+    const prompt = `Output Language: ${langInstruction(body.language)}\n\nCandidate CV:\n---\n${cvText}\n---\n\nJob Description:\n---\n${jdText}\n---\n\nReturn the ATS Match JSON now.`;
+    const result = await generateWithGemini(c.env, {
+      prompt,
+      systemInstruction: ATS_SYSTEM_INSTRUCTION,
+      model: body.model || "gemini-3.5-flash",
+      jsonMode: true,
+    });
+    const ats = extractJsonObject(result.text);
+    const user = await resolveSessionUser(c);
+    let savedOutputId: number | null = null;
+    if (user) {
+      const ins = await c.env.DB.prepare(
+        `INSERT INTO user_outputs (user_id, service_type, title, summary, payload_json, created_at)
+         VALUES (?1, 'ats', ?2, ?3, ?4, ?5)`
+      )
+        .bind(
+          user.id,
+          `ATS Audit — ${String(ats.match_score ?? 0)}%`,
+          String(ats.verdict || "Match Analysis"),
+          JSON.stringify(ats),
+          nowIso()
+        )
+        .run();
+      savedOutputId = Number(ins.meta.last_row_id);
+      await c.env.DB.prepare(
+        "UPDATE users SET ats_audits = COALESCE(ats_audits, 0) + 1 WHERE id = ?1"
+      )
+        .bind(user.id)
+        .run();
+    }
+    return c.json({ status: "success", modelUsed: result.modelUsed, saved_output_id: savedOutputId, ats });
+  } catch (err) {
+    console.error("ATS error:", err);
+    return c.json({ detail: String(err instanceof Error ? err.message : err) }, 502);
+  }
+});
+
+app.post("/api/cover-letter/generate", async (c) => {
+  const body = (await c.req.json().catch(() => ({}))) as {
+    cv_text?: string;
+    target_role?: string;
+    company?: string;
+    jd_text?: string;
+    tone?: string;
+    language?: string;
+    model?: string;
+  };
+  const cvText = (body.cv_text || "").trim().slice(0, 20_000);
+  if (cvText.length < 20) {
+    return c.json({ detail: "يرجى إدخال نص السيرة الذاتية أولاً." }, 400);
+  }
+  try {
+    const prompt = `Output Language: ${langInstruction(body.language)}
+Target Role: ${body.target_role || "Not specified"}
+Company: ${body.company || "Not specified"}
+Tone: ${body.tone || "Executive"}
+${body.jd_text ? `Job Description:\n${body.jd_text.slice(0, 10_000)}\n` : ""}
+Candidate CV:\n---\n${cvText}\n---\n\nReturn the tailored cover letter JSON now.`;
+    const result = await generateWithGemini(c.env, {
+      prompt,
+      systemInstruction: COVER_LETTER_SYSTEM_INSTRUCTION,
+      model: body.model || "gemini-3.5-flash",
+      jsonMode: true,
+    });
+    const cover_letter = extractJsonObject(result.text);
+    const user = await resolveSessionUser(c);
+    let savedOutputId: number | null = null;
+    if (user) {
+      const ins = await c.env.DB.prepare(
+        `INSERT INTO user_outputs (user_id, service_type, title, summary, payload_json, created_at)
+         VALUES (?1, 'cover_letter', ?2, ?3, ?4, ?5)`
+      )
+        .bind(
+          user.id,
+          `Cover Letter — ${body.target_role || body.company || "Application"}`,
+          String(cover_letter.subject || ""),
+          JSON.stringify(cover_letter),
+          nowIso()
+        )
+        .run();
+      savedOutputId = Number(ins.meta.last_row_id);
+      await c.env.DB.prepare(
+        "UPDATE users SET cover_letters_generated = COALESCE(cover_letters_generated, 0) + 1 WHERE id = ?1"
+      )
+        .bind(user.id)
+        .run();
+    }
+    return c.json({ status: "success", modelUsed: result.modelUsed, saved_output_id: savedOutputId, cover_letter });
+  } catch (err) {
+    console.error("Cover letter error:", err);
+    return c.json({ detail: String(err instanceof Error ? err.message : err) }, 502);
+  }
+});
+
+app.post("/api/linkedin/optimize", async (c) => {
+  const body = (await c.req.json().catch(() => ({}))) as {
+    cv_text?: string;
+    target_role?: string;
+    language?: string;
+    model?: string;
+  };
+  const cvText = (body.cv_text || "").trim().slice(0, 20_000);
+  if (cvText.length < 20) {
+    return c.json({ detail: "يرجى إدخال نص السيرة الذاتية أو ملخص LinkedIn أولاً." }, 400);
+  }
+  try {
+    const prompt = `Output Language: ${langInstruction(body.language)}
+Target Role: ${body.target_role || "Not specified"}
+Candidate Profile / CV:\n---\n${cvText}\n---\n\nReturn the LinkedIn optimization JSON now.`;
+    const result = await generateWithGemini(c.env, {
+      prompt,
+      systemInstruction: LINKEDIN_SYSTEM_INSTRUCTION,
+      model: body.model || "gemini-3.5-flash",
+      jsonMode: true,
+    });
+    const linkedin = extractJsonObject(result.text);
+    const user = await resolveSessionUser(c);
+    let savedOutputId: number | null = null;
+    if (user) {
+      const ins = await c.env.DB.prepare(
+        `INSERT INTO user_outputs (user_id, service_type, title, summary, payload_json, created_at)
+         VALUES (?1, 'linkedin', ?2, ?3, ?4, ?5)`
+      )
+        .bind(
+          user.id,
+          `LinkedIn SEO — ${String(linkedin.seo_score ?? 85)}%`,
+          String(body.target_role || "Profile Optimization"),
+          JSON.stringify(linkedin),
+          nowIso()
+        )
+        .run();
+      savedOutputId = Number(ins.meta.last_row_id);
+      await c.env.DB.prepare(
+        "UPDATE users SET linkedin_audits = COALESCE(linkedin_audits, 0) + 1 WHERE id = ?1"
+      )
+        .bind(user.id)
+        .run();
+    }
+    return c.json({ status: "success", modelUsed: result.modelUsed, saved_output_id: savedOutputId, linkedin });
+  } catch (err) {
+    console.error("LinkedIn error:", err);
+    return c.json({ detail: String(err instanceof Error ? err.message : err) }, 502);
+  }
+});
+
+app.post("/api/portfolio/generate", async (c) => {
+  const body = (await c.req.json().catch(() => ({}))) as {
+    cv_text?: string;
+    full_name?: string;
+    language?: string;
+    model?: string;
+  };
+  const cvText = (body.cv_text || "").trim().slice(0, 20_000);
+  if (cvText.length < 20) {
+    return c.json({ detail: "يرجى إدخال نص السيرة الذاتية أولاً." }, 400);
+  }
+  try {
+    const lang = body.language === "en" ? "en" : "ar";
+    const prompt = `Language: ${langInstruction(lang)} (dir="${lang === "ar" ? "rtl" : "ltr"}")
+Candidate Name Hint: ${body.full_name || "Use name from CV"}
+Candidate CV:\n---\n${cvText}\n---\n\nGenerate the complete standalone HTML5 portfolio website now.`;
+    const result = await generateWithGemini(c.env, {
+      prompt,
+      systemInstruction: PORTFOLIO_SYSTEM_INSTRUCTION,
+      model: body.model || "gemini-3.5-flash",
+      jsonMode: false,
+    });
+    const html = cleanHtmlResponse(result.text);
+    const slug = generatePortfolioSlug(body.full_name);
+    const user = await resolveSessionUser(c);
+    const now = nowIso();
+    await c.env.DB.prepare(
+      `INSERT INTO portfolios (user_id, slug, title, language, theme, html_content, created_at)
+       VALUES (?1, ?2, ?3, ?4, 'executive_dark', ?5, ?6)`
+    )
+      .bind(user?.id ?? null, slug, body.full_name || "Executive Portfolio", lang, html, now)
+      .run();
+
+    if (user) {
+      await c.env.DB.prepare(
+        "UPDATE users SET portfolios_generated = COALESCE(portfolios_generated, 0) + 1 WHERE id = ?1"
+      )
+        .bind(user.id)
+        .run();
+    }
+
+    const origin = new URL(c.req.url).origin;
+    return c.json({
+      status: "success",
+      modelUsed: result.modelUsed,
+      slug,
+      url: `${origin}/p/${slug}`,
+    });
+  } catch (err) {
+    console.error("Portfolio error:", err);
+    return c.json({ detail: String(err instanceof Error ? err.message : err) }, 502);
+  }
+});
+
+app.get("/p/:slug", async (c) => {
+  const slug = c.req.param("slug");
+  const row = await c.env.DB.prepare(
+    "SELECT html_content FROM portfolios WHERE slug = ?1"
+  )
+    .bind(slug)
+    .first<{ html_content: string }>();
+  if (!row) {
+    return c.html(
+      `<!doctype html><html lang="ar" dir="rtl"><body style="font-family:sans-serif;background:#0b1120;color:#fff;text-align:center;padding:80px"><h1>البورتفوليو غير موجود</h1><p><a href="/" style="color:#38bdf8">العودة إلى HirePath AI™</a></p></body></html>`,
+      404
+    );
+  }
+  return c.html(row.html_content);
 });
 
 app.post("/api/ai/generate", async (c) => {
