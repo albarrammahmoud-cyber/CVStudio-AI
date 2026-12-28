@@ -25,6 +25,7 @@ import {
   PORTFOLIO_SYSTEM_INSTRUCTION,
 } from "./lib/studios";
 import { APP_HTML } from "./ui";
+import { LANDING_HTML } from "./landing";
 
 interface Env extends GeminiEnv {
   DB: D1Database;
@@ -910,8 +911,35 @@ app.post("/api/ai/generate", async (c) => {
   }
 });
 
-// ---------- Phase 2 Studio UI ----------
+// ---------- Contact Form (saved to Cloudflare D1) ----------
 
-app.get("/", (c) => c.html(APP_HTML));
+app.post("/api/contact", async (c) => {
+  const body = (await c.req.json().catch(() => ({}))) as {
+    name?: string;
+    email?: string;
+    subject?: string;
+    message?: string;
+  };
+  const name = (body.name || "").trim();
+  const email = (body.email || "").trim();
+  const subject = (body.subject || "General Inquiry").trim();
+  const message = (body.message || "").trim();
+  if (!name || !email || !message) {
+    return c.json({ detail: "الاسم والبريد والرسالة مطلوبة." }, 400);
+  }
+  await c.env.DB.prepare(
+    `INSERT INTO contact_messages (name, email, subject, message, status, created_at)
+     VALUES (?1, ?2, ?3, ?4, 'new', ?5)`
+  )
+    .bind(name, email, subject, message, nowIso())
+    .run();
+  return c.json({ status: "success" });
+});
+
+// ---------- Landing Page (/) & Studio Dashboard (/app) ----------
+
+app.get("/", (c) => c.html(LANDING_HTML));
+app.get("/app", (c) => c.html(APP_HTML));
+app.get("/login", (c) => c.redirect("/app"));
 
 export default app;

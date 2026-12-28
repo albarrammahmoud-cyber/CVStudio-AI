@@ -537,6 +537,7 @@ export const APP_HTML = `<!doctype html>
       <header class="topbar">
         <div class="topbar-group">
           <button class="btn btn-sm mobile-menu-btn" onclick="toggleSidebar(true)">☰</button>
+          <a href="/" class="btn btn-sm" data-ar="🏠 الرئيسية" data-en="🏠 Home">🏠 الرئيسية</a>
           <div class="copyright-chip" data-ar="© 2026 HirePath AI™ — جميع حقوق الملكية والتطوير محفوظة لـ د. م. محمود البرام" data-en="© 2026 HirePath AI™ — All rights reserved to Dr. Eng. Mahmoud Albarram">© 2026 HirePath AI™ — جميع حقوق الملكية والتطوير محفوظة لـ د. م. محمود البرام</div>
           <div class="theme-pills" id="theme-pills">
             <button data-t="dark" class="active" onclick="setTheme('dark')">🌙 ليلي</button>
