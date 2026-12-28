@@ -665,14 +665,14 @@ export const APP_HTML = `<!doctype html>
           </div>
         </section>
 
-        <!-- Hero Headline -->
-        <section class="hero">
+        <!-- Hero Headline (dynamically updated per active studio) -->
+        <section class="hero" id="section-hero">
           <div style="display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;margin-bottom:8px">
-            <span class="hero-badge" style="margin:0" data-ar="● تصدير 4 نسخ متكاملة: وورد (عربي/إنجليزي) وبي دي إف (عربي/إنجليزي)" data-en="● Export Vector PDF & Word (Arabic & English)">● تصدير 4 نسخ متكاملة: وورد (عربي/إنجليزي) وبي دي إف (عربي/إنجليزي)</span>
+            <span class="hero-badge" id="hero-badge" style="margin:0">● تصدير 4 نسخ متكاملة: وورد (عربي/إنجليزي) وبي دي إف (عربي/إنجليزي)</span>
             <button class="btn btn-gold btn-sm" onclick="openModal('guide-modal')" data-ar="📖 دليل الاستخدام" data-en="📖 User Guide">📖 دليل الاستخدام</button>
           </div>
-          <h1 data-ar="صناعة السير الذاتية التنفيذية بمعايير عالمية متكاملة" data-en="Executive Resume Architecture Built for Global ATS">صناعة السير الذاتية التنفيذية بمعايير عالمية متكاملة</h1>
-          <p data-ar="اختر الطريقة الأنسب لك: استطلاع رأي مهني مقسم إلى الأقسام المعتمدة عالمياً، أو رفع ملف وورد أو بي دي إف مع التحليل الذكي وبناء كافة مستنداتك المهنية." data-en="Choose your path: structured global career survey, or upload PDF/DOCX for instant AI engineering across all 7 career studios.">اختر الطريقة الأنسب لك: استطلاع رأي مهني مقسم إلى الأقسام المعتمدة عالمياً، أو رفع ملف وورد أو بي دي إف مع التحليل الذكي وبناء كافة مستنداتك المهنية.</p>
+          <h1 id="hero-title">صناعة السير الذاتية التنفيذية بمعايير عالمية متكاملة</h1>
+          <p id="hero-sub">اختر الطريقة الأنسب لك: استطلاع رأي مهني مقسم إلى الأقسام المعتمدة عالمياً، أو رفع ملف وورد أو بي دي إف مع التحليل الذكي وبناء كافة مستنداتك المهنية.</p>
         </section>
 
         <!-- Two Big Entry Mode Cards (matches Railway flagship) -->
@@ -1058,18 +1058,119 @@ let authToken = localStorage.getItem('hp_cf_token') || '';
 const doneMap = JSON.parse(localStorage.getItem('hp_cf_done') || '{}');
 
 const STUDIO_META = {
-  cv:   { ar:'استوديو السير الذاتية',   en:'CV Studio',         btn:'✨ هندسة السيرة الذاتية بالذكاء الاصطناعي' },
-  ats:  { ar:'محلل التوافق ATS',         en:'ATS Analyzer',      btn:'🎯 تحليل التوافق مع الوصف الوظيفي' },
-  cl:   { ar:'مولّد خطابات التقديم',     en:'Cover Letter',      btn:'✉️ توليد خطاب التقديم المخصص' },
-  li:   { ar:'محسّن LinkedIn الشامل',    en:'LinkedIn SEO',      btn:'💼 تحسين ملف LinkedIn بالـ SEO' },
-  jobs: { ar:'فرص العمل المتوافقة',      en:'AI Job Matches',    btn:'💼 اكتشف أفضل الوظائف المتوافقة' },
-  iv:   { ar:'التجهيز للانترفيو',        en:'Interview Prep',    btn:'🎤 تجهيز أسئلة المقابلة وإجابات STAR' },
-  pf:   { ar:'استوديو البورتفوليو',      en:'Portfolio Studio',  btn:'🌐 بناء موقع البورتفوليو الحي الآن' },
-  hist: { ar:'جلساتي ومخرجاتي',          en:'My History',        btn:'' },
-  crm:  { ar:'المشتركين والعملاء (CRM)', en:'Subscribers CRM',   btn:'' },
-  rbac: { ar:'الأدوار والصلاحيات',       en:'Roles & RBAC',      btn:'' },
-  msgs: { ar:'رسائل التواصل',            en:'Contact Inbox',     btn:'' },
+  cv:   {
+    ar:'استوديو السير الذاتية', en:'CV Studio', btn:'✨ هندسة السيرة الذاتية بالذكاء الاصطناعي',
+    badgeAr:'● تصدير 4 نسخ متكاملة: وورد (عربي/إنجليزي) وبي دي إف (عربي/إنجليزي)',
+    badgeEn:'● Export Vector PDF & Word (Arabic & English)',
+    h1Ar:'صناعة السير الذاتية التنفيذية بمعايير عالمية متكاملة',
+    h1En:'Executive Resume Architecture Built for Global ATS',
+    subAr:'اختر الطريقة الأنسب لك: استطلاع رأي مهني مقسم إلى الأقسام المعتمدة عالمياً، أو رفع ملف وورد أو بي دي إف مع التحليل الذكي وبناء كافة مستنداتك المهنية.',
+    subEn:'Choose your path: structured global career survey, or upload PDF/DOCX for instant ATS engineering.',
+  },
+  ats:  {
+    ar:'محلل التوافق ATS', en:'ATS Analyzer', btn:'🎯 تحليل التوافق مع الوصف الوظيفي',
+    badgeAr:'🎯 محلل التوافق مع الوصف الوظيفي — مدعوم بالذكاء الاصطناعي',
+    badgeEn:'🎯 AI Job Match & Keyword Cloud Analyzer',
+    h1Ar:'محلل التوافق مع الوصف الوظيفي (نظام الفحص الذكي)',
+    h1En:'ATS Compatibility & Keyword Gap Analyzer',
+    subAr:'أضف الوصف الوظيفي وقيّم مدى توافق سيرتك الذاتية مع متطلبات الوظيفة بنسبة مئوية دقيقة مع خريطة تحسين فورية للوصول لنسبة 100%.',
+    subEn:'Compare your resume against any job description with a precise match score and actionable gap closure plan.',
+  },
+  cl:   {
+    ar:'مولّد خطابات التقديم', en:'Cover Letter', btn:'✉️ توليد خطاب التقديم المخصص',
+    badgeAr:'✉️ استوديو خطابات التقديم التنفيذية',
+    badgeEn:'✉️ Executive Cover Letter Studio',
+    h1Ar:'مولّد خطابات التقديم الاحترافية المخصّصة لكل وظيفة',
+    h1En:'Tailored Executive Cover Letter Generator',
+    subAr:'أنشئ خطاب تقديم مقنعاً ومخصصاً باسم الشركة والمسمى الوظيفي بنبرة احترافية متوافقة تماماً مع خبراتك الحقيقية.',
+    subEn:'Generate persuasive, role-specific cover letters grounded strictly in your real career achievements.',
+  },
+  li:   {
+    ar:'محسّن LinkedIn الشامل', en:'LinkedIn SEO', btn:'💼 تحسين ملف LinkedIn بالـ SEO',
+    badgeAr:'💼 تحسين محركات البحث لملف LinkedIn (Recruiter SEO)',
+    badgeEn:'💼 LinkedIn Recruiter SEO Optimizer',
+    h1Ar:'محسّن ملف LinkedIn الشامل لزيادة ظهورك أمام مسؤولي التوظيف',
+    h1En:'Comprehensive LinkedIn Profile & SEO Optimizer',
+    subAr:'احصل على 3 عناوين مهنية جذابة، قسم نبذة عني (About) جاهز للنسخ، ومهارات استراتيجية ترفع فرص تواصلك مع الشركات.',
+    subEn:'Get 3 SEO headlines, a copy-ready About section, and recruiter-targeted skill upgrades.',
+  },
+  jobs: {
+    ar:'فرص العمل المتوافقة', en:'AI Job Matches', btn:'💼 اكتشف أفضل الوظائف المتوافقة',
+    badgeAr:'🔍 محرك مطابقة الوظائف الذكي',
+    badgeEn:'🔍 AI Career & Job Matching Engine',
+    h1Ar:'اكتشف أفضل فرص العمل المتوافقة مع خبراتك تلقائياً',
+    h1En:'Smart Job Role Matching Powered by Your CV',
+    subAr:'يحلل الوكيل الذكي مسارك الوظيفي ويرشّح لك أدق المسميات الوظيفية والنطاق التقديري للرواتب مع روابط بحث مباشرة على LinkedIn وWuzzuf.',
+    subEn:'Discover best-fit job titles, estimated salary bands, and direct LinkedIn & Wuzzuf search links.',
+  },
+  iv:   {
+    ar:'التجهيز للانترفيو', en:'Interview Prep', btn:'🎤 تجهيز أسئلة المقابلة وإجابات STAR',
+    badgeAr:'🎤 محاكي المقابلات الشخصية (HR & Technical)',
+    badgeEn:'🎤 AI Interview Coach & STAR Simulator',
+    h1Ar:'التجهيز الكامل للمقابلات الشخصية مع إجابات نموذجية بطريقة STAR',
+    h1En:'Executive Interview Prep with STAR Model Answers',
+    subAr:'احصل على عرض تعريفي 60 ثانية، أسئلة HR وفنية مستخرجة من سيرتك الذاتية، وإجابات قيادية مقنعة مع أسئلة ذكية تطرحها على المحاوِر.',
+    subEn:'Receive a 60-second pitch, tailored HR & technical questions, STAR answers, and smart questions to ask.',
+  },
+  pf:   {
+    ar:'استوديو البورتفوليو', en:'Portfolio Studio', btn:'🌐 بناء موقع البورتفوليو الحي الآن',
+    badgeAr:'🌐 استوديو مواقع البورتفوليو الشخصية (مستضافة مجاناً)',
+    badgeEn:'🌐 Live Executive Portfolio Website Builder',
+    h1Ar:'حوّل سيرتك الذاتية إلى موقع بورتفوليو شخصي حي خلال ثوانٍ',
+    h1En:'Turn Your CV Into a Live Personal Portfolio Website',
+    subAr:'أنشئ صفحة شخصية عصرية ومتجاوبة مع الجوال تُستضاف فوراً على رابط عام مجاني داخل شبكة Cloudflare لمشاركتها مع الشركات.',
+    subEn:'Publish a sleek, responsive personal portfolio website hosted free on a shareable Cloudflare URL.',
+  },
+  hist: {
+    ar:'جلساتي ومخرجاتي', en:'My History', btn:'',
+    badgeAr:'🕘 الأرشيف السحابي المشفّر (Cloudflare D1)',
+    badgeEn:'🕘 Encrypted Cloud Output History',
+    h1Ar:'جلساتي ومخرجاتي المحفوظة في السحابة',
+    h1En:'Your Saved Career Documents & Audit History',
+    subAr:'استعرض كافة السير الذاتية وتقارير ATS وخطابات التقديم والتحليلات التي أنجزتها واسترجعها أو احذفها في أي وقت.',
+    subEn:'Browse, reopen, or delete every CV, ATS audit, cover letter, and analysis saved in D1.',
+  },
+  crm:  {
+    ar:'المشتركين والعملاء (CRM)', en:'Subscribers CRM', btn:'',
+    badgeAr:'👑 لوحة تحكم مدير المنصة — CRM',
+    badgeEn:'👑 Platform Admin Console — CRM',
+    h1Ar:'إدارة المشتركين والعملاء والاشتراكات',
+    h1En:'Subscribers, Plans & Quota Management',
+    subAr:'راقب مؤشرات الأداء، أضف مشتركين جدداً، جدّد الاشتراكات (+30 يوم متراكم)، وامنح المهام المجانية بضغطة واحدة.',
+    subEn:'Track platform KPIs, manage subscribers, stack +30-day renewals, and grant free task quotas.',
+  },
+  rbac: {
+    ar:'الأدوار والصلاحيات', en:'Roles & RBAC', btn:'',
+    badgeAr:'🛡️ التحكم في الصلاحيات (Role-Based Access Control)',
+    badgeEn:'🛡️ Role-Based Access Control (RBAC)',
+    h1Ar:'إدارة الأدوار الوظيفية وصلاحيات الوصول',
+    h1En:'Manage Roles & Access Permissions',
+    subAr:'تحكّم بدقة في صلاحيات مدير النظام، المشترك الاحترافي (PRO)، والمستخدم الأساسي واحفظ التغييرات فوراً في قاعدة البيانات.',
+    subEn:'Configure fine-grained permissions for Admin, PRO, and Basic roles stored directly in D1.',
+  },
+  msgs: {
+    ar:'رسائل التواصل', en:'Contact Inbox', btn:'',
+    badgeAr:'📨 صندوق رسائل الزوار والشركات',
+    badgeEn:'📨 Visitor & Enterprise Contact Inbox',
+    h1Ar:'رسائل التواصل والاستفسارات الواردة',
+    h1En:'Incoming Contact & Inquiry Messages',
+    subAr:'تابع كافة الطلبات والاستفسارات المرسلة من نموذج «تواصل معنا» في صفحة الهبوط مباشرة.',
+    subEn:'Review all inquiries submitted through the landing page contact form in real time.',
+  },
 };
+
+function updateSectionHero(s){
+  const m = STUDIO_META[s] || STUDIO_META.cv;
+  const isAr = uiLang === 'ar';
+  const badge = document.getElementById('hero-badge');
+  const title = document.getElementById('hero-title');
+  const sub = document.getElementById('hero-sub');
+  if (badge) badge.textContent = isAr ? m.badgeAr : m.badgeEn;
+  if (title) title.textContent = isAr ? m.h1Ar : m.h1En;
+  if (sub) sub.textContent = isAr ? m.subAr : m.subEn;
+  const ec = document.getElementById('entry-cards');
+  if (ec) ec.style.display = (s === 'cv') ? 'grid' : 'none';
+}
 
 function openModal(id){ document.getElementById(id)?.classList.add('show'); }
 function closeModal(id){ document.getElementById(id)?.classList.remove('show'); }
@@ -1162,6 +1263,7 @@ function toggleLang(){
     if (val) el.textContent = val;
   });
   document.getElementById('panel-title').textContent = STUDIO_META[activeStudio][uiLang];
+  updateSectionHero(activeStudio);
 }
 function updateCharCount(){
   const len = (document.getElementById('raw-text').value || '').length;
@@ -1171,6 +1273,7 @@ function markDone(key){
   doneMap[key] = true;
   localStorage.setItem('hp_cf_done', JSON.stringify(doneMap));
   renderReadiness();
+  updateSectionHero('cv');
 }
 function renderReadiness(){
   const weights = { cv:25, ats:20, li:20, pf:20, iv:15 };
@@ -1187,6 +1290,7 @@ function renderReadiness(){
 function switchStudio(s){
   activeStudio = s;
   toggleSidebar(false);
+  updateSectionHero(s);
   document.querySelectorAll('.nav-item').forEach(b => b.classList.toggle('active', b.dataset.s === s));
   document.querySelectorAll('.pane').forEach(p => p.classList.remove('active'));
   document.getElementById('pane-' + s).classList.add('active');
@@ -1263,6 +1367,7 @@ async function init(){
     document.getElementById('modal-ai-model').value = savedModel;
   }
   renderReadiness();
+  updateSectionHero('cv');
   try {
     const d = await (await fetch('/api/ai/status')).json();
     document.getElementById('ai-dot').className = d.configured ? 'dot' : 'dot warn';
