@@ -413,6 +413,71 @@ export const APP_HTML = `<!doctype html>
     .auth-tabs button{border:none;background:transparent;color:var(--muted);padding:8px;border-radius:8px;font-family:inherit;font-weight:700;cursor:pointer}
     .auth-tabs button.active{background:linear-gradient(135deg,#2563eb,#0ea5e9);color:#fff}
 
+    /* Executive Admin CRM / RBAC / Inbox Styles */
+    .admin-hero{
+      background:linear-gradient(135deg,rgba(37,99,235,.16),rgba(15,23,42,.92) 60%);
+      border:1px solid rgba(56,189,248,.28);border-radius:16px;padding:18px 20px;
+      display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:16px;
+    }
+    html.light .admin-hero{background:linear-gradient(135deg,rgba(37,99,235,.08),#fff 65%)}
+    .admin-hero h3{margin:0;font-size:17px;font-weight:900;display:flex;align-items:center;gap:8px}
+    .admin-hero p{margin:4px 0 0;font-size:12px;color:var(--muted)}
+    .kpi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:16px}
+    .kpi-card{
+      background:var(--surface-2);border:1px solid var(--border);border-radius:15px;padding:15px 16px;
+      position:relative;overflow:hidden;transition:.16s;
+    }
+    .kpi-card:hover{border-color:rgba(56,189,248,.4);transform:translateY(-1px)}
+    .kpi-card::before{content:'';position:absolute;top:0;inset-inline:0;height:3px;background:var(--kpi-color,#38bdf8)}
+    .kpi-val{font-family:var(--font-en);font-size:26px;font-weight:900;line-height:1.1;color:var(--text)}
+    .kpi-lbl{font-size:11.5px;color:var(--muted);font-weight:700;margin-top:4px}
+    .sub-grid{display:grid;gap:12px}
+    .sub-card{
+      background:var(--surface-2);border:1px solid var(--border);border-radius:16px;padding:16px 18px;
+      display:flex;flex-direction:column;gap:12px;transition:.16s;
+    }
+    .sub-card:hover{border-color:rgba(56,189,248,.42)}
+    .sub-top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+    .sub-ident{display:flex;align-items:center;gap:12px}
+    .sub-avatar{
+      width:44px;height:44px;border-radius:13px;flex-shrink:0;font-family:var(--font-en);
+      font-weight:900;font-size:17px;color:#fff;display:flex;align-items:center;justify-content:center;
+      background:linear-gradient(135deg,#0d9488,#0284c7);box-shadow:0 8px 20px rgba(2,132,199,.25);
+    }
+    .sub-avatar.admin{background:linear-gradient(135deg,#4f46e5,#2563eb)}
+    .sub-avatar.pro{background:linear-gradient(135deg,#059669,#10b981)}
+    .sub-badges{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+    .pill-role{padding:3px 10px;border-radius:999px;font-size:10.5px;font-weight:800;font-family:var(--font-en);text-transform:uppercase}
+    .pr-admin{background:rgba(99,102,241,.2);color:#a5b4fc;border:1px solid rgba(99,102,241,.45)}
+    .pr-pro{background:rgba(16,185,129,.18);color:#6ee7b7;border:1px solid rgba(16,185,129,.42)}
+    .pr-basic{background:rgba(148,163,184,.16);color:#cbd5e1;border:1px solid rgba(148,163,184,.3)}
+    html.light .pr-basic{color:#334155}
+    .sub-controls{
+      display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;
+      padding-top:10px;border-top:1px solid var(--border);
+    }
+    .quota-strip{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+    .q-pill{
+      font-family:var(--font-en);font-size:11px;font-weight:700;padding:3px 8px;border-radius:7px;
+      background:var(--input);border:1px solid var(--border);color:var(--text-soft);
+    }
+    .grant-bar{
+      display:flex;align-items:center;gap:6px;flex-wrap:wrap;
+      background:rgba(245,158,11,.06);border:1px solid rgba(245,158,11,.24);border-radius:12px;padding:8px 10px;
+    }
+    .rbac-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px}
+    .rbac-card{background:var(--surface-2);border:1px solid var(--border);border-radius:16px;padding:18px;display:flex;flex-direction:column;gap:12px}
+    .perm-row{
+      display:flex;align-items:center;justify-content:space-between;gap:10px;
+      background:var(--input);border:1px solid var(--border);border-radius:10px;padding:9px 12px;
+      font-size:12.5px;cursor:pointer;transition:.14s;
+    }
+    .perm-row:hover{border-color:rgba(56,189,248,.4)}
+    .msg-card{
+      background:var(--surface-2);border:1px solid var(--border);border-inline-start:3px solid #38bdf8;
+      border-radius:14px;padding:16px 18px;display:flex;flex-direction:column;gap:6px;
+    }
+
     /* Toast */
     #toast{
       position:fixed;bottom:22px;left:50%;transform:translateX(-50%) translateY(90px);
@@ -823,48 +888,43 @@ export const APP_HTML = `<!doctype html>
 
             <!-- Admin CRM Pane -->
             <div id="pane-crm" class="pane">
-              <div class="toolbar">
-                <strong style="font-size:16px">👥 إدارة المشتركين والعملاء (CRM — Cloudflare D1)</strong>
+              <div class="admin-hero">
+                <div>
+                  <h3>👥 إدارة المشتركين والعملاء (CRM)</h3>
+                  <p>تحكم كامل في الحسابات، الباقات، تجديد الاشتراكات (+30 يوم متراكم)، ومنح المهام المجانية — متصل بـ Cloudflare D1.</p>
+                </div>
                 <div class="topbar-group">
-                  <input id="crm-search" oninput="renderCRMTable()" placeholder="بحث بالاسم أو البريد..." style="width:200px;padding:6px 10px;font-size:12px" />
+                  <input id="crm-search" oninput="renderCRMTable()" placeholder="🔎 بحث بالاسم أو البريد أو اليوزر..." style="width:230px;padding:8px 12px;font-size:12.5px" />
                   <button class="btn btn-primary btn-sm" onclick="openModal('sub-modal')">+ إضافة مشترك جديد</button>
                   <button class="btn btn-sm" onclick="loadCRM()">↻ تحديث</button>
                 </div>
               </div>
-              <div id="crm-kpis" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-bottom:14px"></div>
-              <div style="overflow-x:auto">
-                <table style="width:100%;border-collapse:collapse;font-size:12.5px">
-                  <thead>
-                    <tr style="border-bottom:1px solid var(--border);color:var(--muted);text-align:start">
-                      <th style="padding:9px">#</th>
-                      <th style="padding:9px">المستخدم</th>
-                      <th style="padding:9px">الدور / الباقة</th>
-                      <th style="padding:9px">الانتهاء</th>
-                      <th style="padding:9px">الاستخدام</th>
-                      <th style="padding:9px">إجراءات سريعة</th>
-                    </tr>
-                  </thead>
-                  <tbody id="crm-tbody"></tbody>
-                </table>
-              </div>
+              <div id="crm-kpis" class="kpi-grid"></div>
+              <div id="crm-cards" class="sub-grid"></div>
             </div>
 
             <!-- Admin RBAC Pane -->
             <div id="pane-rbac" class="pane">
-              <div class="toolbar">
-                <strong style="font-size:16px">🛡️ إدارة الأدوار والصلاحيات (RBAC)</strong>
+              <div class="admin-hero">
+                <div>
+                  <h3>🛡️ إدارة الأدوار والصلاحيات (RBAC)</h3>
+                  <p>تخصيص صلاحيات كل دور وظيفي في المنصة (مدير النظام، مشترك احترافي PRO، مستخدم أساسي).</p>
+                </div>
                 <button class="btn btn-sm" onclick="loadRBAC()">↻ تحديث</button>
               </div>
-              <div id="rbac-list" style="display:grid;gap:12px"></div>
+              <div id="rbac-list" class="rbac-grid"></div>
             </div>
 
             <!-- Admin Contact Messages Pane -->
             <div id="pane-msgs" class="pane">
-              <div class="toolbar">
-                <strong style="font-size:16px">📨 رسائل التواصل الواردة من صفحة الهبوط</strong>
+              <div class="admin-hero">
+                <div>
+                  <h3>📨 صندوق رسائل التواصل الواردة</h3>
+                  <p>كافة الاستفسارات وطلبات الباقات المرسَلة من نموذج «تواصل معنا» في صفحة الهبوط.</p>
+                </div>
                 <button class="btn btn-sm" onclick="loadMessages()">↻ تحديث</button>
               </div>
-              <div id="msgs-list" style="display:grid;gap:10px"></div>
+              <div id="msgs-list" class="sub-grid"></div>
             </div>
           </div>
         </section>
@@ -1491,11 +1551,11 @@ async function loadCRM(){
       const s = await stR.json();
       document.getElementById('crm-kpis').innerHTML = [
         ['إجمالي المستخدمين', s.total_users, '#38bdf8'],
-        ['مشتركين PRO', s.pro_users, '#34d399'],
-        ['المخرجات المحفوظة', s.total_outputs, '#c084fc'],
-        ['مواقع البورتفوليو', s.total_portfolios, '#fbbf24'],
-        ['رسائل التواصل', s.total_messages, '#60a5fa'],
-      ].map(([l,v,c]) => '<div class="subbox" style="margin:0;text-align:center"><div style="font-size:24px;font-weight:900;color:'+c+'">'+v+'</div><small style="color:var(--muted)">'+l+'</small></div>').join('');
+        ['مشتركين PRO', s.pro_users, '#10b981'],
+        ['المخرجات المحفوظة', s.total_outputs, '#a855f7'],
+        ['مواقع البورتفوليو', s.total_portfolios, '#f59e0b'],
+        ['رسائل التواصل', s.total_messages, '#3b82f6'],
+      ].map(([l,v,c]) => '<div class="kpi-card" style="--kpi-color:'+c+'"><div class="kpi-val">'+v+'</div><div class="kpi-lbl">'+l+'</div></div>').join('');
     }
     if (subR.ok) {
       const d = await subR.json();
@@ -1507,24 +1567,49 @@ async function loadCRM(){
 function renderCRMTable(){
   const q = (document.getElementById('crm-search')?.value || '').toLowerCase();
   const rows = crmRows.filter(u => !q || (u.full_name+' '+u.email+' '+u.username).toLowerCase().includes(q));
-  document.getElementById('crm-tbody').innerHTML = rows.map(u =>
-    '<tr style="border-bottom:1px solid var(--border)">'+
-      '<td style="padding:9px">'+u.id+'</td>'+
-      '<td style="padding:9px"><strong>'+esc(u.full_name)+'</strong><br><small style="color:var(--muted)">'+esc(u.email)+'</small></td>'+
-      '<td style="padding:9px"><select onchange="updateSubRole('+u.id+',this.value)" style="width:auto;padding:4px 8px;font-size:11.5px">'+
-        '<option value="basic"'+(u.role_id==='basic'?' selected':'')+'>Basic</option>'+
-        '<option value="pro"'+(u.role_id==='pro'?' selected':'')+'>PRO</option>'+
-        '<option value="admin"'+(u.role_id==='admin'?' selected':'')+'>Admin</option>'+
-      '</select></td>'+
-      '<td style="padding:9px;font-family:var(--font-en);font-size:11.5px">'+esc(u.subscription_expiry||'—')+'</td>'+
-      '<td style="padding:9px;font-size:11.5px">CV: '+(u.cvs_generated||0)+' • ATS: '+(u.ats_audits||0)+'</td>'+
-      '<td style="padding:9px;display:flex;gap:5px;flex-wrap:wrap">'+
-        '<button class="btn btn-ok btn-sm" onclick="renewSub('+u.id+')">+30 يوم</button>'+
-        '<button class="btn btn-sm" onclick="grantSub('+u.id+',\\'cv\\')">+1 CV</button>'+
-        '<button class="btn btn-danger btn-sm" onclick="deleteSub('+u.id+')">حذف</button>'+
-      '</td>'+
-    '</tr>'
-  ).join('') || '<tr><td colspan="6" style="padding:18px;text-align:center;color:var(--muted)">لا توجد نتائج</td></tr>';
+  document.getElementById('crm-cards').innerHTML = rows.map(u => {
+    const initial = esc((u.full_name || u.email || 'U').trim().charAt(0).toUpperCase());
+    const roleCls = u.role_id==='admin' ? 'pr-admin' : (u.role_id==='pro' ? 'pr-pro' : 'pr-basic');
+    const avCls = u.role_id==='admin' ? ' admin' : (u.role_id==='pro' ? ' pro' : '');
+    return '<div class="sub-card">'+
+      '<div class="sub-top">'+
+        '<div class="sub-ident">'+
+          '<div class="sub-avatar'+avCls+'">'+initial+'</div>'+
+          '<div>'+
+            '<div class="sub-badges"><strong style="font-size:15px">'+esc(u.full_name)+'</strong><span class="pill-role '+roleCls+'">'+esc(u.role_id)+'</span><span class="q-pill" style="color:#6ee7b7">'+esc(u.subscription_status||'active')+'</span></div>'+
+            '<div style="font-size:12px;color:var(--muted);margin-top:2px">'+esc(u.email)+' • @'+esc(u.username)+(u.subscription_expiry?' • ينتهي: '+esc(u.subscription_expiry):'')+'</div>'+
+          '</div>'+
+        '</div>'+
+        '<div class="topbar-group">'+
+          '<select onchange="updateSubRole('+u.id+',this.value)" style="width:auto;padding:6px 10px;font-size:12px">'+
+            '<option value="basic"'+(u.role_id==='basic'?' selected':'')+'>Basic</option>'+
+            '<option value="pro"'+(u.role_id==='pro'?' selected':'')+'>PRO</option>'+
+            '<option value="admin"'+(u.role_id==='admin'?' selected':'')+'>Admin</option>'+
+          '</select>'+
+          '<button class="btn btn-ok btn-sm" onclick="renewSub('+u.id+')">🔄 تجديد +30 يوم</button>'+
+          '<button class="btn btn-danger btn-sm" onclick="deleteSub('+u.id+')">حذف</button>'+
+        '</div>'+
+      '</div>'+
+      '<div class="sub-controls">'+
+        '<div class="quota-strip">'+
+          '<span class="q-pill">CV: '+(u.cvs_generated||0)+'</span>'+
+          '<span class="q-pill">ATS: '+(u.ats_audits||0)+'</span>'+
+          '<span class="q-pill">CL: '+(u.cover_letters_generated||0)+'</span>'+
+          '<span class="q-pill">LI: '+(u.linkedin_audits||0)+'</span>'+
+          '<span class="q-pill">IV: '+(u.interview_preps||0)+'</span>'+
+          '<span class="q-pill">Jobs: '+(u.jobs_searches||0)+'</span>'+
+        '</div>'+
+        '<div class="grant-bar">'+
+          '<span style="font-size:11px;font-weight:800;color:#fbbf24">🎁 منح مجاني:</span>'+
+          '<button class="btn btn-sm" onclick="grantSub('+u.id+',\\'cv\\')">+1 CV</button>'+
+          '<button class="btn btn-sm" onclick="grantSub('+u.id+',\\'ats\\')">+1 ATS</button>'+
+          '<button class="btn btn-sm" onclick="grantSub('+u.id+',\\'cl\\')">+1 خطاب</button>'+
+          '<button class="btn btn-sm" onclick="grantSub('+u.id+',\\'linkedin\\')">+1 LinkedIn</button>'+
+          '<button class="btn btn-sm" onclick="grantSub('+u.id+',\\'interview\\')">+1 انترفيو</button>'+
+        '</div>'+
+      '</div>'+
+    '</div>';
+  }).join('') || '<div class="subbox" style="text-align:center;color:var(--muted)">لا توجد نتائج مطابقة للبحث</div>';
 }
 async function createSubscriber(){
   const err = document.getElementById('sub-err'); err.className='alert err';
@@ -1569,13 +1654,17 @@ async function loadRBAC(){
   if(!r.ok) return;
   const d = await r.json();
   const perms = d.all_permissions || [];
-  document.getElementById('rbac-list').innerHTML = (d.roles||[]).map(role =>
-    '<div class="subbox" data-role="'+esc(role.role_id)+'">'+
-      '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><strong>'+esc(role.name_ar)+' ('+esc(role.role_id)+')</strong><button class="btn btn-primary btn-sm" onclick="saveRBAC(\\''+esc(role.role_id)+'\\')">حفظ الصلاحيات</button></div>'+
-      '<div style="display:flex;flex-wrap:wrap;gap:10px">'+
-      perms.map(p => '<label style="display:inline-flex;align-items:center;gap:6px;font-size:12px;cursor:pointer"><input type="checkbox" style="width:auto" value="'+esc(p.key)+'" '+(role.permissions.includes(p.key)?'checked':'')+' /> '+esc(p.label_ar)+'</label>').join('')+
-      '</div></div>'
-  ).join('');
+  document.getElementById('rbac-list').innerHTML = (d.roles||[]).map(role => {
+    const rc = role.role_id==='admin' ? 'pr-admin' : (role.role_id==='pro' ? 'pr-pro' : 'pr-basic');
+    return '<div class="rbac-card" data-role="'+esc(role.role_id)+'">'+
+      '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding-bottom:10px;border-bottom:1px solid var(--border)">'+
+        '<div><span class="pill-role '+rc+'">'+esc(role.role_id)+'</span> <strong style="font-size:14.5px;margin-inline-start:6px">'+esc(role.name_ar)+'</strong><div style="font-size:11.5px;color:var(--muted);margin-top:3px">'+esc(role.description_ar||'')+'</div></div>'+
+        '<button class="btn btn-primary btn-sm" onclick="saveRBAC(\\''+esc(role.role_id)+'\\')">💾 حفظ</button>'+
+      '</div>'+
+      '<div style="display:flex;flex-direction:column;gap:7px">'+
+      perms.map(p => '<label class="perm-row"><span>'+esc(p.label_ar)+'</span><input type="checkbox" style="width:16px;height:16px;accent-color:#0ea5e9" value="'+esc(p.key)+'" '+(role.permissions.includes(p.key)?'checked':'')+' /></label>').join('')+
+      '</div></div>';
+  }).join('');
 }
 async function saveRBAC(roleId){
   const box = document.querySelector('[data-role="'+roleId+'"]');
@@ -1589,8 +1678,8 @@ async function loadMessages(){
   const d = await r.json();
   const list = d.messages || [];
   document.getElementById('msgs-list').innerHTML = list.length ? list.map(m =>
-    '<div class="subbox"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><strong>'+esc(m.subject)+'</strong><small style="color:var(--muted)">'+esc((m.created_at||'').slice(0,16).replace('T',' '))+'</small></div><div style="font-size:12px;color:#38bdf8;margin:4px 0">'+esc(m.name)+' — '+esc(m.email)+'</div><p style="margin:6px 0 0;font-size:13px;line-height:1.6">'+esc(m.message)+'</p></div>'
-  ).join('') : '<div class="subbox"><small style="color:var(--muted)">لا توجد رسائل واردة بعد.</small></div>';
+    '<div class="msg-card"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center"><strong style="font-size:14.5px">'+esc(m.subject)+'</strong><span class="q-pill">'+esc((m.created_at||'').slice(0,16).replace('T',' '))+'</span></div><div style="font-size:12px;color:#38bdf8;font-weight:700">👤 '+esc(m.name)+' • '+esc(m.email)+'</div><p style="margin:4px 0 0;font-size:13px;line-height:1.7;color:var(--text-soft)">'+esc(m.message)+'</p></div>'
+  ).join('') : '<div class="subbox" style="text-align:center;color:var(--muted)">لا توجد رسائل واردة بعد.</div>';
 }
 
 init();
