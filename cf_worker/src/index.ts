@@ -18,6 +18,8 @@ import {
   cleanHtmlResponse,
   COVER_LETTER_SYSTEM_INSTRUCTION,
   generatePortfolioSlug,
+  INTERVIEW_SYSTEM_INSTRUCTION,
+  JOBS_SYSTEM_INSTRUCTION,
   langInstruction,
   LINKEDIN_SYSTEM_INSTRUCTION,
   PORTFOLIO_SYSTEM_INSTRUCTION,
@@ -308,6 +310,80 @@ app.post("/api/auth/logout", async (c) => {
   deleteCookie(c, SESSION_COOKIE, { path: "/" });
   return c.json({ status: "logged_out" });
 });
+
+app.post("/api/auth/change-password", async (c) => {
+  const user = await resolveSessionUser(c);
+  if (!user) return c.json({ detail: "يجب تسجيل الدخول أولاً." }, 401);
+
+  const body = (await c.req.json().catch(() => ({}))) as {
+    current_password?: string;
+    new_password?: string;
+  };
+  const currentPassword = body.current_password || "";
+  const newPassword = body.new_password || "";
+
+  if (!currentPassword || !newPassword) {
+    return c.json({ detail: "أدخل كلمة المرور الحالية والجديدة." }, 400);
+  }
+  if (newPassword.length < 6) {
+    return c.json({ detail: "كلمة المرور الجديدة يجب أن تكون 6 أحرف على الأقل." }, 400);
+  }
+
+  const row = await c.env.DB.prepare("SELECT password_hash FROM users WHERE id = ?1")
+    .bind(user.id)
+    .first<{ password_hash: string }>();
+  if (!row || !(await verifyPassword(currentPassword, row.password_hash))) {
+    return c.json({ detail: "كلمة المرور الحالية غير صحيحة." }, 400);
+  }
+
+  const newHash = await hashPassword(newPassword);
+  await c.env.DB.prepare("UPDATE users SET password_hash = ?1 WHERE id = ?2")
+    .bind(newHash, user.id)
+    .run();
+
+  return c.json({ status: "success", message: "تم تحديث كلمة المرور بنجاح." });
+});
+
+app.get("/api/plans", (c) =>
+  c.json({
+    plans: [
+      {
+        code: "basic",
+        name_ar: "الباقة الأساسية (Basic)",
+        name_en: "Basic Starter",
+        price_egp: 0,
+        period_ar: "مجانية حالياً (Cloudflare Edition)",
+        features_ar: ["إنشاء سيرة ذاتية ATS", "فحص التوافق مع الوظيفة", "تصدير PDF و Word مجاناً"],
+      },
+      {
+        code: "pro",
+        name_ar: "الباقة الاحترافية (PRO)",
+        name_en: "PRO Executive",
+        price_egp: 299,
+        period_ar: "شهرياً",
+        features_ar: [
+          "جميع الاستوديوهات السبعة كاملة",
+          "تصدير 4 نسخ (عربي/إنجليزي PDF + DOCX)",
+          "موقع بورتفوليو شخصي حي",
+          "أولوية نماذج Gemini 2.5 Pro",
+        ],
+        popular: true,
+      },
+      {
+        code: "enterprise",
+        name_ar: "باقة الشركات والمؤسسات",
+        name_en: "Enterprise Suite",
+        price_egp: 999,
+        period_ar: "شهرياً",
+        features_ar: [
+          "إدارة فريق وصلاحيات RBAC كاملة",
+          "عدد غير محدود من السير الذاتية والفحوصات",
+          "دعم فني وتخصيص الهوية المؤسسية",
+        ],
+      },
+    ],
+  })
+);
 
 // ---------- Drafts & Outputs ----------
 
@@ -696,6 +772,114 @@ app.get("/p/:slug", async (c) => {
     );
   }
   return c.html(row.html_content);
+});
+
+app.post("/api/jobs/match", async (c) => {
+  const body = (await c.req.json().catch(() => ({}))) as {
+    cv_text?: string;
+    location?: string;
+    work_mode?: string;
+    target_role?: string;
+    language?: string;
+    model?: string;
+  };
+  const cvText = (body.cv_text || "").trim().slice(0, 20_000);
+  if (cvText.length < 20) {
+    return c.json({ detail: "يرجى إدخال نص السيرة الذاتية أولاً." }, 400);
+  }
+  try {
+    const prompt = `Output Language: ${langInstruction(body.language)}
+Preferred Location: ${body.location || "Egypt / Gulf / Remote"}
+Work Mode: ${body.work_mode || "Any"}
+Target Role Hint: ${body.target_role || "Auto-detect"}
+Candidate CV:\n---\n${cvText}\n---\n\nRecommend the top 5 matching job roles as JSON now.`;
+    const result = await generateWithGemini(c.env, {
+      prompt,
+      systemInstruction: JOBS_SYSTEM_INSTRUCTION,
+      model: body.model || "gemini-3.5-flash",
+      jsonMode: true,
+    });
+    const jobs = extractJsonObject(result.text);
+    const user = await resolveSessionUser(c);
+    let savedOutputId: number | null = null;
+    if (user) {
+      const ins = await c.env.DB.prepare(
+        `INSERT INTO user_outputs (user_id, service_type, title, summary, payload_json, created_at)
+         VALUES (?1, 'jobs', ?2, ?3, ?4, ?5)`
+      )
+        .bind(
+          user.id,
+          `Job Matches — ${String(jobs.candidate_level || "Career")}`,
+          String(body.location || "Global / Remote"),
+          JSON.stringify(jobs),
+          nowIso()
+        )
+        .run();
+      savedOutputId = Number(ins.meta.last_row_id);
+      await c.env.DB.prepare(
+        "UPDATE users SET jobs_searches = COALESCE(jobs_searches, 0) + 1 WHERE id = ?1"
+      )
+        .bind(user.id)
+        .run();
+    }
+    return c.json({ status: "success", modelUsed: result.modelUsed, saved_output_id: savedOutputId, jobs });
+  } catch (err) {
+    console.error("Jobs match error:", err);
+    return c.json({ detail: String(err instanceof Error ? err.message : err) }, 502);
+  }
+});
+
+app.post("/api/interview/prep", async (c) => {
+  const body = (await c.req.json().catch(() => ({}))) as {
+    cv_text?: string;
+    target_role?: string;
+    jd_text?: string;
+    language?: string;
+    model?: string;
+  };
+  const cvText = (body.cv_text || "").trim().slice(0, 20_000);
+  if (cvText.length < 20) {
+    return c.json({ detail: "يرجى إدخال نص السيرة الذاتية أولاً." }, 400);
+  }
+  try {
+    const prompt = `Output Language: ${langInstruction(body.language)}
+Target Role: ${body.target_role || "Auto-detect from CV"}
+${body.jd_text ? `Job Description:\n${body.jd_text.slice(0, 8_000)}\n` : ""}
+Candidate CV:\n---\n${cvText}\n---\n\nProvide 4 HR questions, 4 technical questions with STAR model answers, an elevator pitch, and 3 smart questions to ask the interviewer.`;
+    const result = await generateWithGemini(c.env, {
+      prompt,
+      systemInstruction: INTERVIEW_SYSTEM_INSTRUCTION,
+      model: body.model || "gemini-3.5-flash",
+      jsonMode: true,
+    });
+    const interview = extractJsonObject(result.text);
+    const user = await resolveSessionUser(c);
+    let savedOutputId: number | null = null;
+    if (user) {
+      const ins = await c.env.DB.prepare(
+        `INSERT INTO user_outputs (user_id, service_type, title, summary, payload_json, created_at)
+         VALUES (?1, 'interview', ?2, ?3, ?4, ?5)`
+      )
+        .bind(
+          user.id,
+          `Interview Prep — ${body.target_role || "HR & Technical"}`,
+          "STAR Questions & Model Answers",
+          JSON.stringify(interview),
+          nowIso()
+        )
+        .run();
+      savedOutputId = Number(ins.meta.last_row_id);
+      await c.env.DB.prepare(
+        "UPDATE users SET interview_preps = COALESCE(interview_preps, 0) + 1 WHERE id = ?1"
+      )
+        .bind(user.id)
+        .run();
+    }
+    return c.json({ status: "success", modelUsed: result.modelUsed, saved_output_id: savedOutputId, interview });
+  } catch (err) {
+    console.error("Interview prep error:", err);
+    return c.json({ detail: String(err instanceof Error ? err.message : err) }, 502);
+  }
 });
 
 app.post("/api/ai/generate", async (c) => {
