@@ -514,6 +514,31 @@ export const APP_HTML = `<!doctype html>
           </span>
           <span class="nav-pill">LOG</span>
         </button>
+
+        <div id="admin-nav-section" style="display:none;margin-top:10px;padding-top:10px;border-top:1px solid var(--border);flex-direction:column;gap:6px">
+          <div class="nav-section-lbl" style="color:#fbbf24" data-ar="إدارة المنصة (Admin)" data-en="Platform Admin">إدارة المنصة (Admin)</div>
+          <button class="nav-item" data-s="crm" onclick="switchStudio('crm')">
+            <span class="nav-left">
+              <span class="nav-ico"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg></span>
+              <span data-ar="المشتركين والعملاء" data-en="Subscribers CRM">المشتركين والعملاء</span>
+            </span>
+            <span class="nav-pill new">CRM</span>
+          </button>
+          <button class="nav-item" data-s="rbac" onclick="switchStudio('rbac')">
+            <span class="nav-left">
+              <span class="nav-ico"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></span>
+              <span data-ar="الأدوار والصلاحيات" data-en="Roles & RBAC">الأدوار والصلاحيات</span>
+            </span>
+            <span class="nav-pill prep">RBAC</span>
+          </button>
+          <button class="nav-item" data-s="msgs" onclick="switchStudio('msgs')">
+            <span class="nav-left">
+              <span class="nav-ico"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></span>
+              <span data-ar="رسائل التواصل" data-en="Contact Inbox">رسائل التواصل</span>
+            </span>
+            <span class="nav-pill seo">MSG</span>
+          </button>
+        </div>
       </nav>
 
       <div class="sidebar-footer">
@@ -795,6 +820,52 @@ export const APP_HTML = `<!doctype html>
               </div>
               <div id="history-list" class="history-grid"><div class="subbox"><small style="color:var(--muted)">سجّل الدخول لعرض وحفظ واسترجاع جميع مخرجاتك من قاعدة البيانات.</small></div></div>
             </div>
+
+            <!-- Admin CRM Pane -->
+            <div id="pane-crm" class="pane">
+              <div class="toolbar">
+                <strong style="font-size:16px">👥 إدارة المشتركين والعملاء (CRM — Cloudflare D1)</strong>
+                <div class="topbar-group">
+                  <input id="crm-search" oninput="renderCRMTable()" placeholder="بحث بالاسم أو البريد..." style="width:200px;padding:6px 10px;font-size:12px" />
+                  <button class="btn btn-primary btn-sm" onclick="openModal('sub-modal')">+ إضافة مشترك جديد</button>
+                  <button class="btn btn-sm" onclick="loadCRM()">↻ تحديث</button>
+                </div>
+              </div>
+              <div id="crm-kpis" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-bottom:14px"></div>
+              <div style="overflow-x:auto">
+                <table style="width:100%;border-collapse:collapse;font-size:12.5px">
+                  <thead>
+                    <tr style="border-bottom:1px solid var(--border);color:var(--muted);text-align:start">
+                      <th style="padding:9px">#</th>
+                      <th style="padding:9px">المستخدم</th>
+                      <th style="padding:9px">الدور / الباقة</th>
+                      <th style="padding:9px">الانتهاء</th>
+                      <th style="padding:9px">الاستخدام</th>
+                      <th style="padding:9px">إجراءات سريعة</th>
+                    </tr>
+                  </thead>
+                  <tbody id="crm-tbody"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <!-- Admin RBAC Pane -->
+            <div id="pane-rbac" class="pane">
+              <div class="toolbar">
+                <strong style="font-size:16px">🛡️ إدارة الأدوار والصلاحيات (RBAC)</strong>
+                <button class="btn btn-sm" onclick="loadRBAC()">↻ تحديث</button>
+              </div>
+              <div id="rbac-list" style="display:grid;gap:12px"></div>
+            </div>
+
+            <!-- Admin Contact Messages Pane -->
+            <div id="pane-msgs" class="pane">
+              <div class="toolbar">
+                <strong style="font-size:16px">📨 رسائل التواصل الواردة من صفحة الهبوط</strong>
+                <button class="btn btn-sm" onclick="loadMessages()">↻ تحديث</button>
+              </div>
+              <div id="msgs-list" style="display:grid;gap:10px"></div>
+            </div>
           </div>
         </section>
       </div>
@@ -872,6 +943,30 @@ export const APP_HTML = `<!doctype html>
     </div>
   </div>
 
+  <!-- Add Subscriber Modal (Admin CRM) -->
+  <div class="modal-bg" id="sub-modal">
+    <div class="modal">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">
+        <h3 style="margin:0;font-size:17px">➕ إضافة مشترك جديد</h3>
+        <button class="btn btn-sm" onclick="closeModal('sub-modal')" style="padding:4px 9px">✕</button>
+      </div>
+      <label class="fl">الاسم الكامل *</label>
+      <input id="sub-name" placeholder="الاسم الكامل" />
+      <label class="fl">البريد الإلكتروني *</label>
+      <input id="sub-email" type="email" placeholder="user@example.com" />
+      <div class="grid2">
+        <div><label class="fl">اسم المستخدم</label><input id="sub-user" placeholder="اختياري" /></div>
+        <div><label class="fl">كلمة المرور</label><input id="sub-pass" placeholder="HirePath@2027" /></div>
+      </div>
+      <div class="grid2">
+        <div><label class="fl">الدور</label><select id="sub-role"><option value="basic">Basic</option><option value="pro">PRO</option><option value="admin">Admin</option></select></div>
+        <div><label class="fl">الهاتف</label><input id="sub-phone" placeholder="+20..." /></div>
+      </div>
+      <div class="alert err" id="sub-err"></div>
+      <button class="btn btn-primary" style="width:100%;margin-top:14px;padding:11px" onclick="createSubscriber()">حفظ المشترك</button>
+    </div>
+  </div>
+
   <!-- User Guide Modal -->
   <div class="modal-bg" id="guide-modal">
     <div class="modal" style="max-width:600px">
@@ -911,6 +1006,9 @@ const STUDIO_META = {
   iv:   { ar:'التجهيز للانترفيو',        en:'Interview Prep',    btn:'🎤 تجهيز أسئلة المقابلة وإجابات STAR' },
   pf:   { ar:'استوديو البورتفوليو',      en:'Portfolio Studio',  btn:'🌐 بناء موقع البورتفوليو الحي الآن' },
   hist: { ar:'جلساتي ومخرجاتي',          en:'My History',        btn:'' },
+  crm:  { ar:'المشتركين والعملاء (CRM)', en:'Subscribers CRM',   btn:'' },
+  rbac: { ar:'الأدوار والصلاحيات',       en:'Roles & RBAC',      btn:'' },
+  msgs: { ar:'رسائل التواصل',            en:'Contact Inbox',     btn:'' },
 };
 
 function openModal(id){ document.getElementById(id)?.classList.add('show'); }
@@ -1033,19 +1131,25 @@ function switchStudio(s){
   document.querySelectorAll('.pane').forEach(p => p.classList.remove('active'));
   document.getElementById('pane-' + s).classList.add('active');
 
-  const isHist = s === 'hist';
-  document.getElementById('input-card').style.display = isHist ? 'none' : '';
-  document.getElementById('workspace-grid').style.gridTemplateColumns = isHist ? '1fr' : '';
+  const isFull = ['hist','crm','rbac','msgs'].includes(s);
+  document.getElementById('input-card').style.display = isFull ? 'none' : '';
+  document.getElementById('workspace-grid').style.gridTemplateColumns = isFull ? '1fr' : '';
 
-  if (!isHist) {
+  if (!isFull) {
     document.getElementById('panel-title').textContent = STUDIO_META[s][uiLang];
     document.getElementById('btn-run').textContent = STUDIO_META[s].btn;
     document.getElementById('f-jd').style.display = (s==='ats' || s==='cl' || s==='iv') ? 'block' : 'none';
     document.getElementById('f-company').style.display = (s==='cl') ? 'grid' : 'none';
     document.getElementById('f-jobs').style.display = (s==='jobs') ? 'grid' : 'none';
     document.getElementById('f-fullname').style.display = (s==='pf') ? 'block' : 'none';
-  } else {
+  } else if (s === 'hist') {
     loadHistory();
+  } else if (s === 'crm') {
+    loadCRM();
+  } else if (s === 'rbac') {
+    loadRBAC();
+  } else if (s === 'msgs') {
+    loadMessages();
   }
 }
 
@@ -1115,16 +1219,19 @@ function setUser(u){
   currentUser = u;
   const rb = document.getElementById('user-role-btn');
   const pw = document.getElementById('btn-pw');
+  const adminNav = document.getElementById('admin-nav-section');
   if (u) {
     const isAdmin = u.role_id === 'admin';
     const permsCount = Array.isArray(u.permissions) ? u.permissions.length : (isAdmin ? 7 : 2);
     rb.style.display = '';
     rb.textContent = '🛡️ ' + (u.full_name || u.email) + ' • ' + (isAdmin ? 'مدير النظام' : (u.plan_name || u.role_id)) + ' (' + permsCount + ' صلاحيات)';
     pw.style.display = '';
+    if (adminNav) adminNav.style.display = isAdmin ? 'flex' : 'none';
     document.getElementById('role-chip').textContent = 'الدور: ' + (isAdmin ? 'مدير النظام (كامل الصلاحيات)' : (u.plan_name || u.role_id)) + ' • ' + permsCount + ' صلاحيات';
   } else {
     rb.style.display = 'none';
     pw.style.display = 'none';
+    if (adminNav) adminNav.style.display = 'none';
     document.getElementById('role-chip').textContent = 'الوضع المجاني • Edge Runtime';
   }
   document.getElementById('btn-auth').style.display = u ? 'none' : '';
@@ -1371,6 +1478,119 @@ function exportWord(){
   a.download = (currentCV.full_name||'HirePath_CV').replace(/[^a-zA-Z0-9\\u0600-\\u06FF_-]+/g,'_') + '.doc';
   a.click();
   setTimeout(()=>URL.revokeObjectURL(a.href), 1500);
+}
+
+let crmRows = [];
+async function loadCRM(){
+  try {
+    const [stR, subR] = await Promise.all([
+      fetch('/api/admin/stats', { headers:authHeaders() }),
+      fetch('/api/subscribers', { headers:authHeaders() }),
+    ]);
+    if (stR.ok) {
+      const s = await stR.json();
+      document.getElementById('crm-kpis').innerHTML = [
+        ['إجمالي المستخدمين', s.total_users, '#38bdf8'],
+        ['مشتركين PRO', s.pro_users, '#34d399'],
+        ['المخرجات المحفوظة', s.total_outputs, '#c084fc'],
+        ['مواقع البورتفوليو', s.total_portfolios, '#fbbf24'],
+        ['رسائل التواصل', s.total_messages, '#60a5fa'],
+      ].map(([l,v,c]) => '<div class="subbox" style="margin:0;text-align:center"><div style="font-size:24px;font-weight:900;color:'+c+'">'+v+'</div><small style="color:var(--muted)">'+l+'</small></div>').join('');
+    }
+    if (subR.ok) {
+      const d = await subR.json();
+      crmRows = d.subscribers || [];
+      renderCRMTable();
+    }
+  } catch { toast('تعذر تحميل بيانات المشتركين'); }
+}
+function renderCRMTable(){
+  const q = (document.getElementById('crm-search')?.value || '').toLowerCase();
+  const rows = crmRows.filter(u => !q || (u.full_name+' '+u.email+' '+u.username).toLowerCase().includes(q));
+  document.getElementById('crm-tbody').innerHTML = rows.map(u =>
+    '<tr style="border-bottom:1px solid var(--border)">'+
+      '<td style="padding:9px">'+u.id+'</td>'+
+      '<td style="padding:9px"><strong>'+esc(u.full_name)+'</strong><br><small style="color:var(--muted)">'+esc(u.email)+'</small></td>'+
+      '<td style="padding:9px"><select onchange="updateSubRole('+u.id+',this.value)" style="width:auto;padding:4px 8px;font-size:11.5px">'+
+        '<option value="basic"'+(u.role_id==='basic'?' selected':'')+'>Basic</option>'+
+        '<option value="pro"'+(u.role_id==='pro'?' selected':'')+'>PRO</option>'+
+        '<option value="admin"'+(u.role_id==='admin'?' selected':'')+'>Admin</option>'+
+      '</select></td>'+
+      '<td style="padding:9px;font-family:var(--font-en);font-size:11.5px">'+esc(u.subscription_expiry||'—')+'</td>'+
+      '<td style="padding:9px;font-size:11.5px">CV: '+(u.cvs_generated||0)+' • ATS: '+(u.ats_audits||0)+'</td>'+
+      '<td style="padding:9px;display:flex;gap:5px;flex-wrap:wrap">'+
+        '<button class="btn btn-ok btn-sm" onclick="renewSub('+u.id+')">+30 يوم</button>'+
+        '<button class="btn btn-sm" onclick="grantSub('+u.id+',\\'cv\\')">+1 CV</button>'+
+        '<button class="btn btn-danger btn-sm" onclick="deleteSub('+u.id+')">حذف</button>'+
+      '</td>'+
+    '</tr>'
+  ).join('') || '<tr><td colspan="6" style="padding:18px;text-align:center;color:var(--muted)">لا توجد نتائج</td></tr>';
+}
+async function createSubscriber(){
+  const err = document.getElementById('sub-err'); err.className='alert err';
+  const r = await fetch('/api/subscribers', {
+    method:'POST', headers:authHeaders(),
+    body: JSON.stringify({
+      full_name: document.getElementById('sub-name').value.trim(),
+      email: document.getElementById('sub-email').value.trim(),
+      username: document.getElementById('sub-user').value.trim(),
+      password: document.getElementById('sub-pass').value || 'HirePath@2027',
+      role_id: document.getElementById('sub-role').value,
+      phone: document.getElementById('sub-phone').value.trim(),
+    })
+  });
+  const d = await r.json().catch(()=>({}));
+  if(!r.ok){ err.textContent = d.detail || 'فشلت الإضافة'; err.className='alert err show'; return; }
+  closeModal('sub-modal'); toast('تم إضافة المشترك بنجاح ✅'); loadCRM();
+}
+async function updateSubRole(id, role){
+  await fetch('/api/subscribers/'+id, { method:'PUT', headers:authHeaders(), body:JSON.stringify({ role_id:role, subscription_status:'active' }) });
+  toast('تم تحديث الدور ✅'); loadCRM();
+}
+async function renewSub(id){
+  const r = await fetch('/api/subscribers/'+id+'/renew', { method:'POST', headers:authHeaders() });
+  const d = await r.json().catch(()=>({}));
+  if(r.ok) toast('تم التجديد حتى ' + d.subscription_expiry + ' ✅');
+  loadCRM();
+}
+async function grantSub(id, task){
+  await fetch('/api/subscribers/'+id+'/grant-task', { method:'POST', headers:authHeaders(), body:JSON.stringify({ task_type:task, amount:1 }) });
+  toast('تم منح رصيد +1 ✅'); loadCRM();
+}
+async function deleteSub(id){
+  if(!confirm('تأكيد حذف هذا المستخدم نهائياً؟')) return;
+  const r = await fetch('/api/subscribers/'+id, { method:'DELETE', headers:authHeaders() });
+  const d = await r.json().catch(()=>({}));
+  if(!r.ok){ toast(d.detail || 'تعذر الحذف'); return; }
+  toast('تم الحذف'); loadCRM();
+}
+async function loadRBAC(){
+  const r = await fetch('/api/roles-permissions', { headers:authHeaders() });
+  if(!r.ok) return;
+  const d = await r.json();
+  const perms = d.all_permissions || [];
+  document.getElementById('rbac-list').innerHTML = (d.roles||[]).map(role =>
+    '<div class="subbox" data-role="'+esc(role.role_id)+'">'+
+      '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><strong>'+esc(role.name_ar)+' ('+esc(role.role_id)+')</strong><button class="btn btn-primary btn-sm" onclick="saveRBAC(\\''+esc(role.role_id)+'\\')">حفظ الصلاحيات</button></div>'+
+      '<div style="display:flex;flex-wrap:wrap;gap:10px">'+
+      perms.map(p => '<label style="display:inline-flex;align-items:center;gap:6px;font-size:12px;cursor:pointer"><input type="checkbox" style="width:auto" value="'+esc(p.key)+'" '+(role.permissions.includes(p.key)?'checked':'')+' /> '+esc(p.label_ar)+'</label>').join('')+
+      '</div></div>'
+  ).join('');
+}
+async function saveRBAC(roleId){
+  const box = document.querySelector('[data-role="'+roleId+'"]');
+  const checked = Array.from(box.querySelectorAll('input[type=checkbox]:checked')).map(i=>i.value);
+  await fetch('/api/roles/'+roleId+'/permissions', { method:'PUT', headers:authHeaders(), body:JSON.stringify({ permissions:checked }) });
+  toast('تم حفظ صلاحيات ' + roleId + ' ✅');
+}
+async function loadMessages(){
+  const r = await fetch('/api/admin/messages', { headers:authHeaders() });
+  if(!r.ok) return;
+  const d = await r.json();
+  const list = d.messages || [];
+  document.getElementById('msgs-list').innerHTML = list.length ? list.map(m =>
+    '<div class="subbox"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><strong>'+esc(m.subject)+'</strong><small style="color:var(--muted)">'+esc((m.created_at||'').slice(0,16).replace('T',' '))+'</small></div><div style="font-size:12px;color:#38bdf8;margin:4px 0">'+esc(m.name)+' — '+esc(m.email)+'</div><p style="margin:6px 0 0;font-size:13px;line-height:1.6">'+esc(m.message)+'</p></div>'
+  ).join('') : '<div class="subbox"><small style="color:var(--muted)">لا توجد رسائل واردة بعد.</small></div>';
 }
 
 init();

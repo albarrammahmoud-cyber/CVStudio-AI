@@ -409,6 +409,189 @@ app.get("/api/plans", (c) =>
   })
 );
 
+// ---------- Admin CRM, RBAC & Contact Inbox (Cloudflare D1) ----------
+
+async function requireAdmin(c: {
+  env: Env;
+  req: { header: (k: string) => string | undefined };
+  raw: Request;
+}): Promise<SessionUser | null> {
+  const user = await resolveSessionUser(c);
+  if (!user || user.role_id !== "admin") return null;
+  return user;
+}
+
+app.get("/api/admin/stats", async (c) => {
+  if (!(await requireAdmin(c))) return c.json({ detail: "Admin access required." }, 403);
+  const [usersRow, proRow, outputsRow, pfRow, msgRow] = await Promise.all([
+    c.env.DB.prepare("SELECT COUNT(*) AS cnt FROM users").first<{ cnt: number }>(),
+    c.env.DB.prepare("SELECT COUNT(*) AS cnt FROM users WHERE role_id = 'pro'").first<{ cnt: number }>(),
+    c.env.DB.prepare("SELECT COUNT(*) AS cnt FROM user_outputs").first<{ cnt: number }>(),
+    c.env.DB.prepare("SELECT COUNT(*) AS cnt FROM portfolios").first<{ cnt: number }>(),
+    c.env.DB.prepare("SELECT COUNT(*) AS cnt FROM contact_messages").first<{ cnt: number }>(),
+  ]);
+  return c.json({
+    total_users: Number(usersRow?.cnt || 0),
+    pro_users: Number(proRow?.cnt || 0),
+    total_outputs: Number(outputsRow?.cnt || 0),
+    total_portfolios: Number(pfRow?.cnt || 0),
+    total_messages: Number(msgRow?.cnt || 0),
+  });
+});
+
+app.get("/api/subscribers", async (c) => {
+  if (!(await requireAdmin(c))) return c.json({ detail: "Admin access required." }, 403);
+  const { results } = await c.env.DB.prepare(
+    `SELECT id, username, email, full_name, phone, company, role_id, plan_name,
+            subscription_status, subscription_expiry, total_paid,
+            cvs_generated, ats_audits, cover_letters_generated, linkedin_audits,
+            jobs_searches, interview_preps, portfolios_generated,
+            cv_quota, ats_quota, cl_quota, linkedin_quota, interview_quota, jobs_quota,
+            created_at, last_login
+     FROM users ORDER BY id DESC`
+  ).all();
+  return c.json({ subscribers: results || [] });
+});
+
+app.post("/api/subscribers", async (c) => {
+  if (!(await requireAdmin(c))) return c.json({ detail: "Admin access required." }, 403);
+  const body = (await c.req.json().catch(() => ({}))) as Record<string, string>;
+  const email = (body.email || "").trim().toLowerCase();
+  const fullName = (body.full_name || "").trim();
+  const password = body.password || "HirePath@2027";
+  const username = (body.username || email.split("@")[0] || "").trim().toLowerCase();
+  const roleId = ["admin", "pro", "basic"].includes(body.role_id) ? body.role_id : "basic";
+  const planName = (body.plan_name || (roleId === "admin" ? "Enterprise" : roleId === "pro" ? "PRO" : "Basic")).trim();
+  const phone = (body.phone || "").trim();
+
+  if (!email || !fullName || !username) {
+    return c.json({ detail: "الاسم والبريد الإلكتروني واسم المستخدم مطلوبة." }, 400);
+  }
+  const exists = await c.env.DB.prepare("SELECT id FROM users WHERE lower(email)=?1 OR lower(username)=?2")
+    .bind(email, username)
+    .first();
+  if (exists) {
+    return c.json({ detail: "هذا الحساب مسجّل بالفعل." }, 409);
+  }
+  const hash = await hashPassword(password);
+  const now = nowIso();
+  const expiry = roleId === "pro" || roleId === "admin" ? addDaysIso(30).slice(0, 10) : null;
+  const ins = await c.env.DB.prepare(
+    `INSERT INTO users (username, email, password_hash, full_name, phone, role_id, plan_name, subscription_status, subscription_start, subscription_expiry, created_at)
+     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, 'active', ?8, ?9, ?10)`
+  )
+    .bind(username, email, hash, fullName, phone, roleId, planName, now.slice(0, 10), expiry, now)
+    .run();
+  return c.json({ status: "created", id: Number(ins.meta.last_row_id) });
+});
+
+app.put("/api/subscribers/:id", async (c) => {
+  if (!(await requireAdmin(c))) return c.json({ detail: "Admin access required." }, 403);
+  const id = Number(c.req.param("id"));
+  const body = (await c.req.json().catch(() => ({}))) as Record<string, string>;
+  const roleId = ["admin", "pro", "basic"].includes(body.role_id) ? body.role_id : "basic";
+  const status = ["active", "suspended"].includes(body.subscription_status) ? body.subscription_status : "active";
+  const planName = (body.plan_name || (roleId === "admin" ? "Enterprise" : roleId === "pro" ? "PRO" : "Basic")).trim();
+  await c.env.DB.prepare(
+    "UPDATE users SET role_id = ?1, plan_name = ?2, subscription_status = ?3 WHERE id = ?4"
+  )
+    .bind(roleId, planName, status, id)
+    .run();
+  return c.json({ status: "updated" });
+});
+
+app.post("/api/subscribers/:id/renew", async (c) => {
+  if (!(await requireAdmin(c))) return c.json({ detail: "Admin access required." }, 403);
+  const id = Number(c.req.param("id"));
+  const row = await c.env.DB.prepare("SELECT subscription_expiry FROM users WHERE id = ?1")
+    .bind(id)
+    .first<{ subscription_expiry: string | null }>();
+  if (!row) return c.json({ detail: "Subscriber not found" }, 404);
+
+  const todayMs = Date.now();
+  const existingMs = row.subscription_expiry ? Date.parse(row.subscription_expiry) : 0;
+  const baseMs = Number.isFinite(existingMs) && existingMs > todayMs ? existingMs : todayMs;
+  const newExpiry = new Date(baseMs + 30 * 86400_000).toISOString().slice(0, 10);
+
+  await c.env.DB.prepare(
+    "UPDATE users SET subscription_expiry = ?1, subscription_status = 'active' WHERE id = ?2"
+  )
+    .bind(newExpiry, id)
+    .run();
+  return c.json({ status: "renewed", subscription_expiry: newExpiry });
+});
+
+app.post("/api/subscribers/:id/grant-task", async (c) => {
+  if (!(await requireAdmin(c))) return c.json({ detail: "Admin access required." }, 403);
+  const id = Number(c.req.param("id"));
+  const body = (await c.req.json().catch(() => ({}))) as { task_type?: string; amount?: number };
+  const amount = Math.max(1, Math.min(100, Number(body.amount || 1)));
+  const colMap: Record<string, string> = {
+    cv: "cv_quota",
+    ats: "ats_quota",
+    cl: "cl_quota",
+    linkedin: "linkedin_quota",
+    interview: "interview_quota",
+    jobs: "jobs_quota",
+  };
+  const col = colMap[body.task_type || "cv"];
+  if (!col) return c.json({ detail: "Invalid task_type" }, 400);
+  await c.env.DB.prepare(`UPDATE users SET ${col} = COALESCE(${col}, 0) + ?1 WHERE id = ?2`)
+    .bind(amount, id)
+    .run();
+  return c.json({ status: "granted", column: col, added: amount });
+});
+
+app.delete("/api/subscribers/:id", async (c) => {
+  const admin = await requireAdmin(c);
+  if (!admin) return c.json({ detail: "Admin access required." }, 403);
+  const id = Number(c.req.param("id"));
+  if (id === admin.id) {
+    return c.json({ detail: "لا يمكنك حذف حساب مدير المنصة الحالي." }, 400);
+  }
+  await c.env.DB.prepare("DELETE FROM users WHERE id = ?1").bind(id).run();
+  return c.json({ status: "deleted" });
+});
+
+app.get("/api/roles-permissions", async (c) => {
+  if (!(await requireAdmin(c))) return c.json({ detail: "Admin access required." }, 403);
+  const { results } = await c.env.DB.prepare("SELECT * FROM roles ORDER BY role_id").all();
+  return c.json({
+    roles: (results || []).map((r) => ({
+      ...r,
+      permissions: JSON.parse(String((r as Record<string, unknown>).permissions || "[]")),
+    })),
+    all_permissions: [
+      { key: "create_cv", label_ar: "إنشاء وتوليد السير الذاتية" },
+      { key: "ats_audit", label_ar: "محلل التوافق وسحابة الكلمات" },
+      { key: "cover_letter", label_ar: "استوديو خطابات التقديم" },
+      { key: "export_pdf", label_ar: "تصدير Word و PDF" },
+      { key: "view_subscribers", label_ar: "إدارة المشتركين والعملاء (CRM)" },
+      { key: "manage_roles", label_ar: "إدارة الصلاحيات والأدوار" },
+      { key: "manage_settings", label_ar: "إعدادات الذكاء الاصطناعي والنظام" },
+    ],
+  });
+});
+
+app.put("/api/roles/:role_id/permissions", async (c) => {
+  if (!(await requireAdmin(c))) return c.json({ detail: "Admin access required." }, 403);
+  const roleId = c.req.param("role_id");
+  const body = (await c.req.json().catch(() => ({}))) as { permissions?: string[] };
+  const perms = Array.isArray(body.permissions) ? body.permissions : [];
+  await c.env.DB.prepare("UPDATE roles SET permissions = ?1 WHERE role_id = ?2")
+    .bind(JSON.stringify(perms), roleId)
+    .run();
+  return c.json({ status: "updated", role_id: roleId, permissions: perms });
+});
+
+app.get("/api/admin/messages", async (c) => {
+  if (!(await requireAdmin(c))) return c.json({ detail: "Admin access required." }, 403);
+  const { results } = await c.env.DB.prepare(
+    "SELECT id, name, email, subject, message, status, created_at FROM contact_messages ORDER BY id DESC LIMIT 100"
+  ).all();
+  return c.json({ messages: results || [] });
+});
+
 // ---------- Drafts & Outputs ----------
 
 app.get("/api/user/draft", async (c) => {
