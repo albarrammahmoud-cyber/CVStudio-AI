@@ -1,10 +1,14 @@
 /**
- * HirePath AI™ — Phase 3 Free Cloudflare Workers Frontend UI (5 Career Studios)
- * 1. CV Studio (Client-side PDF/DOCX parse + Gemini JSON + Vector PDF / Word export)
- * 2. ATS Match Analyzer
- * 3. Cover Letter Studio
- * 4. LinkedIn Profile Optimizer
- * 5. Portfolio Live Website Generator (/p/:slug hosted on Cloudflare D1)
+ * HirePath AI™ — Enterprise Executive UI for Cloudflare Workers
+ * Matches the flagship Railway design language:
+ * - RTL Executive Sidebar Dock + Live Cloudflare D1 & Gemini status
+ * - Career Readiness Progress Bar (dynamic 0%–100%)
+ * - Dark Executive / Light Mode toggle + Arabic / English switch
+ * - 4-Step Animated AI Generation Progress Tracker
+ * - Drag-and-Drop client-side PDF/DOCX/TXT extractor (zero server cost)
+ * - 5 Flagship Studios: CV Studio, ATS Analyzer, Cover Letter, LinkedIn, Live Portfolio
+ * - Saved History & Outputs panel backed by Cloudflare D1
+ * - 2 Printable A4 Executive CV Themes + Vector PDF & Word export
  */
 
 export const APP_HTML = `<!doctype html>
@@ -12,329 +16,834 @@ export const APP_HTML = `<!doctype html>
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>HirePath AI™ — المنصة المتكاملة (Cloudflare Free Edition)</title>
+  <title>HirePath AI™ — Enterprise ATS &amp; Career Intelligence Platform</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.8.0/mammoth.browser.min.js"></script>
   <style>
-    :root{--bg:#060c1a;--card:#0f172a;--border:#1e293b;--text:#e2e8f0;--muted:#94a3b8;--accent:#38bdf8;--ok:#10b981;--warn:#f59e0b;--danger:#ef4444}
+    :root{
+      --bg:#060b18;
+      --bg-glow-1:rgba(37,99,235,.18);
+      --bg-glow-2:rgba(6,182,212,.14);
+      --sidebar:#0a1224;
+      --surface:rgba(15,23,42,.86);
+      --surface-solid:#0f172a;
+      --surface-2:#111c35;
+      --input:#070f21;
+      --border:rgba(148,163,184,.16);
+      --border-strong:rgba(56,189,248,.45);
+      --text:#f1f5f9;
+      --text-soft:#cbd5e1;
+      --muted:#94a3b8;
+      --primary:#2563eb;
+      --primary-2:#06b6d4;
+      --indigo:#4f46e5;
+      --ok:#10b981;
+      --warn:#f59e0b;
+      --danger:#ef4444;
+      --shadow:0 24px 60px rgba(0,0,0,.42);
+      --radius:18px;
+      --font-ar:'Cairo','Inter',system-ui,sans-serif;
+      --font-en:'Inter','Cairo',system-ui,sans-serif;
+    }
+    html.light{
+      --bg:#f1f5f9;
+      --bg-glow-1:rgba(37,99,235,.09);
+      --bg-glow-2:rgba(14,165,233,.08);
+      --sidebar:#ffffff;
+      --surface:rgba(255,255,255,.94);
+      --surface-solid:#ffffff;
+      --surface-2:#f8fafc;
+      --input:#f8fafc;
+      --border:rgba(15,23,42,.11);
+      --border-strong:rgba(37,99,235,.45);
+      --text:#0f172a;
+      --text-soft:#334155;
+      --muted:#64748b;
+      --shadow:0 16px 40px rgba(15,23,42,.09);
+    }
     *{box-sizing:border-box}
-    body{margin:0;font-family:'Cairo','Inter',system-ui,sans-serif;background:radial-gradient(circle at top,#0f2347 0%,var(--bg) 52%);color:var(--text);min-height:100vh}
-    .topbar{position:sticky;top:0;z-index:20;background:rgba(6,12,26,.92);backdrop-filter:blur(12px);border-bottom:1px solid var(--border);padding:12px 20px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
-    .brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:18px;color:#fff}
-    .badge{background:rgba(16,185,129,.15);color:#6ee7b7;border:1px solid rgba(16,185,129,.35);padding:2px 10px;border-radius:999px;font-size:11px;font-weight:700}
-    .studio-bar{max-width:1280px;margin:14px auto 0;padding:0 18px;display:flex;gap:8px;flex-wrap:wrap}
-    .studio-tab{border:1px solid var(--border);background:#0c1528;color:var(--muted);padding:9px 15px;border-radius:12px;font-family:inherit;font-size:13px;font-weight:700;cursor:pointer;transition:.15s}
-    .studio-tab:hover{color:#fff;border-color:#334e7c}
-    .studio-tab.active{background:linear-gradient(135deg,#2563eb,#0ea5e9);color:#fff;border-color:transparent}
-    .actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-    .btn{border:1px solid var(--border);background:#17223b;color:#fff;padding:8px 14px;border-radius:10px;font-family:inherit;font-size:13px;font-weight:700;cursor:pointer;transition:.15s;text-decoration:none;display:inline-flex;align-items:center;gap:6px}
-    .btn:hover{border-color:var(--accent);background:#1e2e52}
-    .btn-primary{background:linear-gradient(135deg,#2563eb,#0ea5e9);border-color:transparent}
-    .btn-ok{background:#059669;border-color:transparent}
-    .btn-danger{background:rgba(239,68,68,.15);border-color:rgba(239,68,68,.4);color:#fca5a5}
-    .btn:disabled{opacity:.55;cursor:not-allowed}
-    .wrap{max-width:1280px;margin:0 auto;padding:16px 18px 40px;display:grid;grid-template-columns:430px 1fr;gap:20px}
-    @media(max-width:980px){.wrap{grid-template-columns:1fr}}
-    .panel{background:var(--card);border:1px solid var(--border);border-radius:18px;padding:18px}
-    .panel h2{margin:0 0 10px;font-size:15px;color:#fff;display:flex;align-items:center;justify-content:space-between;gap:8px}
-    label{display:block;font-size:12px;color:var(--muted);margin:10px 0 4px;font-weight:700}
-    input,select,textarea{width:100%;background:#091022;border:1px solid var(--border);border-radius:10px;color:#fff;padding:9px 11px;font-family:inherit;font-size:13px;outline:none}
-    input:focus,select:focus,textarea:focus{border-color:var(--accent)}
-    textarea{min-height:130px;resize:vertical;line-height:1.55}
-    .drop{border:2px dashed #2b3f66;border-radius:14px;padding:14px;text-align:center;background:#091124;cursor:pointer;margin-bottom:8px}
-    .drop:hover{border-color:var(--accent);background:#0d1935}
-    .drop small{display:block;color:var(--muted);margin-top:3px;font-size:11px}
-    .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-    .status{margin-top:10px;padding:9px 12px;border-radius:10px;font-size:12px;background:#0b162e;border:1px solid var(--border);color:#bae6fd;display:none}
-    .status.show{display:block}.status.err{border-color:rgba(239,68,68,.5);color:#fecaca;background:rgba(127,29,29,.25)}.status.ok{border-color:rgba(16,185,129,.5);color:#a7f3d0;background:rgba(6,78,59,.25)}
-    .history-list{display:flex;flex-direction:column;gap:8px;max-height:220px;overflow:auto;margin-top:10px}
-    .h-item{display:flex;align-items:center;justify-content:space-between;gap:8px;background:#0a1326;border:1px solid var(--border);border-radius:10px;padding:8px 10px;font-size:12px}
-    .h-item button{padding:4px 8px;font-size:11px}
-    .preview-toolbar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:14px}
-    .score-pill{background:rgba(16,185,129,.15);border:1px solid rgba(16,185,129,.4);color:#6ee7b7;padding:4px 12px;border-radius:999px;font-weight:800;font-size:13px}
-    .chip{display:inline-block;padding:3px 10px;border-radius:999px;font-size:11.5px;font-weight:700;margin:3px}
-    .chip-ok{background:rgba(16,185,129,.15);color:#6ee7b7;border:1px solid rgba(16,185,129,.35)}
-    .chip-miss{background:rgba(239,68,68,.15);color:#fca5a5;border:1px solid rgba(239,68,68,.35)}
-    .chip-blue{background:rgba(56,189,248,.14);color:#7dd3fc;border:1px solid rgba(56,189,248,.3)}
-    .box{background:#091124;border:1px solid var(--border);border-radius:12px;padding:14px;margin-bottom:12px}
-    .box h4{margin:0 0 8px;color:#7dd3fc;font-size:13px}
-    .bar-wrap{height:9px;background:#1e293b;border-radius:99px;overflow:hidden;margin-top:4px}
-    .bar-fill{height:100%;background:linear-gradient(90deg,#2563eb,#10b981)}
-    #cv-sheet{background:#fff;color:#0f172a;border-radius:10px;padding:32px 36px;min-height:600px;box-shadow:0 20px 60px rgba(0,0,0,.4);line-height:1.55;font-size:13px}
-    #cv-sheet .empty{color:#64748b;text-align:center;padding:110px 20px}
-    #cv-sheet h1{margin:0;font-size:23px;color:#0f172a;font-weight:800}
-    #cv-sheet .headline{color:#1d4ed8;font-weight:700;font-size:14px;margin:2px 0 8px}
-    #cv-sheet .contact{color:#475569;font-size:11.5px;border-bottom:2px solid #0f172a;padding-bottom:10px;margin-bottom:14px;display:flex;flex-wrap:wrap;gap:10px}
-    #cv-sheet .sec{margin-bottom:13px}
-    #cv-sheet .sec-title{font-size:12.5px;font-weight:800;color:#1e3a8a;border-bottom:1px solid #cbd5e1;padding-bottom:3px;margin:0 0 7px}
-    #cv-sheet .skills{display:flex;flex-wrap:wrap;gap:6px}
-    #cv-sheet .skill{background:#eff6ff;color:#1e3a8a;border:1px solid #bfdbfe;border-radius:6px;padding:2px 9px;font-size:11.5px;font-weight:600}
-    #cv-sheet .exp{margin-bottom:10px}
-    #cv-sheet .exp-head{display:flex;justify-content:space-between;gap:10px;font-weight:700;color:#0f172a;font-size:13px}
-    #cv-sheet .exp-sub{color:#475569;font-size:11.5px}
-    #cv-sheet ul{margin:4px 0 0;padding-inline-start:18px}
-    .tips{margin-top:14px;background:#0a1326;border:1px solid var(--border);border-radius:12px;padding:12px 14px;font-size:12px;color:#cbd5e1}
-    .modal-bg{position:fixed;inset:0;background:rgba(2,6,23,.78);display:none;align-items:center;justify-content:center;z-index:50;padding:16px}
-    .modal-bg.show{display:flex}
-    .modal{width:100%;max-width:400px;background:var(--card);border:1px solid var(--border);border-radius:18px;padding:22px}
-    .tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:12px}
-    .tabs button{padding:8px;border-radius:8px;border:1px solid var(--border);background:#0a1326;color:var(--muted);cursor:pointer;font-family:inherit;font-weight:700}
-    .tabs button.active{background:#1e3a8a;color:#fff;border-color:#3b82f6}
+    html,body{margin:0;padding:0}
+    body{
+      font-family:var(--font-ar);
+      color:var(--text);
+      min-height:100vh;
+      background:
+        radial-gradient(circle at 12% 8%, var(--bg-glow-1), transparent 36%),
+        radial-gradient(circle at 88% 12%, var(--bg-glow-2), transparent 34%),
+        var(--bg);
+      overflow-x:hidden;
+    }
+    html[dir="ltr"] body{font-family:var(--font-en)}
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar{width:7px;height:7px}
+    ::-webkit-scrollbar-track{background:transparent}
+    ::-webkit-scrollbar-thumb{background:#334155;border-radius:99px}
+    html.light ::-webkit-scrollbar-thumb{background:#cbd5e1}
+
+    /* Shell Layout */
+    .app-shell{display:grid;grid-template-columns:288px 1fr;min-height:100vh}
+    @media(max-width:1060px){
+      .app-shell{grid-template-columns:1fr}
+      .sidebar{position:fixed;inset-block:0;inset-inline-start:0;width:288px;z-index:60;transform:translateX(105%);transition:transform .24s ease;box-shadow:var(--shadow)}
+      html[dir="ltr"] .sidebar{transform:translateX(-105%)}
+      .sidebar.open{transform:translateX(0)!important}
+      .mobile-backdrop.show{display:block!important}
+      .mobile-menu-btn{display:inline-flex!important}
+    }
+    .mobile-backdrop{display:none;position:fixed;inset:0;background:rgba(2,6,23,.68);z-index:55;backdrop-filter:blur(3px)}
+    .mobile-menu-btn{display:none}
+
+    /* Sidebar Dock */
+    .sidebar{
+      background:var(--sidebar);
+      border-inline-end:1px solid var(--border);
+      padding:20px 16px;
+      display:flex;
+      flex-direction:column;
+      gap:18px;
+      position:sticky;
+      top:0;
+      height:100vh;
+      overflow-y:auto;
+    }
+    .brand-row{display:flex;align-items:center;gap:12px;padding:4px 4px 14px;border-bottom:1px solid var(--border)}
+    .brand-icon{
+      width:42px;height:42px;border-radius:13px;flex-shrink:0;
+      background:linear-gradient(135deg,#2563eb 0%,#4f46e5 52%,#06b6d4 100%);
+      display:flex;align-items:center;justify-content:center;
+      color:#fff;font-weight:900;font-size:18px;
+      box-shadow:0 10px 26px rgba(37,99,235,.35);
+    }
+    .brand-title{font-family:var(--font-en);font-weight:800;font-size:17px;letter-spacing:-.2px;color:var(--text);line-height:1.1}
+    .brand-sub{font-size:10.5px;color:var(--muted);margin-top:2px;font-weight:600}
+    .nav-section-lbl{font-size:11px;font-weight:800;color:var(--muted);padding:0 6px;letter-spacing:.3px}
+    .nav-list{display:flex;flex-direction:column;gap:6px}
+    .nav-item{
+      width:100%;border:1px solid transparent;background:transparent;color:var(--text-soft);
+      border-radius:13px;padding:10px 12px;cursor:pointer;
+      display:flex;align-items:center;justify-content:space-between;gap:10px;
+      font-family:inherit;font-size:13px;font-weight:700;text-align:start;
+      transition:all .16s ease;
+    }
+    .nav-item:hover{background:rgba(56,189,248,.07);border-color:var(--border);color:var(--text)}
+    .nav-item.active{
+      background:linear-gradient(135deg,rgba(37,99,235,.22),rgba(6,182,212,.14));
+      border-color:rgba(56,189,248,.48);color:#fff;
+      box-shadow:0 8px 20px rgba(37,99,235,.15);
+    }
+    html.light .nav-item.active{color:#1d4ed8;background:linear-gradient(135deg,rgba(37,99,235,.11),rgba(6,182,212,.09))}
+    .nav-left{display:flex;align-items:center;gap:10px;min-width:0}
+    .nav-ico{
+      width:28px;height:28px;border-radius:8px;flex-shrink:0;
+      display:flex;align-items:center;justify-content:center;
+      background:rgba(148,163,184,.12);color:#93c5fd;
+    }
+    .nav-item.active .nav-ico{background:linear-gradient(135deg,#2563eb,#06b6d4);color:#fff}
+    .nav-pill{
+      font-family:var(--font-en);font-size:9.5px;font-weight:800;
+      padding:2px 6px;border-radius:6px;letter-spacing:.4px;
+      background:rgba(148,163,184,.12);color:var(--muted);flex-shrink:0;
+    }
+    .nav-pill.ai{background:rgba(59,130,246,.16);color:#60a5fa}
+    .nav-pill.ats{background:rgba(168,85,247,.16);color:#c084fc}
+    .nav-pill.pdf{background:rgba(16,185,129,.16);color:#34d399}
+    .nav-pill.seo{background:rgba(14,165,233,.16);color:#38bdf8}
+    .nav-pill.web{background:rgba(245,158,11,.16);color:#fbbf24}
+
+    .sidebar-footer{margin-top:auto;display:flex;flex-direction:column;gap:10px}
+    .status-card{
+      background:var(--surface-2);border:1px solid var(--border);border-radius:14px;
+      padding:12px;font-size:11.5px;display:flex;flex-direction:column;gap:7px;
+    }
+    .st-row{display:flex;align-items:center;justify-content:space-between;gap:8px}
+    .dot{width:8px;height:8px;border-radius:50%;background:var(--ok);display:inline-block;box-shadow:0 0 10px rgba(16,185,129,.7)}
+    .dot.warn{background:var(--warn);box-shadow:0 0 10px rgba(245,158,11,.7)}
+    .role-chip{
+      display:inline-flex;align-items:center;justify-content:center;
+      background:rgba(37,99,235,.14);border:1px solid rgba(59,130,246,.32);
+      color:#93c5fd;border-radius:9px;padding:4px 9px;font-size:10.5px;font-weight:700;
+    }
+    html.light .role-chip{color:#1d4ed8}
+    .copy-note{font-size:10px;color:var(--muted);text-align:center;line-height:1.45;padding:0 4px}
+
+    /* Main Column */
+    .main{display:flex;flex-direction:column;min-width:0}
+    .topbar{
+      position:sticky;top:0;z-index:30;
+      background:rgba(6,11,24,.78);backdrop-filter:blur(14px);
+      border-bottom:1px solid var(--border);
+      padding:12px 22px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
+    }
+    html.light .topbar{background:rgba(255,255,255,.88)}
+    .topbar-group{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+
+    .btn{
+      border:1px solid var(--border);background:var(--surface-2);color:var(--text);
+      padding:8px 14px;border-radius:11px;font-family:inherit;font-size:12.5px;font-weight:700;
+      cursor:pointer;transition:all .16s ease;display:inline-flex;align-items:center;justify-content:center;gap:7px;
+      text-decoration:none;white-space:nowrap;
+    }
+    .btn:hover{border-color:var(--border-strong);transform:translateY(-1px)}
+    .btn:active{transform:translateY(0)}
+    .btn:disabled{opacity:.5;cursor:not-allowed;transform:none}
+    .btn-primary{
+      background:linear-gradient(135deg,#2563eb 0%,#4f46e5 55%,#0ea5e9 100%);
+      border-color:transparent;color:#fff;
+      box-shadow:0 10px 26px rgba(37,99,235,.32);
+    }
+    .btn-primary:hover{filter:brightness(1.08)}
+    .btn-ok{background:linear-gradient(135deg,#059669,#10b981);border-color:transparent;color:#fff}
+    .btn-danger{background:rgba(239,68,68,.12);border-color:rgba(239,68,68,.35);color:#fca5a5}
+    html.light .btn-danger{color:#b91c1c}
+    .btn-sm{padding:6px 11px;font-size:11.5px;border-radius:9px}
+
+    .content{max-width:1280px;width:100%;margin:0 auto;padding:20px 22px 44px;display:flex;flex-direction:column;gap:18px}
+
+    /* Readiness Meter Card */
+    .readiness-card{
+      background:linear-gradient(135deg,rgba(16,185,129,.10),rgba(15,23,42,.86) 55%);
+      border:1px solid rgba(16,185,129,.28);border-radius:var(--radius);
+      padding:14px 18px;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;
+    }
+    html.light .readiness-card{background:linear-gradient(135deg,rgba(16,185,129,.10),#fff 60%)}
+    .readiness-info{display:flex;align-items:center;gap:14px;flex:1;min-width:240px}
+    .readiness-pct{
+      font-family:var(--font-en);font-weight:800;font-size:20px;color:#34d399;
+      background:rgba(16,185,129,.14);border:1px solid rgba(16,185,129,.35);
+      border-radius:12px;padding:6px 13px;min-width:74px;text-align:center;
+    }
+    .readiness-track{height:8px;background:rgba(148,163,184,.18);border-radius:99px;overflow:hidden;margin-top:6px;width:100%;max-width:340px}
+    .readiness-fill{height:100%;background:linear-gradient(90deg,#10b981,#06b6d4);width:0%;transition:width .4s ease}
+    .readiness-steps{display:flex;flex-wrap:wrap;gap:6px}
+    .r-step{
+      font-size:11px;font-weight:700;padding:4px 10px;border-radius:999px;
+      background:rgba(148,163,184,.10);border:1px solid var(--border);color:var(--muted);
+    }
+    .r-step.done{background:rgba(16,185,129,.16);border-color:rgba(16,185,129,.42);color:#6ee7b7}
+    html.light .r-step.done{color:#047857}
+
+    /* Hero Banner */
+    .hero{text-align:center;padding:8px 8px 4px}
+    .hero-badge{
+      display:inline-flex;align-items:center;gap:8px;
+      padding:5px 14px;border-radius:999px;font-size:11.5px;font-weight:700;
+      background:rgba(56,189,248,.10);border:1px solid rgba(56,189,248,.30);color:#7dd3fc;margin-bottom:10px;
+    }
+    html.light .hero-badge{color:#0369a1;background:rgba(14,165,233,.10)}
+    .hero h1{
+      margin:0;font-size:clamp(24px,3.2vw,36px);font-weight:900;line-height:1.25;
+      background:linear-gradient(135deg,#fff 10%,#93c5fd 55%,#38bdf8 100%);
+      -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+    }
+    html.light .hero h1{background:linear-gradient(135deg,#1d4ed8 0%,#4338ca 55%,#0284c7 100%);-webkit-background-clip:text;background-clip:text}
+    .hero p{margin:8px auto 0;max-width:690px;color:var(--muted);font-size:13.5px;line-height:1.65}
+
+    /* Workspace Grid */
+    .workspace{display:grid;grid-template-columns:420px 1fr;gap:18px;align-items:start}
+    @media(max-width:1200px){.workspace{grid-template-columns:1fr}}
+
+    .card{
+      background:var(--surface);backdrop-filter:blur(10px);
+      border:1px solid var(--border);border-radius:var(--radius);
+      padding:20px;box-shadow:var(--shadow);
+    }
+    .card-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px;padding-bottom:12px;border-bottom:1px solid var(--border)}
+    .card-title{margin:0;font-size:15px;font-weight:800;display:flex;align-items:center;gap:8px;color:var(--text)}
+    .tag{font-size:10.5px;font-weight:700;padding:3px 9px;border-radius:999px;background:rgba(16,185,129,.14);color:#6ee7b7;border:1px solid rgba(16,185,129,.3)}
+    html.light .tag{color:#047857}
+
+    /* Inputs & Dropzone */
+    .dropzone{
+      border:2px dashed rgba(56,189,248,.35);border-radius:15px;padding:20px 14px;
+      text-align:center;background:rgba(37,99,235,.06);cursor:pointer;
+      transition:all .18s ease;margin-bottom:10px;display:block;
+    }
+    .dropzone:hover,.dropzone.drag{border-color:#38bdf8;background:rgba(37,99,235,.13);transform:translateY(-1px)}
+    .drop-icon{
+      width:44px;height:44px;margin:0 auto 8px;border-radius:12px;
+      background:rgba(56,189,248,.14);color:#38bdf8;
+      display:flex;align-items:center;justify-content:center;
+    }
+    .dropzone strong{display:block;font-size:13px;color:var(--text)}
+    .dropzone small{display:block;color:var(--muted);font-size:11px;margin-top:3px}
+
+    label.fl{display:flex;align-items:center;justify-content:space-between;font-size:12px;font-weight:700;color:var(--text-soft);margin:12px 0 5px}
+    .char-cnt{font-family:var(--font-en);font-size:10.5px;color:var(--muted);font-weight:600}
+    input,select,textarea{
+      width:100%;background:var(--input);border:1px solid var(--border);
+      border-radius:11px;color:var(--text);padding:10px 12px;
+      font-family:inherit;font-size:13px;outline:none;transition:border-color .15s,box-shadow .15s;
+    }
+    input:focus,select:focus,textarea:focus{border-color:#38bdf8;box-shadow:0 0 0 3px rgba(56,189,248,.14)}
+    textarea{min-height:135px;resize:vertical;line-height:1.6}
+    .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
     .extra-field{display:none}
-    .result-pane{display:none}.result-pane.active{display:block}
-    @page{size:A4;margin:12mm}
+
+    /* 4-Step Animated Progress Tracker */
+    .stepper{display:none;margin-top:14px;background:var(--surface-2);border:1px solid var(--border);border-radius:14px;padding:12px;gap:8px;flex-direction:column}
+    .stepper.show{display:flex}
+    .step-row{display:flex;align-items:center;justify-content:space-between;font-size:12px;padding:7px 10px;border-radius:9px;background:rgba(148,163,184,.06);color:var(--muted);border:1px solid transparent}
+    .step-row.active{color:#fff;border-color:rgba(56,189,248,.45);background:rgba(37,99,235,.16)}
+    html.light .step-row.active{color:#1d4ed8}
+    .step-row.done{color:#34d399;border-color:rgba(16,185,129,.35);background:rgba(16,185,129,.09)}
+    .spin{width:14px;height:14px;border:2px solid rgba(255,255,255,.25);border-top-color:#38bdf8;border-radius:50%;animation:sp .8s linear infinite;display:inline-block}
+    @keyframes sp{to{transform:rotate(360deg)}}
+
+    .alert{margin-top:12px;padding:10px 12px;border-radius:11px;font-size:12px;display:none;line-height:1.5;border:1px solid var(--border);background:var(--surface-2)}
+    .alert.show{display:block}
+    .alert.ok{border-color:rgba(16,185,129,.4);background:rgba(16,185,129,.12);color:#6ee7b7}
+    html.light .alert.ok{color:#047857}
+    .alert.err{border-color:rgba(239,68,68,.4);background:rgba(239,68,68,.12);color:#fecaca}
+    html.light .alert.err{color:#b91c1c}
+
+    /* Output Panes */
+    .pane{display:none}.pane.active{display:block}
+    .toolbar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+    .pill-score{
+      display:inline-flex;align-items:center;gap:6px;padding:4px 12px;border-radius:999px;
+      background:rgba(16,185,129,.14);border:1px solid rgba(16,185,129,.4);color:#34d399;
+      font-family:var(--font-en);font-weight:800;font-size:12.5px;
+    }
+
+    /* Printable A4 Executive Sheet */
+    #cv-sheet{
+      background:#ffffff;color:#0f172a;border-radius:12px;padding:34px 38px;min-height:620px;
+      box-shadow:0 20px 60px rgba(0,0,0,.35);line-height:1.55;font-size:12.8px;
+      border:1px solid rgba(15,23,42,.08);
+    }
+    #cv-sheet .empty-state{text-align:center;padding:120px 24px;color:#64748b}
+    #cv-sheet .empty-badge{width:62px;height:62px;margin:0 auto 14px;border-radius:18px;background:#eff6ff;color:#2563eb;display:flex;align-items:center;justify-content:center}
+    #cv-sheet h1{margin:0;font-size:23px;font-weight:900;color:#0f172a}
+    #cv-sheet .headline{font-weight:700;font-size:13.8px;color:#1d4ed8;margin:3px 0 8px}
+    #cv-sheet .contact{font-size:11.3px;color:#475569;border-bottom:2.5px solid #0f172a;padding-bottom:10px;margin-bottom:15px;display:flex;flex-wrap:wrap;gap:10px}
+    #cv-sheet .sec{margin-bottom:14px}
+    #cv-sheet .sec-title{font-size:12.2px;font-weight:800;color:#1e3a8a;border-bottom:1.2px solid #cbd5e1;padding-bottom:3px;margin:0 0 8px;letter-spacing:.2px}
+    #cv-sheet .skills{display:flex;flex-wrap:wrap;gap:6px}
+    #cv-sheet .skill{background:#eff6ff;color:#1e3a8a;border:1px solid #bfdbfe;border-radius:6px;padding:2px 9px;font-size:11.2px;font-weight:700}
+    #cv-sheet .exp{margin-bottom:11px}
+    #cv-sheet .exp-head{display:flex;justify-content:space-between;gap:10px;font-weight:800;color:#0f172a;font-size:12.8px}
+    #cv-sheet .exp-sub{color:#475569;font-size:11.2px;margin-bottom:2px}
+    #cv-sheet ul{margin:4px 0 0;padding-inline-start:18px}
+    #cv-sheet li{margin:2px 0}
+    /* Modern Executive Theme Variant */
+    #cv-sheet.theme-modern .cv-hero{background:#0f172a;color:#fff;margin:-34px -38px 18px;padding:26px 38px 20px;border-radius:12px 12px 0 0}
+    #cv-sheet.theme-modern .cv-hero h1{color:#fff}
+    #cv-sheet.theme-modern .cv-hero .headline{color:#7dd3fc}
+    #cv-sheet.theme-modern .cv-hero .contact{color:#cbd5e1;border-bottom:none;padding-bottom:0;margin-bottom:0}
+    #cv-sheet.theme-modern .sec-title{color:#0f172a;border-bottom:2px solid #0ea5e9}
+
+    /* Studio Sub-boxes */
+    .subbox{background:var(--surface-2);border:1px solid var(--border);border-radius:14px;padding:15px;margin-bottom:12px}
+    .subbox h4{margin:0 0 9px;font-size:13px;color:#38bdf8;font-weight:800}
+    html.light .subbox h4{color:#1d4ed8}
+    .chip{display:inline-flex;align-items:center;padding:4px 10px;border-radius:999px;font-size:11.5px;font-weight:700;margin:3px}
+    .chip-ok{background:rgba(16,185,129,.14);color:#6ee7b7;border:1px solid rgba(16,185,129,.35)}
+    .chip-miss{background:rgba(239,68,68,.13);color:#fca5a5;border:1px solid rgba(239,68,68,.35)}
+    .chip-blue{background:rgba(56,189,248,.13);color:#7dd3fc;border:1px solid rgba(56,189,248,.3)}
+    html.light .chip-ok{color:#047857} html.light .chip-miss{color:#b91c1c} html.light .chip-blue{color:#0369a1}
+    .bar-track{height:8px;background:rgba(148,163,184,.2);border-radius:99px;overflow:hidden;margin-top:4px}
+    .bar-fill{height:100%;background:linear-gradient(90deg,#2563eb,#10b981);border-radius:99px}
+
+    /* History Table */
+    .history-grid{display:grid;gap:9px}
+    .h-row{
+      display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
+      background:var(--surface-2);border:1px solid var(--border);border-radius:13px;padding:12px 14px;
+    }
+
+    /* Modal */
+    .modal-bg{position:fixed;inset:0;background:rgba(2,6,23,.76);backdrop-filter:blur(5px);display:none;align-items:center;justify-content:center;z-index:80;padding:16px}
+    .modal-bg.show{display:flex}
+    .modal{width:100%;max-width:420px;background:var(--surface-solid);border:1px solid var(--border);border-radius:20px;padding:24px;box-shadow:var(--shadow)}
+    .auth-tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:14px;background:var(--input);padding:4px;border-radius:11px;border:1px solid var(--border)}
+    .auth-tabs button{border:none;background:transparent;color:var(--muted);padding:8px;border-radius:8px;font-family:inherit;font-weight:700;cursor:pointer}
+    .auth-tabs button.active{background:linear-gradient(135deg,#2563eb,#0ea5e9);color:#fff}
+
+    /* Toast */
+    #toast{
+      position:fixed;bottom:22px;left:50%;transform:translateX(-50%) translateY(90px);
+      background:#0f172a;color:#fff;border:1px solid rgba(56,189,248,.45);
+      padding:10px 18px;border-radius:12px;font-size:13px;font-weight:700;
+      box-shadow:0 16px 40px rgba(0,0,0,.45);z-index:99;transition:transform .25s ease;pointer-events:none;
+    }
+    #toast.show{transform:translateX(-50%) translateY(0)}
+
+    /* Print Vector A4 */
+    @page{size:A4;margin:11mm}
     @media print{
       body{background:#fff!important;color:#000!important}
-      .topbar,.studio-bar,.left-col,.preview-toolbar,.tips,.modal-bg{display:none!important}
-      .wrap{display:block;padding:0;margin:0;max-width:none}
-      .panel{border:none;background:#fff;padding:0}
-      #cv-sheet{box-shadow:none;padding:0;min-height:0;border-radius:0}
+      .sidebar,.topbar,.readiness-card,.hero,.left-col,.toolbar,#tips-box,.modal-bg,#toast,.mobile-backdrop{display:none!important}
+      .app-shell,.workspace{display:block!important}
+      .content{padding:0!important;margin:0!important;max-width:none!important}
+      .card{border:none!important;background:#fff!important;padding:0!important;box-shadow:none!important}
+      #cv-sheet{box-shadow:none!important;border:none!important;border-radius:0!important;padding:0!important;min-height:0!important}
+      #cv-sheet.theme-modern .cv-hero{margin:0 0 16px!important;border-radius:6px!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
     }
   </style>
 </head>
 <body>
-  <header class="topbar">
-    <div class="brand">
-      <span>HirePath AI™</span>
-      <span class="badge">Phase 3 • 5 Studios Free</span>
-    </div>
-    <div class="actions">
-      <span id="ai-badge" style="font-size:11px;color:var(--muted)">جارٍ فحص الخادم...</span>
-      <span id="user-pill" style="font-size:12px;color:#93c5fd;font-weight:700"></span>
-      <button class="btn" id="btn-auth" onclick="openAuth()">تسجيل الدخول</button>
-      <button class="btn btn-danger" id="btn-logout" style="display:none" onclick="logout()">خروج</button>
-    </div>
-  </header>
+  <div class="mobile-backdrop" id="backdrop" onclick="toggleSidebar(false)"></div>
 
-  <nav class="studio-bar" id="studio-bar">
-    <button class="studio-tab active" data-s="cv" onclick="switchStudio('cv')">📄 استوديو السيرة الذاتية</button>
-    <button class="studio-tab" data-s="ats" onclick="switchStudio('ats')">🎯 محلل التوافق ATS</button>
-    <button class="studio-tab" data-s="cl" onclick="switchStudio('cl')">✉️ مولّد خطاب التقديم</button>
-    <button class="studio-tab" data-s="li" onclick="switchStudio('li')">💼 محسّن LinkedIn</button>
-    <button class="studio-tab" data-s="pf" onclick="switchStudio('pf')">🌐 استوديو البورتفوليو</button>
-  </nav>
-
-  <main class="wrap">
-    <!-- Left Column: Shared CV Input + Studio Controls -->
-    <section class="left-col" style="display:flex;flex-direction:column;gap:16px">
-      <div class="panel">
-        <h2><span id="panel-title">استوديو السيرة الذاتية</span><span style="font-size:11px;color:#6ee7b7">معالجة داخل متصفحك</span></h2>
-
-        <label class="drop" for="cv-file">
-          <strong>📄 ارفع ملف PDF أو Word (.docx) أو TXT</strong>
-          <small>تُقرأ البيانات داخل متصفحك مجاناً وتُستخدم في جميع الاستوديوهات الخمسة</small>
-        </label>
-        <input type="file" id="cv-file" accept=".pdf,.docx,.txt" style="display:none" onchange="handleFile(this.files[0])" />
-
-        <label for="raw-text">نص السيرة الذاتية / بياناتك المهنية:</label>
-        <textarea id="raw-text" placeholder="الاسم، المسمى الوظيفي، الخبرات، الإنجازات، المهارات، المؤهلات..."></textarea>
-
-        <!-- Studio-specific fields -->
-        <div id="f-jd" class="extra-field">
-          <label for="jd-text">الوصف الوظيفي (Job Description):</label>
-          <textarea id="jd-text" style="min-height:110px" placeholder="الصق متطلبات الوظيفة هنا لتحليل التوافق أو تخصيص خطاب التقديم..."></textarea>
+  <div class="app-shell">
+    <!-- Enterprise Sidebar Dock -->
+    <aside class="sidebar" id="sidebar">
+      <div class="brand-row">
+        <div class="brand-icon">H</div>
+        <div>
+          <div class="brand-title">HirePath AI™</div>
+          <div class="brand-sub">Enterprise ATS &amp; Career Suite</div>
         </div>
-        <div id="f-company" class="extra-field row2">
-          <div>
-            <label for="company-name">اسم الشركة</label>
-            <input id="company-name" placeholder="مثال: Microsoft / Vodafone" />
-          </div>
-          <div>
-            <label for="cl-tone">نبرة الخطاب</label>
-            <select id="cl-tone">
-              <option value="Executive">تنفيذية (Executive)</option>
-              <option value="Confident">واثقة (Confident)</option>
-              <option value="Warm">ودودة ومهنية (Warm)</option>
-            </select>
-          </div>
-        </div>
-        <div id="f-fullname" class="extra-field">
-          <label for="pf-name">الاسم الكامل لرابط البورتفوليو</label>
-          <input id="pf-name" placeholder="مثال: Mahmoud Albarram" />
-        </div>
+      </div>
 
-        <div class="row2">
-          <div>
-            <label for="target-role">الوظيفة المستهدفة</label>
-            <input id="target-role" placeholder="Senior Network Engineer" />
-          </div>
-          <div>
-            <label for="cv-lang">اللغة</label>
-            <select id="cv-lang">
-              <option value="ar">العربية (RTL)</option>
-              <option value="en">English (LTR)</option>
-              <option value="both">حسب المصدر</option>
-            </select>
-          </div>
-        </div>
-
-        <label for="ai-model">نموذج الذكاء الاصطناعي</label>
-        <select id="ai-model">
-          <option value="gemini-3.5-flash">gemini-3.5-flash (Standard — Fast)</option>
-          <option value="gemini-3.8-flash">gemini-3.8-flash (Latest)</option>
-          <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite (Economy)</option>
-          <option value="gemini-2.5-pro">gemini-2.5-pro (Pro — High Accuracy)</option>
-        </select>
-
-        <button class="btn btn-primary" id="btn-run" style="width:100%;margin-top:14px;padding:11px;justify-content:center" onclick="runStudio()">
-          ✨ هندسة السيرة الذاتية بالذكاء الاصطناعي
+      <div class="nav-section-lbl" data-ar="الاستوديو المهني الذكي" data-en="AI Career Studio">الاستوديو المهني الذكي</div>
+      <nav class="nav-list">
+        <button class="nav-item active" data-s="cv" onclick="switchStudio('cv')">
+          <span class="nav-left">
+            <span class="nav-ico"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h6"/></svg></span>
+            <span data-ar="استوديو السير الذاتية" data-en="CV Studio">استوديو السير الذاتية</span>
+          </span>
+          <span class="nav-pill ai">AI</span>
         </button>
 
-        <div id="status-box" class="status"></div>
-      </div>
+        <button class="nav-item" data-s="ats" onclick="switchStudio('ats')">
+          <span class="nav-left">
+            <span class="nav-ico"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></span>
+            <span data-ar="محلل التوافق ATS" data-en="ATS Analyzer">محلل التوافق ATS</span>
+          </span>
+          <span class="nav-pill ats">ATS</span>
+        </button>
 
-      <div class="panel">
-        <h2><span>السجل المحفوظ (Cloudflare D1)</span><button class="btn" style="padding:4px 9px;font-size:11px" onclick="loadHistory()">تحديث</button></h2>
-        <div id="history-list" class="history-list"><small style="color:var(--muted)">سجّل الدخول لحفظ واسترجاع نتائجك من قاعدة بيانات D1.</small></div>
-      </div>
-    </section>
+        <button class="nav-item" data-s="cl" onclick="switchStudio('cl')">
+          <span class="nav-left">
+            <span class="nav-ico"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/></svg></span>
+            <span data-ar="مولّد خطابات التقديم" data-en="Cover Letter">مولّد خطابات التقديم</span>
+          </span>
+          <span class="nav-pill pdf">PDF</span>
+        </button>
 
-    <!-- Right Column: Studio Result Panes -->
-    <section class="panel">
-      <!-- CV Pane -->
-      <div id="pane-cv" class="result-pane active">
-        <div class="preview-toolbar">
-          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
-            <strong>معاينة السيرة الذاتية (A4 ATS)</strong>
-            <span id="score-pill" class="score-pill" style="display:none">ATS: --%</span>
+        <button class="nav-item" data-s="li" onclick="switchStudio('li')">
+          <span class="nav-left">
+            <span class="nav-ico"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-4 0v7h-4v-7a6 6 0 0 1 6-6z"/><rect x="2" y="9" width="4" height="12"/><circle cx="4" cy="4" r="2"/></svg></span>
+            <span data-ar="محسّن LinkedIn الشامل" data-en="LinkedIn SEO">محسّن LinkedIn الشامل</span>
+          </span>
+          <span class="nav-pill seo">SEO</span>
+        </button>
+
+        <button class="nav-item" data-s="pf" onclick="switchStudio('pf')">
+          <span class="nav-left">
+            <span class="nav-ico"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg></span>
+            <span data-ar="استوديو البورتفوليو" data-en="Portfolio Studio">استوديو البورتفوليو</span>
+          </span>
+          <span class="nav-pill web">WEB</span>
+        </button>
+
+        <button class="nav-item" data-s="hist" onclick="switchStudio('hist')">
+          <span class="nav-left">
+            <span class="nav-ico"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l4 2"/></svg></span>
+            <span data-ar="جلساتي ومخرجاتي" data-en="My History">جلساتي ومخرجاتي</span>
+          </span>
+          <span class="nav-pill">LOG</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="status-card">
+          <div class="st-row">
+            <span style="display:flex;align-items:center;gap:7px;font-weight:700"><span class="dot" id="db-dot"></span><span data-ar="قاعدة البيانات متصلة" data-en="Database Live">قاعدة البيانات متصلة</span></span>
+            <span style="font-family:var(--font-en);font-weight:800;color:#38bdf8;font-size:10.5px">Cloudflare D1</span>
           </div>
-          <div class="actions">
-            <button class="btn btn-ok" id="btn-pdf" disabled onclick="window.print()">🖨️ تحميل PDF</button>
-            <button class="btn" id="btn-word" disabled onclick="exportWord()">📝 تحميل Word</button>
+          <div class="st-row">
+            <span style="display:flex;align-items:center;gap:7px;font-weight:700"><span class="dot warn" id="ai-dot"></span><span id="ai-status-lbl" data-ar="جارٍ فحص AI..." data-en="Checking AI...">جارٍ فحص AI...</span></span>
+            <span id="ai-keys-lbl" style="font-family:var(--font-en);font-size:10.5px;color:var(--muted)">—</span>
           </div>
+          <div class="role-chip" id="role-chip">الوضع المجاني • Edge Runtime</div>
         </div>
-        <article id="cv-sheet" dir="rtl">
-          <div class="empty"><div style="font-size:40px;margin-bottom:8px">📄</div><h3 style="margin:0 0 6px;color:#0f172a">معاينة السيرة الذاتية جاهزة</h3><p style="margin:0;font-size:13px">ارفع ملف PDF/DOCX أو الصق بياناتك ثم اضغط زر التوليد.</p></div>
-        </article>
-        <div id="tips-box" class="tips" style="display:none"></div>
+        <div class="copy-note">تطوير وملكية: د. م. محمود محمد محمود البرام © 2026</div>
       </div>
+    </aside>
 
-      <!-- ATS Pane -->
-      <div id="pane-ats" class="result-pane">
-        <h3 style="margin:0 0 12px">🎯 تقرير التوافق مع الوصف الوظيفي (ATS)</h3>
-        <div id="ats-result"><div class="box"><small style="color:var(--muted)">أدخل السيرة الذاتية + الوصف الوظيفي ثم اضغط <strong>تحليل التوافق ATS</strong>.</small></div></div>
-      </div>
-
-      <!-- Cover Letter Pane -->
-      <div id="pane-cl" class="result-pane">
-        <div class="preview-toolbar">
-          <h3 style="margin:0">✉️ خطاب التقديم الاحترافي</h3>
-          <button class="btn btn-ok" id="btn-copy-cl" disabled onclick="copyText('cl-copy-src')">📋 نسخ الخطاب</button>
+    <!-- Main Workspace -->
+    <div class="main">
+      <header class="topbar">
+        <div class="topbar-group">
+          <button class="btn btn-sm mobile-menu-btn" onclick="toggleSidebar(true)">☰</button>
+          <button class="btn btn-sm" id="btn-lang" onclick="toggleLang()">🌐 English</button>
+          <button class="btn btn-sm" id="btn-theme" onclick="toggleTheme()">☀️ فاتح</button>
         </div>
-        <div id="cl-result"><div class="box"><small style="color:var(--muted)">اضغط <strong>توليد خطاب التقديم</strong> لإنشاء خطاب مخصص للشركة والوظيفة.</small></div></div>
-        <textarea id="cl-copy-src" style="display:none"></textarea>
-      </div>
-
-      <!-- LinkedIn Pane -->
-      <div id="pane-li" class="result-pane">
-        <div class="preview-toolbar">
-          <h3 style="margin:0">💼 محسّن ملف LinkedIn</h3>
-          <button class="btn btn-ok" id="btn-copy-li" disabled onclick="copyText('li-copy-src')">📋 نسخ قسم About</button>
+        <div class="topbar-group">
+          <span id="user-pill" style="font-size:12.5px;font-weight:700;color:#38bdf8"></span>
+          <button class="btn btn-primary btn-sm" id="btn-auth" onclick="openAuth()" data-ar="تسجيل الدخول / حساب جديد" data-en="Sign In / Register">تسجيل الدخول / حساب جديد</button>
+          <button class="btn btn-danger btn-sm" id="btn-logout" style="display:none" onclick="logout()" data-ar="خروج" data-en="Logout">خروج</button>
         </div>
-        <div id="li-result"><div class="box"><small style="color:var(--muted)">اضغط <strong>تحسين ملف LinkedIn</strong> للحصول على 3 عناوين SEO وقسم About احترافي.</small></div></div>
-        <textarea id="li-copy-src" style="display:none"></textarea>
-      </div>
+      </header>
 
-      <!-- Portfolio Pane -->
-      <div id="pane-pf" class="result-pane">
-        <h3 style="margin:0 0 12px">🌐 استوديو البورتفوليو الشخصي (رابط حي مجاني)</h3>
-        <div id="pf-result"><div class="box"><small style="color:var(--muted)">اضغط <strong>بناء موقع البورتفوليو</strong> لإنشاء صفحة شخصية فورية على رابط عام مجاني داخل Cloudflare D1.</small></div></div>
+      <div class="content">
+        <!-- Career Readiness Bar -->
+        <section class="readiness-card">
+          <div class="readiness-info">
+            <div class="readiness-pct" id="r-pct">0%</div>
+            <div style="flex:1">
+              <div style="font-size:13px;font-weight:800" data-ar="مؤشر الجاهزية المهنية الشاملة" data-en="Career Readiness Score">مؤشر الجاهزية المهنية الشاملة</div>
+              <div class="readiness-track"><div class="readiness-fill" id="r-fill"></div></div>
+            </div>
+          </div>
+          <div class="readiness-steps">
+            <span class="r-step" id="rs-cv">سيرة ذاتية (+30%)</span>
+            <span class="r-step" id="rs-ats">فحص ATS (+20%)</span>
+            <span class="r-step" id="rs-cl">خطاب تقديم (+15%)</span>
+            <span class="r-step" id="rs-li">LinkedIn (+20%)</span>
+            <span class="r-step" id="rs-pf">بورتفوليو (+15%)</span>
+          </div>
+        </section>
+
+        <!-- Hero Headline -->
+        <section class="hero">
+          <div class="hero-badge" data-ar="● تصدير PDF فيكتوري + Word • يعمل على شبكة Cloudflare العالمية" data-en="● Vector PDF + Word Export • Powered by Cloudflare Edge">● تصدير PDF فيكتوري + Word • يعمل على شبكة Cloudflare العالمية</div>
+          <h1 data-ar="صناعة السير الذاتية التنفيذية بمعايير عالمية متكاملة" data-en="Executive Resume Architecture Built for Global ATS">صناعة السير الذاتية التنفيذية بمعايير عالمية متكاملة</h1>
+          <p data-ar="ارفع ملف PDF أو Word أو الصق بياناتك المهنية ليتم تحليلها فورياً وتوليد سيرة ذاتية احترافية، فحص ATS، خطاب تقديم، تحسين LinkedIn وموقع بورتفوليو شخصي حي." data-en="Upload PDF/DOCX or paste your career background for instant ATS resume engineering, job matching, tailored cover letters, LinkedIn SEO, and a live portfolio website.">ارفع ملف PDF أو Word أو الصق بياناتك المهنية ليتم تحليلها فورياً وتوليد سيرة ذاتية احترافية، فحص ATS، خطاب تقديم، تحسين LinkedIn وموقع بورتفوليو شخصي حي.</p>
+        </section>
+
+        <!-- Two-Column Workspace -->
+        <section class="workspace" id="workspace-grid">
+          <!-- Input Column -->
+          <div class="card left-col" id="input-card">
+            <div class="card-head">
+              <h2 class="card-title" id="panel-title">استوديو السير الذاتية</h2>
+              <span class="tag" data-ar="معالجة آمنة بالمتصفح" data-en="Client-Side Parsing">معالجة آمنة بالمتصفح</span>
+            </div>
+
+            <label class="dropzone" id="dropzone" for="cv-file">
+              <div class="drop-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg></div>
+              <strong data-ar="اسحب وأفلت ملف السيرة الذاتية هنا أو اضغط للاختيار" data-en="Drag & drop your CV here or click to browse">اسحب وأفلت ملف السيرة الذاتية هنا أو اضغط للاختيار</strong>
+              <small data-ar="يدعم PDF و Word (.docx) و TXT — يُقرأ داخل جهازك مجاناً" data-en="Supports PDF, DOCX & TXT — parsed locally in your browser">يدعم PDF و Word (.docx) و TXT — يُقرأ داخل جهازك مجاناً</small>
+            </label>
+            <input type="file" id="cv-file" accept=".pdf,.docx,.txt" style="display:none" onchange="handleFile(this.files[0])" />
+
+            <label class="fl" for="raw-text">
+              <span data-ar="نص السيرة الذاتية / بياناتك المهنية" data-en="CV Text / Career Summary">نص السيرة الذاتية / بياناتك المهنية</span>
+              <span class="char-cnt" id="char-cnt">0 chars</span>
+            </label>
+            <textarea id="raw-text" oninput="updateCharCount()" placeholder="الاسم الكامل، المسمى الوظيفي، الخبرات، الإنجازات الرقمية، المهارات، المؤهلات العلمية..."></textarea>
+
+            <div id="f-jd" class="extra-field">
+              <label class="fl" for="jd-text"><span data-ar="الوصف الوظيفي (Job Description)" data-en="Job Description">الوصف الوظيفي (Job Description)</span></label>
+              <textarea id="jd-text" style="min-height:110px" placeholder="الصق إعلان الوظيفة هنا لمقارنة المهارات والكلمات المفتاحية..."></textarea>
+            </div>
+
+            <div id="f-company" class="extra-field grid2">
+              <div>
+                <label class="fl" for="company-name"><span data-ar="اسم الشركة" data-en="Company">اسم الشركة</span></label>
+                <input id="company-name" placeholder="Vodafone / Microsoft" />
+              </div>
+              <div>
+                <label class="fl" for="cl-tone"><span data-ar="نبرة الخطاب" data-en="Tone">نبرة الخطاب</span></label>
+                <select id="cl-tone">
+                  <option value="Executive">تنفيذية (Executive)</option>
+                  <option value="Confident">واثقة (Confident)</option>
+                  <option value="Warm">مهنية ودودة (Warm)</option>
+                </select>
+              </div>
+            </div>
+
+            <div id="f-fullname" class="extra-field">
+              <label class="fl" for="pf-name"><span data-ar="الاسم الإنجليزي لرابط البورتفوليو" data-en="Name for Portfolio URL">الاسم الإنجليزي لرابط البورتفوليو</span></label>
+              <input id="pf-name" placeholder="Mahmoud Albarram" />
+            </div>
+
+            <div class="grid2">
+              <div>
+                <label class="fl" for="target-role"><span data-ar="الوظيفة المستهدفة" data-en="Target Role">الوظيفة المستهدفة</span></label>
+                <input id="target-role" placeholder="Senior Engineer" />
+              </div>
+              <div>
+                <label class="fl" for="cv-lang"><span data-ar="لغة المخرجات" data-en="Output Language">لغة المخرجات</span></label>
+                <select id="cv-lang">
+                  <option value="ar">العربية (RTL)</option>
+                  <option value="en">English (LTR)</option>
+                  <option value="both">حسب المصدر</option>
+                </select>
+              </div>
+            </div>
+
+            <label class="fl" for="ai-model"><span data-ar="نموذج الذكاء الاصطناعي" data-en="AI Model">نموذج الذكاء الاصطناعي</span></label>
+            <select id="ai-model">
+              <option value="gemini-3.5-flash">gemini-3.5-flash (Standard — Fast)</option>
+              <option value="gemini-3.8-flash">gemini-3.8-flash (Latest)</option>
+              <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite (Cost-Effective)</option>
+              <option value="gemini-2.5-pro">gemini-2.5-pro (Pro — High Accuracy)</option>
+            </select>
+
+            <button class="btn btn-primary" id="btn-run" style="width:100%;margin-top:16px;padding:12px;font-size:13.5px" onclick="runStudio()">
+              ✨ هندسة السيرة الذاتية بالذكاء الاصطناعي
+            </button>
+
+            <div class="stepper" id="stepper">
+              <div class="step-row" id="st-1"><span>1. استخراج وتدقيق مدخلات السيرة الذاتية</span><span id="st-1-i">•</span></div>
+              <div class="step-row" id="st-2"><span>2. التحليل والهندسة عبر Gemini AI</span><span id="st-2-i">•</span></div>
+              <div class="step-row" id="st-3"><span>3. تطبيق معايير ATS والهيكل التنفيذي</span><span id="st-3-i">•</span></div>
+              <div class="step-row" id="st-4"><span>4. تجهيز المعاينة والتصدير وحفظ السجل</span><span id="st-4-i">•</span></div>
+            </div>
+
+            <div class="alert" id="status-box"></div>
+          </div>
+
+          <!-- Output Column -->
+          <div class="card" id="output-card">
+            <!-- CV Pane -->
+            <div id="pane-cv" class="pane active">
+              <div class="toolbar">
+                <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+                  <strong style="font-size:15px" data-ar="معاينة السيرة الذاتية (A4 ATS)" data-en="Live A4 Resume Preview">معاينة السيرة الذاتية (A4 ATS)</strong>
+                  <span id="score-pill" class="pill-score" style="display:none">ATS: --%</span>
+                </div>
+                <div class="topbar-group">
+                  <select id="cv-theme" onchange="applyCVTheme()" style="width:auto;padding:6px 10px;font-size:12px">
+                    <option value="classic">Classic Navy</option>
+                    <option value="modern">Modern Executive</option>
+                  </select>
+                  <button class="btn btn-ok btn-sm" id="btn-pdf" disabled onclick="window.print()">🖨️ تحميل PDF</button>
+                  <button class="btn btn-sm" id="btn-word" disabled onclick="exportWord()">📝 Word (.doc)</button>
+                </div>
+              </div>
+              <article id="cv-sheet" dir="rtl">
+                <div class="empty-state">
+                  <div class="empty-badge"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h6"/></svg></div>
+                  <h3 style="margin:0 0 6px;color:#0f172a;font-size:17px" data-ar="معاينة السيرة الذاتية جاهزة" data-en="Executive Resume Preview Ready">معاينة السيرة الذاتية جاهزة</h3>
+                  <p style="margin:0;font-size:13px" data-ar="ارفع ملف PDF/DOCX أو الصق بياناتك ثم اضغط زر التوليد لعرض سيرة ذاتية قياسية جاهزة للتصدير." data-en="Upload PDF/DOCX or paste your details, then click Generate to build an ATS-ready A4 resume.">ارفع ملف PDF/DOCX أو الصق بياناتك ثم اضغط زر التوليد لعرض سيرة ذاتية قياسية جاهزة للتصدير.</p>
+                </div>
+              </article>
+              <div id="tips-box" class="subbox" style="display:none;margin-top:14px"></div>
+            </div>
+
+            <!-- ATS Pane -->
+            <div id="pane-ats" class="pane">
+              <div class="toolbar"><strong style="font-size:15px">🎯 تقرير التوافق مع الوصف الوظيفي (ATS Audit)</strong></div>
+              <div id="ats-result"><div class="subbox"><small style="color:var(--muted)">أدخل السيرة الذاتية والوصف الوظيفي ثم اضغط زر التحليل لعرض النسبة المئوية والفجوات وخطة التحسين.</small></div></div>
+            </div>
+
+            <!-- Cover Letter Pane -->
+            <div id="pane-cl" class="pane">
+              <div class="toolbar">
+                <strong style="font-size:15px">✉️ خطاب التقديم التنفيذي</strong>
+                <button class="btn btn-ok btn-sm" id="btn-copy-cl" disabled onclick="copyText('cl-copy-src')">📋 نسخ الخطاب</button>
+              </div>
+              <div id="cl-result"><div class="subbox"><small style="color:var(--muted)">أضف اسم الشركة والوظيفة المستهدفة ثم اضغط زر التوليد.</small></div></div>
+              <textarea id="cl-copy-src" style="display:none"></textarea>
+            </div>
+
+            <!-- LinkedIn Pane -->
+            <div id="pane-li" class="pane">
+              <div class="toolbar">
+                <strong style="font-size:15px">💼 محسّن ملف LinkedIn (SEO)</strong>
+                <button class="btn btn-ok btn-sm" id="btn-copy-li" disabled onclick="copyText('li-copy-src')">📋 نسخ About</button>
+              </div>
+              <div id="li-result"><div class="subbox"><small style="color:var(--muted)">اضغط زر التحسين للحصول على 3 عناوين احترافية وقسم نبذة عني والمهارات الأقوى.</small></div></div>
+              <textarea id="li-copy-src" style="display:none"></textarea>
+            </div>
+
+            <!-- Portfolio Pane -->
+            <div id="pane-pf" class="pane">
+              <div class="toolbar"><strong style="font-size:15px">🌐 استوديو البورتفوليو الشخصي (رابط حي على Cloudflare)</strong></div>
+              <div id="pf-result"><div class="subbox"><small style="color:var(--muted)">اضغط زر البناء لإنشاء موقع بورتفوليو شخصي كامل واستضافته مجاناً على رابط عام.</small></div></div>
+            </div>
+
+            <!-- History Pane -->
+            <div id="pane-hist" class="pane">
+              <div class="toolbar">
+                <strong style="font-size:15px">🕘 جلساتي ومخرجاتي المحفوظة (Cloudflare D1)</strong>
+                <button class="btn btn-sm" onclick="loadHistory()">↻ تحديث</button>
+              </div>
+              <div id="history-list" class="history-grid"><div class="subbox"><small style="color:var(--muted)">سجّل الدخول لعرض وحفظ واسترجاع جميع مخرجاتك من قاعدة البيانات.</small></div></div>
+            </div>
+          </div>
+        </section>
       </div>
-    </section>
-  </main>
+    </div>
+  </div>
 
   <!-- Auth Modal -->
   <div class="modal-bg" id="auth-modal">
     <div class="modal">
-      <h3 id="auth-title" style="margin:0 0 12px">تسجيل الدخول</h3>
-      <div class="tabs">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px">
+        <h3 id="auth-title" style="margin:0;font-size:18px">تسجيل الدخول</h3>
+        <button class="btn btn-sm" onclick="closeAuth()" style="padding:4px 9px">✕</button>
+      </div>
+      <div class="auth-tabs">
         <button id="tab-login" class="active" onclick="setAuthMode('login')">دخول</button>
         <button id="tab-reg" onclick="setAuthMode('register')">حساب جديد</button>
       </div>
       <div id="reg-name-wrap" style="display:none">
-        <label>الاسم الكامل</label>
+        <label class="fl">الاسم الكامل</label>
         <input id="auth-name" placeholder="مثال: محمود البرام" />
       </div>
-      <label>البريد الإلكتروني</label>
+      <label class="fl">البريد الإلكتروني</label>
       <input id="auth-email" type="email" placeholder="name@example.com" />
-      <label>كلمة المرور</label>
+      <label class="fl">كلمة المرور</label>
       <input id="auth-pass" type="password" placeholder="••••••" />
-      <div id="auth-err" class="status err"></div>
-      <div style="display:flex;gap:8px;margin-top:14px">
-        <button class="btn btn-primary" style="flex:1;justify-content:center" onclick="submitAuth()">متابعة</button>
-        <button class="btn" onclick="closeAuth()">إلغاء</button>
-      </div>
+      <div class="alert err" id="auth-err"></div>
+      <button class="btn btn-primary" style="width:100%;margin-top:14px;padding:11px" onclick="submitAuth()">متابعة</button>
     </div>
   </div>
+
+  <div id="toast"></div>
 
 <script>
 if (window.pdfjsLib) {
   pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
 }
 
-let activeStudio = 'cv', authMode = 'login', currentUser = null, currentCV = null;
+let activeStudio='cv', authMode='login', currentUser=null, currentCV=null, uiLang='ar';
 let authToken = localStorage.getItem('hp_cf_token') || '';
+const doneMap = JSON.parse(localStorage.getItem('hp_cf_done') || '{}');
 
 const STUDIO_META = {
-  cv: { title:'استوديو السيرة الذاتية', btn:'✨ هندسة السيرة الذاتية بالذكاء الاصطناعي' },
-  ats:{ title:'محلل التوافق ATS',       btn:'🎯 تحليل التوافق مع الوصف الوظيفي' },
-  cl: { title:'مولّد خطاب التقديم',     btn:'✉️ توليد خطاب التقديم المخصص' },
-  li: { title:'محسّن ملف LinkedIn',     btn:'💼 تحسين ملف LinkedIn بالـ SEO' },
-  pf: { title:'استوديو البورتفوليو',     btn:'🌐 بناء موقع البورتفوليو الحي الآن' },
+  cv:  { ar:'استوديو السير الذاتية',  en:'CV Studio',         btn:'✨ هندسة السيرة الذاتية بالذكاء الاصطناعي' },
+  ats: { ar:'محلل التوافق ATS',        en:'ATS Analyzer',      btn:'🎯 تحليل التوافق مع الوصف الوظيفي' },
+  cl:  { ar:'مولّد خطابات التقديم',    en:'Cover Letter',      btn:'✉️ توليد خطاب التقديم المخصص' },
+  li:  { ar:'محسّن LinkedIn الشامل',   en:'LinkedIn SEO',      btn:'💼 تحسين ملف LinkedIn بالـ SEO' },
+  pf:  { ar:'استوديو البورتفوليو',     en:'Portfolio Studio',  btn:'🌐 بناء موقع البورتفوليو الحي الآن' },
+  hist:{ ar:'جلساتي ومخرجاتي',         en:'My History',        btn:'' },
 };
 
-function switchStudio(s) {
-  activeStudio = s;
-  document.querySelectorAll('.studio-tab').forEach(b => b.classList.toggle('active', b.dataset.s === s));
-  document.querySelectorAll('.result-pane').forEach(p => p.classList.remove('active'));
-  document.getElementById('pane-' + s).classList.add('active');
-  document.getElementById('panel-title').textContent = STUDIO_META[s].title;
-  document.getElementById('btn-run').textContent = STUDIO_META[s].btn;
-  document.getElementById('f-jd').style.display = (s==='ats' || s==='cl') ? 'block' : 'none';
-  document.getElementById('f-company').style.display = (s==='cl') ? 'grid' : 'none';
-  document.getElementById('f-fullname').style.display = (s==='pf') ? 'block' : 'none';
+function toast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  clearTimeout(t._tm); t._tm = setTimeout(()=>t.classList.remove('show'), 2800);
+}
+function toggleSidebar(open){
+  document.getElementById('sidebar').classList.toggle('open', !!open);
+  document.getElementById('backdrop').classList.toggle('show', !!open);
+}
+function toggleTheme(){
+  const isLight = document.documentElement.classList.toggle('light');
+  localStorage.setItem('hp_cf_theme', isLight ? 'light' : 'dark');
+  document.getElementById('btn-theme').textContent = isLight ? '🌙 داكن' : '☀️ فاتح';
+}
+function toggleLang(){
+  uiLang = uiLang === 'ar' ? 'en' : 'ar';
+  document.documentElement.dir = uiLang === 'ar' ? 'rtl' : 'ltr';
+  document.documentElement.lang = uiLang;
+  document.getElementById('btn-lang').textContent = uiLang === 'ar' ? '🌐 English' : '🌐 عربي';
+  document.querySelectorAll('[data-ar]').forEach(el => {
+    const val = el.getAttribute('data-' + uiLang);
+    if (val) el.textContent = val;
+  });
+  document.getElementById('panel-title').textContent = STUDIO_META[activeStudio][uiLang];
+}
+function updateCharCount(){
+  const len = (document.getElementById('raw-text').value || '').length;
+  document.getElementById('char-cnt').textContent = len.toLocaleString() + ' chars';
+}
+function markDone(key){
+  doneMap[key] = true;
+  localStorage.setItem('hp_cf_done', JSON.stringify(doneMap));
+  renderReadiness();
+}
+function renderReadiness(){
+  const weights = { cv:30, ats:20, cl:15, li:20, pf:15 };
+  let total = 0;
+  Object.entries(weights).forEach(([k,w]) => {
+    const done = !!doneMap[k];
+    if (done) total += w;
+    document.getElementById('rs-' + k)?.classList.toggle('done', done);
+  });
+  document.getElementById('r-pct').textContent = total + '%';
+  document.getElementById('r-fill').style.width = total + '%';
 }
 
-function setStatus(msg, kind='') {
+function switchStudio(s){
+  activeStudio = s;
+  toggleSidebar(false);
+  document.querySelectorAll('.nav-item').forEach(b => b.classList.toggle('active', b.dataset.s === s));
+  document.querySelectorAll('.pane').forEach(p => p.classList.remove('active'));
+  document.getElementById('pane-' + s).classList.add('active');
+
+  const isHist = s === 'hist';
+  document.getElementById('input-card').style.display = isHist ? 'none' : '';
+  document.getElementById('workspace-grid').style.gridTemplateColumns = isHist ? '1fr' : '';
+
+  if (!isHist) {
+    document.getElementById('panel-title').textContent = STUDIO_META[s][uiLang];
+    document.getElementById('btn-run').textContent = STUDIO_META[s].btn;
+    document.getElementById('f-jd').style.display = (s==='ats' || s==='cl') ? 'block' : 'none';
+    document.getElementById('f-company').style.display = (s==='cl') ? 'grid' : 'none';
+    document.getElementById('f-fullname').style.display = (s==='pf') ? 'block' : 'none';
+  } else {
+    loadHistory();
+  }
+}
+
+function applyCVTheme(){
+  const t = document.getElementById('cv-theme').value;
+  document.getElementById('cv-sheet').classList.toggle('theme-modern', t === 'modern');
+}
+function setStatus(msg, kind=''){
   const el = document.getElementById('status-box');
   el.textContent = msg;
-  el.className = 'status show' + (kind ? ' ' + kind : '');
+  el.className = 'alert show' + (kind ? ' ' + kind : '');
 }
-function authHeaders() {
-  const h = { 'Content-Type': 'application/json' };
+function setStepper(step){
+  const box = document.getElementById('stepper');
+  if (step === 0) { box.classList.remove('show'); return; }
+  box.classList.add('show');
+  for (let i=1;i<=4;i++){
+    const row = document.getElementById('st-'+i);
+    const ico = document.getElementById('st-'+i+'-i');
+    row.classList.remove('active','done');
+    if (i < step) { row.classList.add('done'); ico.textContent = '✓'; }
+    else if (i === step) { row.classList.add('active'); ico.innerHTML = '<span class="spin"></span>'; }
+    else { ico.textContent = '•'; }
+  }
+}
+function authHeaders(){
+  const h = { 'Content-Type':'application/json' };
   if (authToken) h['Authorization'] = 'Bearer ' + authToken;
   return h;
 }
-function esc(s) {
+function esc(s){
   return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 }
-async function copyText(id) {
+async function copyText(id){
   await navigator.clipboard.writeText(document.getElementById(id).value || '');
-  setStatus('تم النسخ إلى الحافظة ✅', 'ok');
+  toast('تم النسخ إلى الحافظة ✅');
 }
 
-async function init() {
+// Drag & Drop handlers
+const dz = document.getElementById('dropzone');
+['dragenter','dragover'].forEach(ev => dz.addEventListener(ev, e => { e.preventDefault(); dz.classList.add('drag'); }));
+['dragleave','drop'].forEach(ev => dz.addEventListener(ev, e => { e.preventDefault(); dz.classList.remove('drag'); }));
+dz.addEventListener('drop', e => { if (e.dataTransfer?.files?.[0]) handleFile(e.dataTransfer.files[0]); });
+
+async function init(){
+  if (localStorage.getItem('hp_cf_theme') === 'light') {
+    document.documentElement.classList.add('light');
+    document.getElementById('btn-theme').textContent = '🌙 داكن';
+  }
+  renderReadiness();
   try {
     const d = await (await fetch('/api/ai/status')).json();
-    const b = document.getElementById('ai-badge');
-    b.textContent = d.configured ? ('✅ Gemini متصل (' + d.keys_count + ' مفتاح)') : '⚠️ أضف GEMINI_API_KEY';
-    b.style.color = d.configured ? '#6ee7b7' : '#fcd34d';
+    document.getElementById('ai-dot').className = d.configured ? 'dot' : 'dot warn';
+    document.getElementById('ai-status-lbl').textContent = d.configured ? 'Gemini AI متصل' : 'مفتاح Gemini مفقود';
+    document.getElementById('ai-keys-lbl').textContent = d.configured ? (d.keys_count + ' Keys') : 'Setup';
   } catch {}
   if (authToken) {
-    const r = await fetch('/api/auth/verify', { method:'POST', headers: authHeaders() });
+    const r = await fetch('/api/auth/verify', { method:'POST', headers:authHeaders() });
     if (r.ok) { const d = await r.json(); setUser(d.user); loadHistory(); }
     else { authToken=''; localStorage.removeItem('hp_cf_token'); }
   }
 }
-function setUser(u) {
+function setUser(u){
   currentUser = u;
   document.getElementById('user-pill').textContent = u ? ('👤 ' + (u.full_name || u.email)) : '';
   document.getElementById('btn-auth').style.display = u ? 'none' : '';
   document.getElementById('btn-logout').style.display = u ? '' : 'none';
+  document.getElementById('role-chip').textContent = u ? ('الدور: ' + (u.plan_name || u.role_id || 'Basic')) : 'الوضع المجاني • Edge Runtime';
 }
-function openAuth(){ document.getElementById('auth-modal').classList.add('show'); document.getElementById('auth-err').className='status err'; }
+function openAuth(){ document.getElementById('auth-modal').classList.add('show'); document.getElementById('auth-err').className='alert err'; }
 function closeAuth(){ document.getElementById('auth-modal').classList.remove('show'); }
 function setAuthMode(m){
   authMode = m;
@@ -344,7 +853,7 @@ function setAuthMode(m){
   document.getElementById('auth-title').textContent = m==='login' ? 'تسجيل الدخول' : 'إنشاء حساب جديد';
 }
 async function submitAuth(){
-  const errEl = document.getElementById('auth-err'); errEl.className='status err';
+  const errEl = document.getElementById('auth-err'); errEl.className='alert err';
   const r = await fetch(authMode==='login'?'/api/auth/login':'/api/auth/register', {
     method:'POST', headers:{'Content-Type':'application/json'},
     body: JSON.stringify({
@@ -354,15 +863,15 @@ async function submitAuth(){
     })
   });
   const d = await r.json().catch(()=>({}));
-  if(!r.ok){ errEl.textContent=d.detail||'فشلت العملية'; errEl.className='status err show'; return; }
+  if(!r.ok){ errEl.textContent=d.detail||'فشلت العملية'; errEl.className='alert err show'; return; }
   authToken = d.token || ''; if(authToken) localStorage.setItem('hp_cf_token', authToken);
   setUser(d.user); closeAuth(); loadHistory();
-  setStatus('تم تسجيل الدخول بنجاح ✅', 'ok');
+  toast('تم تسجيل الدخول بنجاح ✅');
 }
 async function logout(){
-  await fetch('/api/auth/logout', { method:'POST', headers: authHeaders() }).catch(()=>{});
+  await fetch('/api/auth/logout', { method:'POST', headers:authHeaders() }).catch(()=>{});
   authToken=''; localStorage.removeItem('hp_cf_token'); setUser(null);
-  document.getElementById('history-list').innerHTML = '<small style="color:var(--muted)">تم تسجيل الخروج.</small>';
+  toast('تم تسجيل الخروج');
 }
 
 async function handleFile(file){
@@ -387,7 +896,9 @@ async function handleFile(file){
     text = text.trim();
     if(!text) throw new Error('لم يُعثر على نص (قد يكون الملف صورة ممسوحة ضوئياً).');
     document.getElementById('raw-text').value = text;
-    setStatus('تم استخراج ' + text.length + ' حرف داخل متصفحك ✅', 'ok');
+    updateCharCount();
+    setStatus('تم استخراج ' + text.length.toLocaleString() + ' حرف بنجاح داخل متصفحك ✅', 'ok');
+    toast('تم تحميل بيانات السيرة الذاتية ✅');
   } catch(e){ setStatus(e.message||'تعذر قراءة الملف', 'err'); }
 }
 
@@ -401,7 +912,11 @@ async function runStudio(){
   if(activeStudio==='ats' && jd_text.length < 20){ setStatus('يرجى لصق الوصف الوظيفي لتحليل التوافق ATS.', 'err'); return; }
 
   const btn = document.getElementById('btn-run'); btn.disabled = true;
-  setStatus('⏳ جارٍ المعالجة عبر Gemini REST API...');
+  document.getElementById('status-box').className = 'alert';
+  setStepper(1);
+  const t1 = setTimeout(()=>setStepper(2), 350);
+  const t2 = setTimeout(()=>setStepper(3), 2600);
+
   try {
     let url = '', body = {};
     if(activeStudio==='cv'){ url='/api/cv/generate'; body={ raw_text, target_role, language, model }; }
@@ -414,49 +929,62 @@ async function runStudio(){
     const d = await r.json().catch(()=>({}));
     if(!r.ok) throw new Error(d.detail || ('HTTP ' + r.status));
 
+    clearTimeout(t1); clearTimeout(t2);
+    setStepper(4);
     if(activeStudio==='cv') renderCV(d.cv, language);
     else if(activeStudio==='ats') renderATS(d.ats);
     else if(activeStudio==='cl') renderCL(d.cover_letter);
     else if(activeStudio==='li') renderLI(d.linkedin);
     else if(activeStudio==='pf') renderPF(d);
 
-    setStatus('✅ اكتملت العملية بنجاح باستخدام ' + (d.modelUsed||'Gemini') + '!', 'ok');
+    markDone(activeStudio);
+    setTimeout(()=>setStepper(0), 900);
+    setStatus('✅ اكتملت العملية بنجاح باستخدام ' + (d.modelUsed||'Gemini') + (d.saved_output_id?' وحُفظت في D1!':'!'), 'ok');
+    toast('تم التوليد بنجاح ✅');
     if(currentUser) loadHistory();
-  } catch(e){ setStatus('خطأ: ' + (e.message||'فشلت العملية'), 'err'); }
-  finally { btn.disabled = false; }
+  } catch(e){
+    clearTimeout(t1); clearTimeout(t2); setStepper(0);
+    setStatus('خطأ: ' + (e.message||'فشلت العملية'), 'err');
+  } finally { btn.disabled = false; }
 }
 
 function renderCV(cv, lang){
   currentCV = cv;
   const isAr = lang==='ar' || (lang!=='en' && /[\\u0600-\\u06FF]/.test((cv.full_name||'')+' '+(cv.summary||'')));
   const sheet = document.getElementById('cv-sheet'); sheet.dir = isAr?'rtl':'ltr';
-  const L = isAr ? {s:'الملخص التنفيذي',k:'المهارات الأساسية',e:'الخبرات المهنية',d:'المؤهلات العلمية',c:'الشهادات',l:'اللغات',t:'💡 توصيات رفع نقاط ATS:'}
-                 : {s:'Executive Summary',k:'Core Competencies',e:'Professional Experience',d:'Education',c:'Certifications',l:'Languages',t:'💡 ATS Tips:'};
+  const L = isAr ? {s:'الملخص التنفيذي',k:'المهارات الأساسية',e:'الخبرات المهنية',d:'المؤهلات العلمية',c:'الشهادات والاعتمادات',l:'اللغات',t:'💡 توصيات رفع نقاط ATS:'}
+                 : {s:'Executive Summary',k:'Core Competencies',e:'Professional Experience',d:'Education',c:'Certifications',l:'Languages',t:'💡 ATS Optimization Tips:'};
   const contacts = [cv.email,cv.phone,cv.location,cv.linkedin].filter(Boolean).map(esc);
   sheet.innerHTML =
-    '<h1>'+esc(cv.full_name||'Candidate')+'</h1><div class="headline">'+esc(cv.headline||'')+'</div>'+
-    (contacts.length?'<div class="contact">'+contacts.join(' · ')+'</div>':'')+
+    '<div class="cv-hero"><h1>'+esc(cv.full_name||'Candidate')+'</h1><div class="headline">'+esc(cv.headline||'')+'</div>'+
+    (contacts.length?'<div class="contact">'+contacts.join(' · ')+'</div>':'')+'</div>'+
     (cv.summary?'<div class="sec"><h4 class="sec-title">'+L.s+'</h4><p style="margin:0">'+esc(cv.summary)+'</p></div>':'')+
     ((cv.core_skills||[]).length?'<div class="sec"><h4 class="sec-title">'+L.k+'</h4><div class="skills">'+cv.core_skills.map(x=>'<span class="skill">'+esc(x)+'</span>').join('')+'</div></div>':'')+
     ((cv.experience||[]).length?'<div class="sec"><h4 class="sec-title">'+L.e+'</h4>'+cv.experience.map(ex=>'<div class="exp"><div class="exp-head"><span>'+esc(ex.role)+' — '+esc(ex.company)+'</span><span>'+esc(ex.period)+'</span></div>'+(ex.location?'<div class="exp-sub">'+esc(ex.location)+'</div>':'')+'<ul>'+(ex.achievements||[]).map(a=>'<li>'+esc(a)+'</li>').join('')+'</ul></div>').join('')+'</div>':'')+
     ((cv.education||[]).length?'<div class="sec"><h4 class="sec-title">'+L.d+'</h4>'+cv.education.map(ed=>'<div class="exp"><div class="exp-head"><span>'+esc(ed.degree)+' — '+esc(ed.institution)+'</span><span>'+esc(ed.year)+'</span></div></div>').join('')+'</div>':'')+
     ((cv.certifications||[]).length?'<div class="sec"><h4 class="sec-title">'+L.c+'</h4><ul>'+cv.certifications.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul></div>':'')+
     ((cv.languages||[]).length?'<div class="sec"><h4 class="sec-title">'+L.l+'</h4><p style="margin:0">'+cv.languages.map(esc).join(' • ')+'</p></div>':'');
-  const sp = document.getElementById('score-pill'); sp.style.display=''; sp.textContent='ATS: '+(cv.ats_score||85)+'%';
+  applyCVTheme();
+  const sp = document.getElementById('score-pill'); sp.style.display=''; sp.textContent='ATS Score: '+(cv.ats_score||85)+'%';
   const tb = document.getElementById('tips-box');
-  if((cv.ats_tips||[]).length){ tb.style.display=''; tb.innerHTML='<strong>'+L.t+'</strong><ul>'+cv.ats_tips.map(t=>'<li>'+esc(t)+'</li>').join('')+'</ul>'; } else tb.style.display='none';
+  if((cv.ats_tips||[]).length){ tb.style.display=''; tb.innerHTML='<h4>'+L.t+'</h4><ul style="margin:0;padding-inline-start:18px;font-size:12.5px">'+cv.ats_tips.map(t=>'<li>'+esc(t)+'</li>').join('')+'</ul>'; } else tb.style.display='none';
   document.getElementById('btn-pdf').disabled=false; document.getElementById('btn-word').disabled=false;
 }
 
 function renderATS(a){
+  const score = Math.max(0, Math.min(100, Number(a.match_score||0)));
+  const r = 42, circ = 2*Math.PI*r, off = circ - (score/100)*circ;
   const sec = a.section_scores || {};
   const bars = [['تطابق المهارات',sec.skills_match],['ملاءمة الخبرات',sec.experience_relevance],['تنسيق ATS',sec.ats_formatting],['الأرقام والإنجازات',sec.impact_metrics]];
   document.getElementById('ats-result').innerHTML =
-    '<div class="box" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px"><div><div style="font-size:12px;color:var(--muted)">نسبة التوافق</div><div style="font-size:34px;font-weight:800;color:#6ee7b7">'+esc(a.match_score??0)+'%</div></div><div style="flex:1;min-width:200px"><strong style="color:#fff">'+esc(a.verdict||'')+'</strong><p style="margin:4px 0 0;font-size:13px;color:#cbd5e1">'+esc(a.summary||'')+'</p></div></div>'+
-    '<div class="box"><h4>تقييم الأقسام</h4>'+bars.map(([k,v])=>'<div style="margin-bottom:8px;font-size:12px"><span>'+k+': <strong>'+esc(v??0)+'%</strong></span><div class="bar-wrap"><div class="bar-fill" style="width:'+Math.min(100,Number(v||0))+'%"></div></div></div>').join('')+'</div>'+
-    '<div class="box"><h4>الكلمات المتطابقة ✅</h4>'+(a.matched_keywords||[]).map(k=>'<span class="chip chip-ok">'+esc(k)+'</span>').join('')+'</div>'+
-    '<div class="box"><h4>الكلمات الناقصة ⚠️</h4>'+(a.missing_keywords||[]).map(k=>'<span class="chip chip-miss">'+esc(k)+'</span>').join('')+'</div>'+
-    '<div class="box"><h4>خطة التحسين الفورية</h4><ul>'+(a.action_plan||[]).map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul></div>';
+    '<div class="subbox" style="display:flex;align-items:center;gap:18px;flex-wrap:wrap">'+
+      '<svg width="106" height="106" viewBox="0 0 106 106" style="flex-shrink:0"><circle cx="53" cy="53" r="'+r+'" fill="none" stroke="rgba(148,163,184,.2)" stroke-width="10"/><circle cx="53" cy="53" r="'+r+'" fill="none" stroke="#10b981" stroke-width="10" stroke-linecap="round" stroke-dasharray="'+circ+'" stroke-dashoffset="'+off+'" transform="rotate(-90 53 53)"/><text x="53" y="59" text-anchor="middle" fill="currentColor" font-size="21" font-weight="800" font-family="Inter,sans-serif">'+score+'%</text></svg>'+
+      '<div style="flex:1;min-width:200px"><strong style="font-size:16px">'+esc(a.verdict||'')+'</strong><p style="margin:6px 0 0;font-size:13px;color:var(--text-soft);line-height:1.6">'+esc(a.summary||'')+'</p></div>'+
+    '</div>'+
+    '<div class="subbox"><h4>تقييم الأقسام التفصيلي</h4>'+bars.map(([k,v])=>'<div style="margin-bottom:9px;font-size:12.5px"><div style="display:flex;justify-content:space-between"><span>'+k+'</span><strong>'+esc(v??0)+'%</strong></div><div class="bar-track"><div class="bar-fill" style="width:'+Math.min(100,Number(v||0))+'%"></div></div></div>').join('')+'</div>'+
+    '<div class="subbox"><h4>الكلمات المفتاحية المتطابقة ✅</h4>'+(a.matched_keywords||[]).map(k=>'<span class="chip chip-ok">'+esc(k)+'</span>').join('')+'</div>'+
+    '<div class="subbox"><h4>الكلمات الناقصة المطلوب إضافتها ⚠️</h4>'+(a.missing_keywords||[]).map(k=>'<span class="chip chip-miss">'+esc(k)+'</span>').join('')+'</div>'+
+    '<div class="subbox"><h4>خطة التحسين الفورية للوصول إلى 100%</h4><ul style="margin:0;padding-inline-start:18px;font-size:13px;line-height:1.7">'+(a.action_plan||[]).map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul></div>';
 }
 
 function renderCL(cl){
@@ -464,40 +992,40 @@ function renderCL(cl){
   document.getElementById('cl-copy-src').value = full;
   document.getElementById('btn-copy-cl').disabled = false;
   document.getElementById('cl-result').innerHTML =
-    '<div class="box"><h4>'+esc(cl.subject||'خطاب التقديم')+'</h4><p style="font-weight:700">'+esc(cl.greeting||'')+'</p>'+(cl.body_paragraphs||[]).map(p=>'<p style="line-height:1.7">'+esc(p)+'</p>').join('')+'<p style="white-space:pre-line;font-weight:700;margin-top:14px">'+esc(cl.sign_off||'')+'</p></div>'+
-    ((cl.key_highlights||[]).length?'<div class="box"><h4>أبرز نقاط القوة المُبرزة</h4><ul>'+cl.key_highlights.map(h=>'<li>'+esc(h)+'</li>').join('')+'</ul></div>':'');
+    '<div class="subbox"><h4>'+esc(cl.subject||'خطاب التقديم')+'</h4><p style="font-weight:700">'+esc(cl.greeting||'')+'</p>'+(cl.body_paragraphs||[]).map(p=>'<p style="line-height:1.75;font-size:13.5px">'+esc(p)+'</p>').join('')+'<p style="white-space:pre-line;font-weight:700;margin-top:16px">'+esc(cl.sign_off||'')+'</p></div>'+
+    ((cl.key_highlights||[]).length?'<div class="subbox"><h4>أبرز نقاط القوة</h4><ul style="margin:0;padding-inline-start:18px;font-size:13px">'+cl.key_highlights.map(h=>'<li>'+esc(h)+'</li>').join('')+'</ul></div>':'');
 }
 
 function renderLI(li){
   document.getElementById('li-copy-src').value = li.about_section || '';
   document.getElementById('btn-copy-li').disabled = false;
   document.getElementById('li-result').innerHTML =
-    '<div class="box"><h4>درجة تحسين SEO: <span style="color:#6ee7b7">'+esc(li.seo_score??85)+'%</span></h4></div>'+
-    '<div class="box"><h4>3 خيارات للعنوان المهني (Headline)</h4><ul>'+(li.headlines||[]).map(h=>'<li style="margin:6px 0">'+esc(h)+'</li>').join('')+'</ul></div>'+
-    '<div class="box"><h4>قسم نبذة عني (About)</h4><p style="white-space:pre-line;line-height:1.7;margin:0">'+esc(li.about_section||'')+'</p></div>'+
-    '<div class="box"><h4>أهم المهارات المقترحة</h4>'+(li.top_skills||[]).map(s=>'<span class="chip chip-blue">'+esc(s)+'</span>').join('')+'</div>'+
-    '<div class="box"><h4>تحسينات الخبرات</h4><ul>'+(li.experience_upgrades||[]).map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul></div>';
+    '<div class="subbox" style="display:flex;align-items:center;justify-content:space-between"><h4 style="margin:0">درجة تحسين محركات البحث (Recruiter SEO)</h4><span class="pill-score">'+esc(li.seo_score??85)+'%</span></div>'+
+    '<div class="subbox"><h4>3 خيارات للعنوان المهني (Headline)</h4><ul style="margin:0;padding-inline-start:18px;font-size:13px;line-height:1.7">'+(li.headlines||[]).map(h=>'<li>'+esc(h)+'</li>').join('')+'</ul></div>'+
+    '<div class="subbox"><h4>قسم نبذة عني (About) جاهز للنسخ</h4><p style="white-space:pre-line;line-height:1.75;margin:0;font-size:13px">'+esc(li.about_section||'')+'</p></div>'+
+    '<div class="subbox"><h4>أهم المهارات المقترحة</h4>'+(li.top_skills||[]).map(s=>'<span class="chip chip-blue">'+esc(s)+'</span>').join('')+'</div>'+
+    '<div class="subbox"><h4>صياغات محسّنة للخبرات</h4><ul style="margin:0;padding-inline-start:18px;font-size:13px;line-height:1.7">'+(li.experience_upgrades||[]).map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul></div>';
 }
 
 function renderPF(d){
   document.getElementById('pf-result').innerHTML =
-    '<div class="box" style="text-align:center;padding:28px"><div style="font-size:44px;margin-bottom:8px">🚀</div><h3 style="margin:0 0 8px;color:#6ee7b7">موقع البورتفوليو الشخصي أصبح حياً الآن!</h3><p style="margin:0 0 16px;color:#cbd5e1;direction:ltr"><code>'+esc(d.url)+'</code></p><div style="display:flex;justify-content:center;gap:10px;flex-wrap:wrap"><a class="btn btn-primary" href="'+esc(d.url)+'" target="_blank">🌐 فتح الموقع الحي</a><button class="btn" onclick="navigator.clipboard.writeText(\\''+esc(d.url)+'\\');setStatus(\\'تم نسخ رابط البورتفوليو ✅\\',\\'ok\\')">📋 نسخ الرابط</button></div></div>'+
-    '<iframe src="'+esc(d.url)+'" style="width:100%;height:540px;border:1px solid var(--border);border-radius:12px;background:#071022"></iframe>';
+    '<div class="subbox" style="text-align:center;padding:26px"><div style="font-size:40px;margin-bottom:8px">🚀</div><h3 style="margin:0 0 8px;color:#34d399">موقع البورتفوليو الشخصي حي الآن!</h3><p style="margin:0 0 14px;direction:ltr"><code style="background:var(--input);padding:5px 10px;border-radius:8px;border:1px solid var(--border)">'+esc(d.url)+'</code></p><div style="display:flex;justify-content:center;gap:10px;flex-wrap:wrap"><a class="btn btn-primary" href="'+esc(d.url)+'" target="_blank">🌐 فتح الموقع الحي</a><button class="btn" onclick="navigator.clipboard.writeText(\\''+esc(d.url)+'\\');toast(\\'تم نسخ رابط البورتفوليو ✅\\')">📋 نسخ الرابط</button></div></div>'+
+    '<iframe src="'+esc(d.url)+'" style="width:100%;height:560px;border:1px solid var(--border);border-radius:14px;background:#071022"></iframe>';
 }
 
 async function loadHistory(){
-  if(!currentUser) return;
-  const r = await fetch('/api/user/outputs', { headers: authHeaders() });
+  const list = document.getElementById('history-list');
+  if(!currentUser){ list.innerHTML='<div class="subbox"><small style="color:var(--muted)">سجّل الدخول لعرض مخرجاتك المحفوظة في Cloudflare D1.</small></div>'; return; }
+  const r = await fetch('/api/user/outputs', { headers:authHeaders() });
   if(!r.ok) return;
   const d = await r.json();
-  const list = document.getElementById('history-list');
-  if(!d.outputs || !d.outputs.length){ list.innerHTML='<small style="color:var(--muted)">لا توجد مخرجات محفوظة بعد.</small>'; return; }
+  if(!d.outputs || !d.outputs.length){ list.innerHTML='<div class="subbox"><small style="color:var(--muted)">لا توجد مخرجات محفوظة بعد.</small></div>'; return; }
   list.innerHTML = d.outputs.map(o =>
-    '<div class="h-item"><span><strong>'+esc(o.title)+'</strong><br><small style="color:var(--muted)">'+esc(o.service_type)+' • '+esc((o.created_at||'').slice(0,16).replace('T',' '))+'</small></span><span style="display:flex;gap:4px"><button class="btn" onclick="openOutput('+o.id+')">فتح</button><button class="btn btn-danger" onclick="delOutput('+o.id+')">حذف</button></span></div>'
+    '<div class="h-row"><div><strong>'+esc(o.title)+'</strong><div style="font-size:11.5px;color:var(--muted);margin-top:2px">'+esc(o.service_type)+' • '+esc((o.created_at||'').slice(0,16).replace('T',' '))+'</div></div><div class="topbar-group"><button class="btn btn-sm" onclick="openOutput('+o.id+')">فتح</button><button class="btn btn-danger btn-sm" onclick="delOutput('+o.id+')">حذف</button></div></div>'
   ).join('');
 }
 async function openOutput(id){
-  const r = await fetch('/api/user/outputs/'+id, { headers: authHeaders() });
+  const r = await fetch('/api/user/outputs/'+id, { headers:authHeaders() });
   if(!r.ok) return;
   const d = await r.json();
   if(!d.payload) return;
@@ -505,10 +1033,11 @@ async function openOutput(id){
   else if(d.service_type==='ats'){ switchStudio('ats'); renderATS(d.payload); }
   else if(d.service_type==='cover_letter'){ switchStudio('cl'); renderCL(d.payload); }
   else if(d.service_type==='linkedin'){ switchStudio('li'); renderLI(d.payload); }
+  toast('تم استرجاع الملف من D1 ✅');
 }
 async function delOutput(id){
-  await fetch('/api/user/outputs/'+id, { method:'DELETE', headers: authHeaders() });
-  loadHistory();
+  await fetch('/api/user/outputs/'+id, { method:'DELETE', headers:authHeaders() });
+  loadHistory(); toast('تم الحذف');
 }
 
 function exportWord(){
