@@ -324,7 +324,10 @@ app.post("/api/auth/verify", async (c) => {
 });
 
 app.post("/api/auth/logout", async (c) => {
-  const token = getCookie(c, SESSION_COOKIE) || c.req.header("X-Auth-Token") || "";
+  const authHeader = c.req.header("Authorization") || "";
+  const token = authHeader.startsWith("Bearer ")
+    ? authHeader.slice(7).trim()
+    : getCookie(c, SESSION_COOKIE) || c.req.header("X-Auth-Token") || "";
   if (token) {
     await c.env.DB.prepare("DELETE FROM sessions WHERE token = ?1").bind(token).run();
   }

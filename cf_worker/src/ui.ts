@@ -1156,9 +1156,14 @@ async function submitAuth(){
   toast('تم تسجيل الدخول بنجاح ✅');
 }
 async function logout(){
-  await fetch('/api/auth/logout', { method:'POST', headers:authHeaders() }).catch(()=>{});
-  authToken=''; localStorage.removeItem('hp_cf_token'); setUser(null);
-  toast('تم تسجيل الخروج');
+  try {
+    await fetch('/api/auth/logout', { method:'POST', headers:authHeaders(), credentials:'include' });
+  } catch {}
+  authToken = '';
+  localStorage.removeItem('hp_cf_token');
+  setUser(null);
+  toast('تم تسجيل الخروج بنجاح...');
+  window.location.href = '/login';
 }
 
 async function handleFile(file){
