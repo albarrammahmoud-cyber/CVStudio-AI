@@ -26,6 +26,7 @@ import {
 } from "./lib/studios";
 import { APP_HTML } from "./ui";
 import { LANDING_HTML } from "./landing";
+import { LOGIN_HTML } from "./login";
 
 interface Env extends GeminiEnv {
   DB: D1Database;
@@ -940,6 +941,6 @@ app.post("/api/contact", async (c) => {
 
 app.get("/", (c) => c.html(LANDING_HTML));
 app.get("/app", (c) => c.html(APP_HTML));
-app.get("/login", (c) => c.redirect("/app"));
+app.get("/login", (c) => c.html(LOGIN_HTML));
 
 export default app;

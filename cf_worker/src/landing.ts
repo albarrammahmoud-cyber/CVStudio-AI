@@ -140,8 +140,8 @@ export const LANDING_HTML = `<!doctype html>
         <a href="#contact">تواصل معنا</a>
       </nav>
       <div style="display:flex;gap:8px;flex-wrap:wrap">
-        <a href="/app" class="btn">تسجيل الدخول</a>
-        <a href="/app" class="btn btn-primary">ابدأ الآن مجاناً</a>
+        <a href="/login" class="btn">تسجيل الدخول</a>
+        <a href="/login?mode=register" class="btn btn-primary">ابدأ الآن مجاناً</a>
       </div>
     </div>
   </header>
@@ -153,7 +153,7 @@ export const LANDING_HTML = `<!doctype html>
       <h1>صناعة السير الذاتية التنفيذية بمعايير عالمية متكاملة</h1>
       <p>حوّل سيرتك الذاتية خلال ثوانٍ إلى ملف احترافي متوافق مع أنظمة الفحص الآلي ATS، مع 7 استوديوهات ذكاء اصطناعي متكاملة: فحص الوظيفة، خطابات التقديم، تحسين LinkedIn، مطابقة الوظائف، التحضير للانترفيو، وبناء موقع بورتفوليو شخصي حي.</p>
       <div class="hero-ctas">
-        <a href="/app" class="btn btn-primary btn-lg">🚀 ابدأ الآن مجاناً</a>
+        <a href="/login?mode=register" class="btn btn-primary btn-lg">🚀 ابدأ الآن مجاناً</a>
         <a href="#tools" class="btn btn-gold btn-lg">استكشف الـ 7 استوديوهات</a>
       </div>
       <div class="stats">
