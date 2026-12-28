@@ -7,7 +7,13 @@ import { Hono } from "hono";
 import { cors } from "hono/cors";
 import { getCookie, setCookie, deleteCookie } from "hono/cookie";
 import { generateToken, hashPassword, verifyPassword } from "./lib/crypto";
-import { generateWithGemini, type GeminiEnv } from "./lib/gemini";
+import { generateWithGemini, getGeminiApiKeys, type GeminiEnv } from "./lib/gemini";
+import {
+  buildCVPrompt,
+  CV_SYSTEM_INSTRUCTION,
+  extractJsonObject,
+} from "./lib/cv_prompt";
+import { APP_HTML } from "./ui";
 
 interface Env extends GeminiEnv {
   DB: D1Database;
@@ -337,6 +343,33 @@ app.get("/api/user/outputs", async (c) => {
   return c.json({ outputs: results || [] });
 });
 
+app.get("/api/user/outputs/:id", async (c) => {
+  const user = await resolveSessionUser(c);
+  if (!user) return c.json({ detail: "Unauthorized" }, 401);
+  const id = Number(c.req.param("id"));
+  const row = await c.env.DB.prepare(
+    `SELECT id, service_type, title, summary, payload_json, created_at
+     FROM user_outputs WHERE id = ?1 AND user_id = ?2`
+  )
+    .bind(id, user.id)
+    .first<Record<string, unknown>>();
+  if (!row) return c.json({ detail: "Not found" }, 404);
+  let payload: unknown = null;
+  try {
+    payload = JSON.parse(String(row.payload_json || "null"));
+  } catch {
+    payload = null;
+  }
+  return c.json({
+    id: Number(row.id),
+    service_type: String(row.service_type),
+    title: String(row.title),
+    summary: String(row.summary || ""),
+    payload,
+    created_at: String(row.created_at),
+  });
+});
+
 app.delete("/api/user/outputs/:id", async (c) => {
   const user = await resolveSessionUser(c);
   if (!user) return c.json({ detail: "Unauthorized" }, 401);
@@ -347,7 +380,84 @@ app.delete("/api/user/outputs/:id", async (c) => {
   return c.json({ status: "deleted" });
 });
 
-// ---------- Gemini REST API Gateway (Phase 2 foundation) ----------
+// ---------- Gemini REST API Gateway & Phase 2 CV Builder ----------
+
+app.get("/api/ai/status", (c) => {
+  const keys = getGeminiApiKeys(c.env);
+  return c.json({
+    configured: keys.length > 0,
+    keys_count: keys.length,
+    default_model: "gemini-3.5-flash",
+  });
+});
+
+app.post("/api/cv/generate", async (c) => {
+  const body = (await c.req.json().catch(() => ({}))) as {
+    raw_text?: string;
+    target_role?: string;
+    language?: "ar" | "en" | "both";
+    tone?: string;
+    model?: string;
+  };
+  const rawText = (body.raw_text || "").trim();
+  if (rawText.length < 20) {
+    return c.json({ detail: "يرجى إدخال نص السيرة الذاتية (20 حرفاً على الأقل)." }, 400);
+  }
+
+  try {
+    const prompt = buildCVPrompt({
+      raw_text: rawText,
+      target_role: body.target_role,
+      language: body.language || "ar",
+      tone: body.tone,
+    });
+    const result = await generateWithGemini(c.env, {
+      prompt,
+      systemInstruction: CV_SYSTEM_INSTRUCTION,
+      model: body.model || "gemini-3.5-flash",
+      jsonMode: true,
+    });
+
+    const cv = extractJsonObject(result.text);
+    const user = await resolveSessionUser(c);
+    let savedOutputId: number | null = null;
+
+    if (user) {
+      const title =
+        String(cv.full_name || body.target_role || "Executive CV").trim() ||
+        "Executive CV";
+      const summary = `ATS ${String(cv.ats_score ?? 85)}% — ${String(
+        cv.headline || body.target_role || ""
+      )}`.trim();
+      const now = nowIso();
+      const ins = await c.env.DB.prepare(
+        `INSERT INTO user_outputs (user_id, service_type, title, summary, payload_json, created_at)
+         VALUES (?1, 'cv', ?2, ?3, ?4, ?5)`
+      )
+        .bind(user.id, title, summary, JSON.stringify(cv), now)
+        .run();
+      savedOutputId = Number(ins.meta.last_row_id);
+      await c.env.DB.prepare(
+        "UPDATE users SET cvs_generated = COALESCE(cvs_generated, 0) + 1 WHERE id = ?1"
+      )
+        .bind(user.id)
+        .run();
+    }
+
+    return c.json({
+      status: "success",
+      modelUsed: result.modelUsed,
+      saved_output_id: savedOutputId,
+      cv,
+    });
+  } catch (err) {
+    console.error("CV generation error:", err);
+    return c.json(
+      { detail: String(err instanceof Error ? err.message : err) },
+      502
+    );
+  }
+});
 
 app.post("/api/ai/generate", async (c) => {
   const user = await resolveSessionUser(c);
@@ -377,37 +487,8 @@ app.post("/api/ai/generate", async (c) => {
   }
 });
 
-// ---------- Landing / Phase 1 Status ----------
+// ---------- Phase 2 Studio UI ----------
 
-app.get("/", (c) =>
-  c.html(`<!doctype html>
-<html lang="ar" dir="rtl">
-<head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>HirePath AI™ — Cloudflare Workers (Phase 1)</title>
-  <style>
-    body{font-family:system-ui,Segoe UI,Arial,sans-serif;background:#0b1120;color:#e2e8f0;display:flex;align-items:center;justify-content:center;min-height:100vh;margin:0;padding:20px}
-    .card{max-width:620px;background:#111827;border:1px solid #1e293b;border-radius:20px;padding:32px;box-shadow:0 20px 60px rgba(0,0,0,.45)}
-    h1{margin:0 0 8px;color:#38bdf8;font-size:24px}
-    .ok{display:inline-block;background:#064e3b;color:#6ee7b7;padding:4px 12px;border-radius:999px;font-size:13px;font-weight:700;margin-bottom:16px}
-    code{background:#0f172a;padding:2px 6px;border-radius:6px;color:#93c5fd;direction:ltr;display:inline-block}
-    li{margin:8px 0;line-height:1.6}
-  </style>
-</head>
-<body>
-  <div class="card">
-    <span class="ok">Phase 1 Active • Free Tier</span>
-    <h1>HirePath AI™ على Cloudflare Workers</h1>
-    <p>تم تشغيل الأساس السحابي المجاني بالكامل (بدون بطاقة وبدون Docker):</p>
-    <ul>
-      <li>قاعدة البيانات: <strong>Cloudflare D1 (SQLite — WEUR)</strong></li>
-      <li>الذكاء الاصطناعي: <strong>Gemini REST API</strong> مع تدوير مفاتيح تلقائي</li>
-      <li>فحص الحالة: <code>GET /api/health</code> &amp; <code>GET /api/db-status</code></li>
-    </ul>
-  </div>
-</body>
-</html>`)
-);
+app.get("/", (c) => c.html(APP_HTML));
 
 export default app;
