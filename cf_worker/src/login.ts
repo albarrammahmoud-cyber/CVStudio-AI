@@ -205,8 +205,8 @@ export const LOGIN_HTML = `<!doctype html>
         <input id="f-name" placeholder="الاسم الكامل" />
       </div>
 
-      <label for="f-email" data-ar="البريد الإلكتروني *" data-en="Email Address *">البريد الإلكتروني *</label>
-      <input id="f-email" type="email" required placeholder="name@example.com" />
+      <label for="f-email" data-ar="البريد الإلكتروني أو اسم المستخدم *" data-en="Email or Username *">البريد الإلكتروني أو اسم المستخدم *</label>
+      <input id="f-email" type="text" required placeholder="admin@hirepath.ai" />
 
       <label for="f-pass" id="lbl-pass" data-ar="كلمة المرور *" data-en="Password *">كلمة المرور *</label>
       <div class="field">

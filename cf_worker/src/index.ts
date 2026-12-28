@@ -188,13 +188,32 @@ app.post("/api/auth/register", async (c) => {
     return c.json({ detail: "هذا البريد الإلكتروني أو اسم المستخدم مسجّل بالفعل." }, 409);
   }
 
+  // Auto-promote the very first registered account to platform admin if no admin exists yet.
+  const adminCheck = await c.env.DB.prepare(
+    "SELECT COUNT(*) AS cnt FROM users WHERE role_id = 'admin'"
+  ).first<{ cnt: number }>();
+  const isFirstAdmin = Number(adminCheck?.cnt || 0) === 0;
+  const assignedRole = isFirstAdmin ? "admin" : "basic";
+  const assignedPlan = isFirstAdmin ? "Enterprise" : "Basic";
+  const assignedPerms = isFirstAdmin
+    ? [
+        "create_cv",
+        "ats_audit",
+        "cover_letter",
+        "export_pdf",
+        "view_subscribers",
+        "manage_roles",
+        "manage_settings",
+      ]
+    : ["create_cv", "export_pdf"];
+
   const passwordHash = await hashPassword(password);
   const createdAt = nowIso();
   const insert = await c.env.DB.prepare(
     `INSERT INTO users (username, email, password_hash, full_name, phone, role_id, plan_name, subscription_status, created_at, last_login)
-     VALUES (?1, ?2, ?3, ?4, ?5, 'basic', 'Basic', 'active', ?6, ?6)`
+     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, 'active', ?8, ?8)`
   )
-    .bind(username, email, passwordHash, fullName, phone, createdAt)
+    .bind(username, email, passwordHash, fullName, phone, assignedRole, assignedPlan, createdAt)
     .run();
 
   const userId = Number(insert.meta.last_row_id);
@@ -220,10 +239,10 @@ app.post("/api/auth/register", async (c) => {
       username,
       email,
       full_name: fullName,
-      role_id: "basic",
-      plan_name: "Basic",
+      role_id: assignedRole,
+      plan_name: assignedPlan,
       subscription_status: "active",
-      permissions: ["create_cv", "export_pdf"],
+      permissions: assignedPerms,
     },
   });
 });
