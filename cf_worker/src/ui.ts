@@ -990,15 +990,17 @@ export const APP_HTML = `<!doctype html>
     </div>
   </div>
 
-  <!-- Plans & Pricing Modal -->
+  <!-- Plans & Pricing Modal (matches Railway PRICING_CATALOG + 50% New Year Promo) -->
   <div class="modal-bg" id="plans-modal">
-    <div class="modal" style="max-width:760px">
+    <div class="modal" style="max-width:860px;max-height:90vh;overflow-y:auto">
       <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
         <h3 style="margin:0;font-size:18px">💎 الباقات والتسعير — HirePath AI™</h3>
         <button class="btn btn-sm" onclick="closeModal('plans-modal')" style="padding:4px 9px">✕</button>
       </div>
-      <p style="font-size:12.5px;color:var(--muted);margin:0 0 10px">النسخة الحالية على Cloudflare تعمل كمظلة مجانية للطوارئ والتجربة السريعة.</p>
+      <div id="plans-promo" style="display:none;background:linear-gradient(135deg,rgba(245,158,11,.22),rgba(239,68,68,.16));border:1px solid rgba(245,158,11,.5);border-radius:12px;padding:10px 14px;font-size:13px;font-weight:800;color:#fcd34d;margin-bottom:12px;text-align:center"></div>
       <div id="plans-grid" class="plan-grid"></div>
+      <div id="bundles-wrap" style="margin-top:16px"></div>
+      <div id="services-wrap" style="margin-top:16px"></div>
     </div>
   </div>
 
@@ -1205,18 +1207,46 @@ function saveAISettings(){
 async function openPlansModal(){
   openModal('plans-modal');
   const grid = document.getElementById('plans-grid');
+  const promoEl = document.getElementById('plans-promo');
+  const bw = document.getElementById('bundles-wrap');
+  const sw = document.getElementById('services-wrap');
   grid.innerHTML = '<small style="color:var(--muted)">جارٍ تحميل الباقات...</small>';
+  bw.innerHTML = ''; sw.innerHTML = '';
   try {
     const d = await (await fetch('/api/plans')).json();
+    if (d.promo && d.promo.active) {
+      promoEl.style.display = 'block';
+      promoEl.textContent = d.promo.label_ar;
+    }
     grid.innerHTML = (d.plans||[]).map(p =>
       '<div class="plan-card'+(p.popular?' popular':'')+'">'+
         (p.popular?'<span class="tag" style="align-self:flex-start">الأكثر طلباً</span>':'')+
         '<strong>'+esc(p.name_ar)+'</strong>'+
-        '<div class="plan-price">'+(p.price_egp===0?'مجاني':(p.price_egp+' ج.م'))+'</div>'+
+        '<div style="display:flex;align-items:baseline;gap:8px;flex-wrap:wrap">'+
+          '<span class="plan-price">'+p.price_egp+' ج.م</span>'+
+          (p.regular_price_egp?'<span style="text-decoration:line-through;color:var(--muted);font-size:13px">'+p.regular_price_egp+' ج.م</span>':'')+
+        '</div>'+
         '<small style="color:var(--muted)">'+esc(p.period_ar)+'</small>'+
         '<ul style="margin:6px 0;padding-inline-start:18px;font-size:12px;line-height:1.7">'+(p.features_ar||[]).map(f=>'<li>'+esc(f)+'</li>').join('')+'</ul>'+
       '</div>'
     ).join('');
+    if ((d.bundles||[]).length) {
+      bw.innerHTML = '<h4 style="margin:0 0 8px;color:#fbbf24;font-size:14px">📦 الباقات المجمّعة (الأعلى توفيراً)</h4><div class="plan-grid">' +
+        d.bundles.map(b =>
+          '<div class="plan-card'+(b.popular?' popular':'')+'">'+
+            (b.popular?'<span class="tag" style="align-self:flex-start">أفضل قيمة</span>':'')+
+            '<strong>'+esc(b.name_ar)+'</strong>'+
+            '<div style="display:flex;align-items:baseline;gap:8px"><span class="plan-price" style="font-size:20px">'+b.price_egp+' ج.م</span><span style="text-decoration:line-through;color:var(--muted);font-size:12px">'+b.regular_price_egp+' ج.م</span></div>'+
+            '<small style="color:var(--text-soft);line-height:1.5">'+esc(b.desc_ar)+'</small>'+
+          '</div>'
+        ).join('') + '</div>';
+    }
+    if ((d.services||[]).length) {
+      sw.innerHTML = '<h4 style="margin:0 0 8px;color:#38bdf8;font-size:14px">⚡ الخدمات الفردية (الدفع لكل خدمة)</h4><div style="display:grid;gap:7px">' +
+        d.services.map(s =>
+          '<div class="h-row" style="padding:10px 14px"><span style="font-size:12.5px;font-weight:700">'+esc(s.name_ar)+'</span><span style="display:flex;align-items:center;gap:8px;white-space:nowrap"><span style="text-decoration:line-through;color:var(--muted);font-size:11.5px">'+s.regular_price_egp+' ج.م</span><strong style="color:#34d399;font-size:13.5px">'+s.price_egp+' ج.م</strong></span></div>'
+        ).join('') + '</div>';
+    }
   } catch { grid.innerHTML = '<small>تعذر تحميل الباقات</small>'; }
 }
 async function submitChangePassword(){
