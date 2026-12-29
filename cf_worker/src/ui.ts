@@ -492,6 +492,73 @@ export const APP_HTML = `<!doctype html>
       border-radius:14px;padding:16px 18px;display:flex;flex-direction:column;gap:6px;
     }
 
+    /* Pixel-matched Pricing Modal (Micro-transactions + Bundles Cards) */
+    .pricing-modal{
+      width:100%;max-width:980px;max-height:92vh;overflow-y:auto;
+      background:#080e1c;border:1px solid #1e293b;border-radius:22px;padding:24px 26px;
+      box-shadow:0 30px 90px rgba(0,0,0,.65);
+    }
+    html.light .pricing-modal{background:#f8fafc;border-color:#cbd5e1}
+    .pricing-back{
+      display:inline-flex;align-items:center;gap:6px;padding:7px 14px;border-radius:999px;
+      background:rgba(245,158,11,.10);border:1px solid rgba(245,158,11,.35);color:#fcd34d;
+      font-family:inherit;font-size:12px;font-weight:700;cursor:pointer;
+    }
+    html.light .pricing-back{color:#b45309}
+    .pricing-pill{
+      display:inline-flex;align-items:center;gap:6px;padding:4px 14px;border-radius:999px;
+      background:rgba(245,158,11,.12);border:1px solid rgba(245,158,11,.38);color:#fcd34d;
+      font-size:11.5px;font-weight:800;margin-bottom:10px;
+    }
+    .pricing-promo{
+      display:inline-flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:center;
+      padding:8px 16px;border-radius:999px;margin:12px auto 14px;
+      background:rgba(245,158,11,.10);border:1px solid rgba(245,158,11,.42);
+      color:#fde68a;font-size:12px;font-weight:700;
+    }
+    .promo-chip{
+      background:linear-gradient(90deg,#f59e0b,#10b981);color:#04131c;
+      font-weight:900;font-size:10.5px;padding:3px 9px;border-radius:999px;
+    }
+    .micro-banner{
+      display:inline-flex;align-items:center;gap:8px;padding:9px 22px;border-radius:999px;
+      background:linear-gradient(90deg,#ea580c,#f59e0b);color:#fff;
+      font-weight:900;font-size:13px;box-shadow:0 8px 24px rgba(245,158,11,.32);margin:6px 0 20px;
+    }
+    .pay-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+    @media(max-width:860px){.pay-grid{grid-template-columns:1fr 1fr}}
+    @media(max-width:560px){.pay-grid{grid-template-columns:1fr}}
+    .pay-card{
+      background:#0d1527;border:1px solid rgba(51,65,85,.55);border-radius:18px;padding:20px;
+      display:flex;flex-direction:column;gap:10px;transition:.16s;text-align:start;
+    }
+    html.light .pay-card{background:#fff;border-color:#e2e8f0}
+    .pay-card:hover{border-color:rgba(245,158,11,.5);transform:translateY(-2px)}
+    .pay-ico{
+      width:40px;height:40px;border-radius:11px;display:flex;align-items:center;justify-content:center;
+      font-size:18px;border:1px solid rgba(255,255,255,.12);
+    }
+    .pay-card h4{margin:2px 0 0;font-size:15px;font-weight:800;color:var(--text);line-height:1.4}
+    .pay-card p{margin:0;font-size:12px;color:var(--muted);line-height:1.6;flex:1}
+    .pay-price-row{
+      display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;
+      padding-top:10px;border-top:1px solid rgba(51,65,85,.45);
+    }
+    .pay-num{font-family:var(--font-en);font-size:24px;font-weight:900}
+    .pay-old{color:#f87171;text-decoration:line-through;font-size:12px;font-weight:700}
+    .pay-off{
+      background:rgba(16,185,129,.18);border:1px solid rgba(16,185,129,.42);color:#34d399;
+      font-family:var(--font-en);font-size:10px;font-weight:800;padding:2px 7px;border-radius:999px;
+    }
+    .pay-btn{
+      width:100%;padding:10px;border-radius:11px;font-family:inherit;font-size:13px;font-weight:800;
+      cursor:pointer;border:1px solid rgba(99,102,241,.4);background:rgba(79,70,229,.22);color:#e0e7ff;
+      transition:.15s;
+    }
+    .pay-btn:hover{filter:brightness(1.12)}
+    .pay-btn.amber{background:rgba(245,158,11,.18);border-color:rgba(245,158,11,.5);color:#fde68a}
+    html.light .pay-btn{color:#312e81} html.light .pay-btn.amber{color:#92400e}
+
     /* Crisp scrollbar-free single-row topbar */
     .topbar{scrollbar-width:none;-ms-overflow-style:none}
     .topbar::-webkit-scrollbar{display:none}
@@ -711,15 +778,15 @@ export const APP_HTML = `<!doctype html>
           <p id="hero-sub">اختر الطريقة الأنسب لك: استطلاع رأي مهني مقسم إلى الأقسام المعتمدة عالمياً، أو رفع ملف وورد أو بي دي إف مع التحليل الذكي وبناء كافة مستنداتك المهنية.</p>
         </section>
 
-        <!-- Two Big Entry Mode Cards (matches Railway flagship) -->
+        <!-- Two Big Entry Mode Cards (exact Railway order: Survey right/active, Upload left) -->
         <section class="entry-cards" id="entry-cards">
-          <button class="entry-card active" id="mode-upload-btn" onclick="setInputMode('upload')">
+          <button class="entry-card active" id="mode-survey-btn" onclick="setInputMode('survey')">
+            <span class="entry-ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 7h8M8 11h8M8 15h5"/></svg></span>
+            <span><strong data-ar="استطلاع رأي مهني معتمد عالمياً" data-en="Guided Career Survey">استطلاع رأي مهني معتمد عالمياً</strong><small data-ar="أقسام تفصيلية تضمن اكتمال بيانات فحص السير الذاتية بنسبة 100%" data-en="Structured form for 100% ATS-complete profiles">أقسام تفصيلية تضمن اكتمال بيانات فحص السير الذاتية بنسبة 100%</small></span>
+          </button>
+          <button class="entry-card" id="mode-upload-btn" onclick="setInputMode('upload')">
             <span class="entry-ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg></span>
             <span><strong data-ar="رفع ملف وورد أو بي دي إف" data-en="Upload Word or PDF File">رفع ملف وورد أو بي دي إف</strong><small data-ar="استخراج ذكي مع فحص الفجوات وتدقيق البيانات الناقصة" data-en="Smart client-side extraction with gap review">استخراج ذكي مع فحص الفجوات وتدقيق البيانات الناقصة</small></span>
-          </button>
-          <button class="entry-card" id="mode-survey-btn" onclick="setInputMode('survey')">
-            <span class="entry-ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 7h8M8 11h8M8 15h5"/></svg></span>
-            <span><strong data-ar="استطلاع رأي مهني معتمد عالمياً" data-en="Guided Career Survey">استطلاع رأي مهني معتمد عالمياً</strong><small data-ar="أقسام تفصيلية تضمن اكتمال بيانات السيرة الذاتية بنسبة 100%" data-en="Structured form for 100% ATS-complete profiles">أقسام تفصيلية تضمن اكتمال بيانات السيرة الذاتية بنسبة 100%</small></span>
           </button>
         </section>
 
@@ -1046,16 +1113,22 @@ export const APP_HTML = `<!doctype html>
     </div>
   </div>
 
-  <!-- Plans & Pricing Modal (matches Railway PRICING_CATALOG + 50% New Year Promo) -->
+  <!-- Plans & Pricing Modal (PIXEL-MATCHED to Railway Pay-As-You-Go Screenshot) -->
   <div class="modal-bg" id="plans-modal">
-    <div class="modal" style="max-width:860px;max-height:90vh;overflow-y:auto">
-      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
-        <h3 style="margin:0;font-size:18px">💎 الباقات والتسعير — HirePath AI™</h3>
-        <button class="btn btn-sm" onclick="closeModal('plans-modal')" style="padding:4px 9px">✕</button>
+    <div class="pricing-modal">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">
+        <button class="pricing-back" onclick="closeModal('plans-modal')">← العودة للمنصة</button>
+        <button class="btn btn-sm" onclick="closeModal('plans-modal')" style="border-radius:999px;width:34px;height:34px;padding:0">✕</button>
       </div>
-      <div id="plans-promo" style="display:none;background:linear-gradient(135deg,rgba(245,158,11,.22),rgba(239,68,68,.16));border:1px solid rgba(245,158,11,.5);border-radius:12px;padding:10px 14px;font-size:13px;font-weight:800;color:#fcd34d;margin-bottom:12px;text-align:center"></div>
-      <div id="bundles-wrap"></div>
-      <div id="services-wrap" style="margin-top:16px"></div>
+      <div style="text-align:center">
+        <div class="pricing-pill">💎 التسعير الفوري بالقطعة</div>
+        <h2 style="margin:0;font-size:clamp(22px,3vw,30px);font-weight:900;color:var(--text)">اختر النموذج الأنسب لأهدافك المهنية</h2>
+        <p style="margin:6px 0 0;font-size:13px;color:var(--muted)">خدمات فورية بالقطعة (Pay-As-You-Go) بدون أي التزام دوري</p>
+        <div id="plans-promo" class="pricing-promo" style="display:none"><span class="promo-chip">خصم 50% الآن</span><span id="plans-promo-txt"></span></div>
+        <div><span class="micro-banner">⚡ خدمات فردية بالقطعة (Micro-transactions)</span></div>
+      </div>
+      <div id="services-wrap" class="pay-grid"></div>
+      <div id="bundles-wrap" style="margin-top:26px"></div>
     </div>
   </div>
 
@@ -1262,34 +1335,60 @@ function saveAISettings(){
 async function openPlansModal(){
   openModal('plans-modal');
   const promoEl = document.getElementById('plans-promo');
+  const promoTxt = document.getElementById('plans-promo-txt');
   const bw = document.getElementById('bundles-wrap');
   const sw = document.getElementById('services-wrap');
-  bw.innerHTML = '<small style="color:var(--muted)">جارٍ تحميل الباقات...</small>';
-  sw.innerHTML = '';
+  sw.innerHTML = '<small style="color:var(--muted)">جارٍ تحميل الخدمات...</small>';
+  bw.innerHTML = '';
+  const META = {
+    tailor:         { ico:'◎', bg:'rgba(245,158,11,.16)', col:'#fbbf24', unit:'طلب', desc:'متوافقة مع نظام الـ ATS المعتمد في كبرى الشركات المصرية والعالمية', amber:true },
+    ats:            { ico:'📄', bg:'rgba(56,189,248,.16)', col:'#38bdf8', unit:'فحص', desc:'تدقيق شامل لـ 4 محاور وخريطة تحسين للوصول إلى 100% مع تصدير تقرير PDF' },
+    cover_letter:   { ico:'✉️', bg:'rgba(129,140,248,.16)', col:'#93c5fd', unit:'خطاب', desc:'صياغة خطاب تقديم A4 بالذكاء الاصطناعي مخصص للشركة والمسمى الوظيفي' },
+    linkedin:       { ico:'💼', bg:'rgba(14,165,233,.16)', col:'#38bdf8', unit:'ملف', desc:'تحسين SEO شامل + 3 عناوين مهنية + قسم About جاهز للنسخ' },
+    interview_prep: { ico:'🎤', bg:'rgba(217,70,239,.16)', col:'#e879f9', unit:'جلسة', desc:'أسئلة HR وفنية مخصصة مع إجابات STAR وعرض تعريفي 60 ثانية' },
+    portfolio:      { ico:'🌐', bg:'rgba(16,185,129,.16)', col:'#34d399', unit:'موقع', desc:'موقع بورتفوليو شخصي متجاوب ومستضاف مجاناً على رابط حي' },
+    jobs_pack:      { ico:'🔍', bg:'rgba(245,158,11,.16)', col:'#fbbf24', unit:'باقة', desc:'ترشيح 10 فرص عمل مخصصة بالذكاء الاصطناعي مع روابط بحث مباشرة' },
+    egypt_jobs_pack:{ ico:'📍', bg:'rgba(59,130,246,.16)', col:'#60a5fa', unit:'باقة', desc:'5 مرات بحث فوري لوظائف مصر حسب التخصص والمدينة' },
+  };
   try {
     const d = await (await fetch('/api/plans')).json();
     if (d.promo && d.promo.active) {
-      promoEl.style.display = 'block';
-      promoEl.textContent = d.promo.label_ar;
+      promoEl.style.display = 'inline-flex';
+      promoTxt.textContent = '🎉 عرض رأس السنة 2027 على جميع خدمات المنصة — من 20 ديسمبر إلى 31 ديسمبر 2026';
     }
+    sw.innerHTML = (d.services||[]).map(s => {
+      const m = META[s.code] || { ico:'⚡', bg:'rgba(56,189,248,.15)', col:'#38bdf8', unit:'طلب', desc:'خدمة مهنية فورية بالذكاء الاصطناعي' };
+      return '<div class="pay-card">'+
+        '<div class="pay-ico" style="background:'+m.bg+';color:'+m.col+'">'+m.ico+'</div>'+
+        '<h4>'+esc(s.name_ar)+'</h4>'+
+        '<p>'+esc(m.desc)+'</p>'+
+        '<div class="pay-price-row">'+
+          '<span class="pay-num" style="color:'+m.col+'">'+s.price_egp+'</span>'+
+          '<span style="font-size:12px;color:var(--muted)">ج.م / '+m.unit+'</span>'+
+          '<span class="pay-old">'+s.regular_price_egp+' ج.م</span>'+
+          '<span class="pay-off">-50%</span>'+
+        '</div>'+
+        '<button class="pay-btn'+(m.amber?' amber':'')+'" onclick="toast(\\'لطلب الخدمة تواصل عبر جروب الواتساب أو لوحة الإدارة ✅\\')">طلب الخدمة</button>'+
+      '</div>';
+    }).join('');
     if ((d.bundles||[]).length) {
-      bw.innerHTML = '<h4 style="margin:0 0 8px;color:#fbbf24;font-size:14px">📦 الباقات المجمّعة (الأعلى توفيراً)</h4><div class="plan-grid">' +
+      bw.innerHTML = '<div style="text-align:center;margin-bottom:14px"><span class="pricing-pill">📦 الباقات المجمّعة (الأعلى توفيراً)</span></div><div class="pay-grid">' +
         d.bundles.map(b =>
-          '<div class="plan-card'+(b.popular?' popular':'')+'">'+
-            (b.popular?'<span class="tag" style="align-self:flex-start">أفضل قيمة</span>':'')+
-            '<strong>'+esc(b.name_ar)+'</strong>'+
-            '<div style="display:flex;align-items:baseline;gap:8px"><span class="plan-price" style="font-size:20px">'+b.price_egp+' ج.م</span><span style="text-decoration:line-through;color:var(--muted);font-size:12px">'+b.regular_price_egp+' ج.م</span></div>'+
-            '<small style="color:var(--text-soft);line-height:1.5">'+esc(b.desc_ar)+'</small>'+
+          '<div class="pay-card" style="'+(b.popular?'border-color:rgba(245,158,11,.55)':'')+'">'+
+            '<div style="display:flex;align-items:center;justify-content:space-between"><div class="pay-ico" style="background:rgba(245,158,11,.16);color:#fbbf24">👑</div>'+(b.popular?'<span class="pay-off">الأفضل قيمة</span>':'')+'</div>'+
+            '<h4>'+esc(b.name_ar)+'</h4>'+
+            '<p>'+esc(b.desc_ar)+'</p>'+
+            '<div class="pay-price-row">'+
+              '<span class="pay-num" style="color:#fbbf24">'+b.price_egp+'</span>'+
+              '<span style="font-size:12px;color:var(--muted)">ج.م</span>'+
+              '<span class="pay-old">'+b.regular_price_egp+' ج.م</span>'+
+              '<span class="pay-off">-50%</span>'+
+            '</div>'+
+            '<button class="pay-btn amber" onclick="toast(\\'لطلب الباقة تواصل عبر جروب الواتساب أو لوحة الإدارة ✅\\')">طلب الباقة</button>'+
           '</div>'
         ).join('') + '</div>';
     }
-    if ((d.services||[]).length) {
-      sw.innerHTML = '<h4 style="margin:0 0 8px;color:#38bdf8;font-size:14px">⚡ الخدمات الفردية (الدفع لكل خدمة)</h4><div style="display:grid;gap:7px">' +
-        d.services.map(s =>
-          '<div class="h-row" style="padding:10px 14px"><span style="font-size:12.5px;font-weight:700">'+esc(s.name_ar)+'</span><span style="display:flex;align-items:center;gap:8px;white-space:nowrap"><span style="text-decoration:line-through;color:var(--muted);font-size:11.5px">'+s.regular_price_egp+' ج.م</span><strong style="color:#34d399;font-size:13.5px">'+s.price_egp+' ج.م</strong></span></div>'
-        ).join('') + '</div>';
-    }
-  } catch { bw.innerHTML = '<small>تعذر تحميل الباقات</small>'; }
+  } catch { sw.innerHTML = '<small>تعذر تحميل الخدمات</small>'; }
 }
 async function submitChangePassword(){
   const msg = document.getElementById('pw-msg');
@@ -1438,6 +1537,7 @@ async function init(){
   }
   renderReadiness();
   updateSectionHero('cv');
+  setInputMode('survey');
   try {
     const h = await (await fetch('/api/health')).json();
     const ok = h.database === 'd1-connected';
