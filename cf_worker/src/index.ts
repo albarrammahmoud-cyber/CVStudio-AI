@@ -490,18 +490,101 @@ app.post("/api/subscribers", async (c) => {
   return c.json({ status: "created", id: Number(ins.meta.last_row_id) });
 });
 
+app.get("/api/subscribers/:id", async (c) => {
+  if (!(await requireAdmin(c))) return c.json({ detail: "Admin access required." }, 403);
+  const id = Number(c.req.param("id"));
+  const user = await c.env.DB.prepare(
+    `SELECT u.id, u.username, u.email, u.full_name, u.phone, u.company, u.role_id, u.plan_name,
+            u.subscription_status, u.subscription_start, u.subscription_expiry, u.total_paid,
+            u.cvs_generated, u.ats_audits, u.cover_letters_generated, u.linkedin_audits,
+            u.jobs_searches, u.interview_preps, u.portfolios_generated,
+            u.cv_quota, u.ats_quota, u.cl_quota, u.linkedin_quota, u.interview_quota, u.jobs_quota, u.portfolio_quota,
+            u.custom_permissions, u.created_at, u.last_login,
+            r.permissions AS role_permissions
+     FROM users u LEFT JOIN roles r ON r.role_id = u.role_id WHERE u.id = ?1`
+  )
+    .bind(id)
+    .first<Record<string, unknown>>();
+  if (!user) return c.json({ detail: "Subscriber not found" }, 404);
+
+  const [logsRes, outsRes] = await Promise.all([
+    c.env.DB.prepare(
+      "SELECT id, action_type, title, details, created_at FROM activity_logs WHERE user_id = ?1 ORDER BY id DESC LIMIT 30"
+    )
+      .bind(id)
+      .all(),
+    c.env.DB.prepare(
+      "SELECT id, service_type, title, summary, created_at FROM user_outputs WHERE user_id = ?1 ORDER BY id DESC LIMIT 30"
+    )
+      .bind(id)
+      .all(),
+  ]);
+
+  let effPerms: string[] = [];
+  try {
+    effPerms = JSON.parse(String(user.custom_permissions || user.role_permissions || "[]"));
+  } catch {
+    effPerms = [];
+  }
+
+  return c.json({
+    subscriber: { ...user, permissions: effPerms },
+    activity_logs: logsRes.results || [],
+    outputs: outsRes.results || [],
+  });
+});
+
 app.put("/api/subscribers/:id", async (c) => {
   if (!(await requireAdmin(c))) return c.json({ detail: "Admin access required." }, 403);
   const id = Number(c.req.param("id"));
-  const body = (await c.req.json().catch(() => ({}))) as Record<string, string>;
-  const roleId = ["admin", "pro", "basic"].includes(body.role_id) ? body.role_id : "basic";
-  const status = ["active", "suspended"].includes(body.subscription_status) ? body.subscription_status : "active";
-  const planName = (body.plan_name || (roleId === "admin" ? "Enterprise" : roleId === "pro" ? "PRO" : "Basic")).trim();
+  const body = (await c.req.json().catch(() => ({}))) as {
+    role_id?: string;
+    plan_name?: string;
+    subscription_status?: string;
+    custom_permissions?: string[] | null;
+  };
+  const roleId = ["admin", "pro", "basic", "enterprise"].includes(String(body.role_id))
+    ? String(body.role_id)
+    : "basic";
+  const status = ["active", "suspended", "pending"].includes(String(body.subscription_status))
+    ? String(body.subscription_status)
+    : "active";
+  const planName = (
+    body.plan_name ||
+    (roleId === "admin" ? "Enterprise" : roleId === "pro" ? "PRO" : "Basic")
+  ).trim();
+
+  if (body.custom_permissions === null) {
+    await c.env.DB.prepare(
+      "UPDATE users SET role_id=?1, plan_name=?2, subscription_status=?3, custom_permissions=NULL WHERE id=?4"
+    )
+      .bind(roleId, planName, status, id)
+      .run();
+  } else if (Array.isArray(body.custom_permissions)) {
+    await c.env.DB.prepare(
+      "UPDATE users SET role_id=?1, plan_name=?2, subscription_status=?3, custom_permissions=?4 WHERE id=?5"
+    )
+      .bind(roleId, planName, status, JSON.stringify(body.custom_permissions), id)
+      .run();
+  } else {
+    await c.env.DB.prepare(
+      "UPDATE users SET role_id=?1, plan_name=?2, subscription_status=?3 WHERE id=?4"
+    )
+      .bind(roleId, planName, status, id)
+      .run();
+  }
+
   await c.env.DB.prepare(
-    "UPDATE users SET role_id = ?1, plan_name = ?2, subscription_status = ?3 WHERE id = ?4"
+    "INSERT INTO activity_logs (user_id, action_type, title, details, created_at) VALUES (?1, 'admin_update', ?2, ?3, ?4)"
   )
-    .bind(roleId, planName, status, id)
+    .bind(
+      id,
+      "تحديث بيانات أو صلاحيات المشترك",
+      "تم حفظ التعديلات الإدارية في قاعدة البيانات",
+      nowIso()
+    )
     .run();
+
   return c.json({ status: "updated" });
 });
 
@@ -523,28 +606,64 @@ app.post("/api/subscribers/:id/renew", async (c) => {
   )
     .bind(newExpiry, id)
     .run();
+  await c.env.DB.prepare(
+    "INSERT INTO activity_logs (user_id, action_type, title, details, created_at) VALUES (?1, 'renew', ?2, ?3, ?4)"
+  )
+    .bind(id, "تجديد الاشتراك (+30 يوم)", `تم التمديد حتى ${newExpiry}`, nowIso())
+    .run();
   return c.json({ status: "renewed", subscription_expiry: newExpiry });
 });
 
 app.post("/api/subscribers/:id/grant-task", async (c) => {
   if (!(await requireAdmin(c))) return c.json({ detail: "Admin access required." }, 403);
   const id = Number(c.req.param("id"));
-  const body = (await c.req.json().catch(() => ({}))) as { task_type?: string; amount?: number };
-  const amount = Math.max(1, Math.min(100, Number(body.amount || 1)));
-  const colMap: Record<string, string> = {
-    cv: "cv_quota",
-    ats: "ats_quota",
-    cl: "cl_quota",
-    linkedin: "linkedin_quota",
-    interview: "interview_quota",
-    jobs: "jobs_quota",
+  const body = (await c.req.json().catch(() => ({}))) as {
+    task_type?: string;
+    amount?: number;
+    note?: string;
   };
-  const col = colMap[body.task_type || "cv"];
-  if (!col) return c.json({ detail: "Invalid task_type" }, 400);
-  await c.env.DB.prepare(`UPDATE users SET ${col} = COALESCE(${col}, 0) + ?1 WHERE id = ?2`)
-    .bind(amount, id)
+  const taskType = body.task_type || "cv";
+  const amount = Math.max(1, Math.min(100, Number(body.amount || 1)));
+  const note = (body.note || "منحة مجانية من مدير المنصة").trim();
+
+  if (taskType === "career_complete") {
+    await c.env.DB.prepare(
+      `UPDATE users SET
+        cv_quota = COALESCE(cv_quota,0) + 1,
+        ats_quota = COALESCE(ats_quota,0) + 1,
+        cl_quota = COALESCE(cl_quota,0) + 1,
+        linkedin_quota = COALESCE(linkedin_quota,0) + 1,
+        interview_quota = COALESCE(interview_quota,0) + 1,
+        portfolio_quota = COALESCE(portfolio_quota,0) + 1,
+        jobs_quota = COALESCE(jobs_quota,0) + 10
+       WHERE id = ?1`
+    )
+      .bind(id)
+      .run();
+  } else {
+    const colMap: Record<string, string> = {
+      cv: "cv_quota",
+      ats: "ats_quota",
+      cl: "cl_quota",
+      linkedin: "linkedin_quota",
+      interview: "interview_quota",
+      jobs: "jobs_quota",
+      portfolio: "portfolio_quota",
+    };
+    const col = colMap[taskType];
+    if (!col) return c.json({ detail: "Invalid task_type" }, 400);
+    await c.env.DB.prepare(`UPDATE users SET ${col} = COALESCE(${col}, 0) + ?1 WHERE id = ?2`)
+      .bind(amount, id)
+      .run();
+  }
+
+  await c.env.DB.prepare(
+    "INSERT INTO activity_logs (user_id, action_type, title, details, created_at) VALUES (?1, 'grant', ?2, ?3, ?4)"
+  )
+    .bind(id, `منحة مجانية: +${amount} ${taskType}`, note, nowIso())
     .run();
-  return c.json({ status: "granted", column: col, added: amount });
+
+  return c.json({ status: "granted", task_type: taskType, amount });
 });
 
 app.delete("/api/subscribers/:id", async (c) => {

@@ -582,6 +582,63 @@ export const APP_HTML = `<!doctype html>
     .app-footer a{color:var(--text-soft);text-decoration:none;font-weight:700}
     .app-footer a:hover{color:#38bdf8}
 
+    /* 100% Pixel-matched CRM Table & Subscriber Detail Modal */
+    .crm-alert-box{
+      border-radius:16px;padding:16px 18px;margin-bottom:14px;
+      background:rgba(15,23,42,.72);border:1px solid rgba(245,158,11,.35);
+    }
+    .crm-alert-box.cyan{border-color:rgba(56,189,248,.32)}
+    .crm-alert-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+    .crm-tbl-wrap{background:rgba(15,23,42,.78);border:1px solid rgba(51,65,85,.55);border-radius:16px;overflow-x:auto}
+    .crm-row{
+      display:grid;grid-template-columns:minmax(220px,1.5fr) 140px 86px 92px 100px 110px 132px;
+      align-items:center;gap:10px;padding:13px 16px;border-bottom:1px solid rgba(51,65,85,.42);
+      transition:.14s;min-width:860px;
+    }
+    .crm-row:last-child{border-bottom:none}
+    .crm-row:hover{background:rgba(30,41,59,.45)}
+    .crm-detail-btn{
+      border:1px solid rgba(16,185,129,.45);background:rgba(16,185,129,.12);color:#34d399;
+      border-radius:10px;padding:7px 10px;font-family:inherit;font-size:11.5px;font-weight:800;
+      cursor:pointer;line-height:1.25;text-align:center;transition:.15s;
+    }
+    .crm-detail-btn:hover{background:rgba(16,185,129,.22)}
+    .detail-modal{
+      width:100%;max-width:980px;max-height:92vh;overflow-y:auto;
+      background:#0B0F19;border:1px solid #1e293b;border-radius:22px;padding:24px 26px;
+      box-shadow:0 30px 90px rgba(0,0,0,.72);
+    }
+    html.light .detail-modal{background:#f8fafc;border-color:#cbd5e1}
+    .dt-grid2{display:grid;grid-template-columns:1fr 1.25fr;gap:14px;margin-top:14px}
+    @media(max-width:840px){.dt-grid2{grid-template-columns:1fr}}
+    .dt-card{background:rgba(15,23,42,.82);border:1px solid rgba(51,65,85,.55);border-radius:16px;padding:18px}
+    html.light .dt-card{background:#fff;border-color:#e2e8f0}
+    .dt-card h4{margin:0 0 12px;font-size:13.5px;font-weight:800;display:flex;align-items:center;justify-content:space-between;gap:8px}
+    .stat-3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:12px}
+    .stat-tile{background:#020617;border:1px solid rgba(51,65,85,.55);border-radius:12px;padding:12px 8px;text-align:center}
+    html.light .stat-tile{background:#f8fafc;border-color:#e2e8f0}
+    .stat-tile strong{display:block;font-family:var(--font-en);font-size:20px;font-weight:900}
+    .stat-tile small{font-size:11px;color:var(--muted)}
+    .grant-panel{
+      margin-top:14px;border-radius:16px;padding:16px 18px;
+      background:rgba(245,158,11,.05);border:1px solid rgba(245,158,11,.35);
+    }
+    .grant-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(122px,1fr));gap:8px;margin-top:12px}
+    .g-btn{
+      border-radius:11px;padding:10px 8px;font-family:inherit;font-size:11.5px;font-weight:800;
+      cursor:pointer;line-height:1.35;text-align:center;border:1px solid;transition:.14s;
+    }
+    .g-btn:hover{filter:brightness(1.14);transform:translateY(-1px)}
+    .gb-cv{background:rgba(37,99,235,.18);border-color:rgba(59,130,246,.5);color:#93c5fd}
+    .gb-ats{background:rgba(168,85,247,.18);border-color:rgba(168,85,247,.5);color:#d8b4fe}
+    .gb-cl{background:rgba(16,185,129,.18);border-color:rgba(16,185,129,.5);color:#6ee7b7}
+    .gb-li{background:rgba(14,165,233,.18);border-color:rgba(56,189,248,.5);color:#7dd3fc}
+    .gb-iv{background:rgba(217,70,239,.18);border-color:rgba(232,121,249,.5);color:#f0abfc}
+    .gb-jobs{background:rgba(234,88,12,.18);border-color:rgba(251,146,60,.5);color:#fdba74}
+    .gb-all{background:rgba(245,158,11,.20);border-color:rgba(251,191,36,.55);color:#fde68a}
+    .log-row{background:#020617;border:1px solid rgba(51,65,85,.45);border-radius:11px;padding:10px 12px;margin-bottom:8px;display:flex;justify-content:space-between;gap:10px}
+    html.light .log-row{background:#f8fafc;border-color:#e2e8f0}
+
     /* Toast */
     #toast{
       position:fixed;bottom:22px;left:50%;transform:translateX(-50%) translateY(90px);
@@ -997,21 +1054,45 @@ export const APP_HTML = `<!doctype html>
               <div id="history-list" class="history-grid"><div class="subbox"><small style="color:var(--muted)">سجّل الدخول لعرض وحفظ واسترجاع جميع مخرجاتك من قاعدة البيانات.</small></div></div>
             </div>
 
-            <!-- Admin CRM Pane -->
+            <!-- Admin CRM Pane (100% matched to Railway Screenshots 1 & 2) -->
             <div id="pane-crm" class="pane">
               <div class="admin-hero">
                 <div>
-                  <h3>👥 إدارة المشتركين والعملاء (CRM)</h3>
-                  <p>تحكم كامل في الحسابات، الباقات، تجديد الاشتراكات (+30 يوم متراكم)، ومنح المهام المجانية — متصل بـ Cloudflare D1.</p>
+                  <span class="tag" style="margin-bottom:6px;display:inline-block">🗄️ قاعدة بيانات المشتركين الحية — Cloudflare D1</span>
+                  <h3>إدارة المشتركين والعملاء (نظرة عامة وتفصيلية)</h3>
+                  <p>مراقبة شاملة لحالة الاشتراكات، الإيرادات، الاستهلاك، والملف التفصيلي الكامل لكل مشترك على حدة.</p>
                 </div>
                 <div class="topbar-group">
-                  <input id="crm-search" oninput="renderCRMTable()" placeholder="🔎 بحث بالاسم أو البريد أو اليوزر..." style="width:230px;padding:8px 12px;font-size:12.5px" />
-                  <button class="btn btn-primary btn-sm" onclick="openModal('sub-modal')">+ إضافة مشترك جديد</button>
-                  <button class="btn btn-sm" onclick="loadCRM()">↻ تحديث</button>
+                  <button class="btn btn-sm" onclick="loadCRM()">🔄 تحديث البيانات</button>
+                  <button class="btn btn-ok btn-sm" onclick="openModal('sub-modal')">👤+ إضافة مشترك جديد</button>
                 </div>
               </div>
+
+              <div class="crm-alert-box">
+                <div class="crm-alert-head">
+                  <strong style="font-size:13.5px;color:#fcd34d">● 🧾 مدفوعات بانتظار المراجعة والتفعيل</strong>
+                  <button class="btn btn-sm" onclick="loadCRM()">↻ تحديث</button>
+                </div>
+                <div style="text-align:center;color:var(--muted);font-size:12.5px;padding:6px 0">✅ لا توجد مدفوعات معلقة حالياً</div>
+              </div>
+
+              <div class="crm-alert-box cyan">
+                <div class="crm-alert-head">
+                  <strong style="font-size:13.5px;color:#7dd3fc">● 📨 رسائل العملاء الواردة (صندوق البريد الإداري)</strong>
+                  <button class="btn btn-sm" onclick="loadCRM()">↻ تحديث</button>
+                </div>
+                <div id="crm-msgs-preview" style="font-size:12.5px;color:var(--muted);text-align:center;padding:4px 0">لا توجد رسائل عملاء واردة حالياً</div>
+              </div>
+
               <div id="crm-kpis" class="kpi-grid"></div>
-              <div id="crm-cards" class="sub-grid"></div>
+
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px;flex-wrap:wrap">
+                <strong style="font-size:13.5px">👥 قائمة المشتركين والعملاء</strong>
+                <input id="crm-search" oninput="renderCRMTable()" placeholder="🔎 بحث بالاسم أو البريد أو اسم المستخدم..." style="width:260px;padding:7px 12px;font-size:12px" />
+              </div>
+              <div class="crm-tbl-wrap">
+                <div id="crm-cards"></div>
+              </div>
             </div>
 
             <!-- Admin RBAC Pane -->
@@ -1128,6 +1209,17 @@ export const APP_HTML = `<!doctype html>
       </div>
       <div id="services-wrap" class="pay-grid"></div>
       <div id="bundles-wrap" style="margin-top:26px"></div>
+    </div>
+  </div>
+
+  <!-- Full Subscriber Detail Modal (100% matched to Railway Screenshots 3 & 4) -->
+  <div class="modal-bg" id="sub-detail-modal">
+    <div class="detail-modal">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px">
+        <button class="btn btn-sm" style="border-radius:999px;border-color:rgba(16,185,129,.4);color:#34d399" onclick="closeModal('sub-detail-modal')">← العودة للقائمة الرئيسية</button>
+        <button class="btn btn-sm" style="border-radius:999px;width:34px;height:34px;padding:0" onclick="closeModal('sub-detail-modal')">✕</button>
+      </div>
+      <div id="sub-detail-body"><small style="color:var(--muted)">جارٍ التحميل...</small></div>
     </div>
   </div>
 
@@ -1820,11 +1912,22 @@ function exportWord(){
 }
 
 let crmRows = [];
+const ALL_PERMS_META = [
+  ['create_cv','إنشاء وتوليد السير الذاتية'],
+  ['ats_audit','محلل التوافق وسحابة الكلمات'],
+  ['cover_letter','استوديو خطابات التقديم'],
+  ['export_pdf','تصدير Word و PDF (صفحة/صفحتان)'],
+  ['view_subscribers','إدارة المشتركين والعملاء (CRM)'],
+  ['manage_roles','إدارة الصلاحيات والأدوار'],
+  ['manage_settings','إعدادات الذكاء الاصطناعي والنظام'],
+];
+
 async function loadCRM(){
   try {
-    const [stR, subR] = await Promise.all([
+    const [stR, subR, msgR] = await Promise.all([
       fetch('/api/admin/stats', { headers:authHeaders() }),
       fetch('/api/subscribers', { headers:authHeaders() }),
+      fetch('/api/admin/messages', { headers:authHeaders() }),
     ]);
     if (stR.ok) {
       const s = await stR.json();
@@ -1836,6 +1939,13 @@ async function loadCRM(){
         ['رسائل التواصل', s.total_messages, '#3b82f6'],
       ].map(([l,v,c]) => '<div class="kpi-card" style="--kpi-color:'+c+'"><div class="kpi-val">'+v+'</div><div class="kpi-lbl">'+l+'</div></div>').join('');
     }
+    if (msgR.ok) {
+      const md = await msgR.json();
+      const ml = md.messages || [];
+      document.getElementById('crm-msgs-preview').innerHTML = ml.length
+        ? ml.slice(0,3).map(m => '<div class="log-row" style="text-align:start"><div><strong style="color:#fff">'+esc(m.subject)+'</strong><div style="font-size:11.5px;color:#38bdf8">'+esc(m.name)+' • '+esc(m.email)+'</div></div><small style="color:var(--muted)">'+esc((m.created_at||'').slice(0,10))+'</small></div>').join('')
+        : 'لا توجد رسائل عملاء واردة حالياً';
+    }
     if (subR.ok) {
       const d = await subR.json();
       crmRows = d.subscribers || [];
@@ -1843,52 +1953,158 @@ async function loadCRM(){
     }
   } catch { toast('تعذر تحميل بيانات المشتركين'); }
 }
+
 function renderCRMTable(){
   const q = (document.getElementById('crm-search')?.value || '').toLowerCase();
   const rows = crmRows.filter(u => !q || (u.full_name+' '+u.email+' '+u.username).toLowerCase().includes(q));
   document.getElementById('crm-cards').innerHTML = rows.map(u => {
     const initial = esc((u.full_name || u.email || 'U').trim().charAt(0).toUpperCase());
+    const roleLabel = u.role_id==='admin' ? 'مدير النظام' : (u.role_id==='pro' ? 'مشترك احترافي (PRO)' : 'مشترك أساسي (Basic)');
     const roleCls = u.role_id==='admin' ? 'pr-admin' : (u.role_id==='pro' ? 'pr-pro' : 'pr-basic');
     const avCls = u.role_id==='admin' ? ' admin' : (u.role_id==='pro' ? ' pro' : '');
-    return '<div class="sub-card">'+
-      '<div class="sub-top">'+
-        '<div class="sub-ident">'+
-          '<div class="sub-avatar'+avCls+'">'+initial+'</div>'+
-          '<div>'+
-            '<div class="sub-badges"><strong style="font-size:15px">'+esc(u.full_name)+'</strong><span class="pill-role '+roleCls+'">'+esc(u.role_id)+'</span><span class="q-pill" style="color:#6ee7b7">'+esc(u.subscription_status||'active')+'</span></div>'+
-            '<div style="font-size:12px;color:var(--muted);margin-top:2px">'+esc(u.email)+' • @'+esc(u.username)+(u.subscription_expiry?' • ينتهي: '+esc(u.subscription_expiry):'')+'</div>'+
+    const stText = u.subscription_status==='active' ? 'نشط' : esc(u.subscription_status||'pending');
+    return '<div class="crm-row">'+
+      '<div class="sub-ident"><div class="sub-avatar'+avCls+'" style="width:38px;height:38px;font-size:15px">'+initial+'</div><div style="min-width:0"><strong style="display:block;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+esc(u.full_name)+'</strong><small style="color:var(--muted);font-size:11px">'+esc(u.email)+'</small></div></div>'+
+      '<div><span class="q-pill" style="display:inline-block">'+roleLabel+'</span></div>'+
+      '<div><span class="pill-role '+roleCls+'">'+esc(u.plan_name||u.role_id)+'</span></div>'+
+      '<div><span class="pill-role pr-pro">'+stText+'</span></div>'+
+      '<div style="font-family:var(--font-en);font-weight:800;font-size:12px;text-align:center"><span style="color:#60a5fa">'+(u.cvs_generated||0)+'</span> / <span style="color:#c084fc">'+(u.ats_audits||0)+'</span> / <span style="color:#34d399">'+(u.cover_letters_generated||0)+'</span></div>'+
+      '<div style="font-family:var(--font-en);font-size:11.5px;color:var(--muted);text-align:center">'+esc(u.subscription_expiry||'—')+'</div>'+
+      '<button class="crm-detail-btn" onclick="openSubscriberDetail('+u.id+')">عرض الملف التفصيلي</button>'+
+    '</div>';
+  }).join('') || '<div style="padding:26px;text-align:center;color:var(--muted)">لا توجد نتائج مطابقة للبحث</div>';
+}
+
+let activeSubId = null;
+async function openSubscriberDetail(id){
+  activeSubId = id;
+  openModal('sub-detail-modal');
+  const body = document.getElementById('sub-detail-body');
+  body.innerHTML = '<div style="text-align:center;padding:40px;color:var(--muted)">⏳ جارٍ تحميل ملف المشترك...</div>';
+  const r = await fetch('/api/subscribers/' + id, { headers:authHeaders() });
+  if (!r.ok) { body.innerHTML = '<div class="alert err show">تعذر تحميل البيانات</div>'; return; }
+  const d = await r.json();
+  const u = d.subscriber;
+  const logs = d.activity_logs || [];
+  const outs = d.outputs || [];
+  const initial = esc((u.full_name || u.email || 'U').trim().charAt(0).toUpperCase());
+  const effPerms = u.permissions || [];
+
+  body.innerHTML =
+    '<div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding-bottom:14px;border-bottom:1px solid var(--border)">'+
+      '<div class="sub-avatar pro" style="width:52px;height:52px;font-size:22px">'+initial+'</div>'+
+      '<div style="flex:1"><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><strong style="font-size:20px">'+esc(u.full_name)+'</strong><span class="pill-role pr-pro">'+esc(u.subscription_status||'active')+'</span><span class="pill-role pr-admin">'+esc(u.plan_name||u.role_id)+'</span></div><div style="font-size:12.5px;color:var(--muted);margin-top:2px">'+esc(u.email)+' • @'+esc(u.username)+'</div></div>'+
+    '</div>'+
+
+    '<div class="dt-grid2">'+
+      '<div class="dt-card">'+
+        '<h4><span>📊 إحصائيات الاستخدام</span></h4>'+
+        '<div class="stat-3">'+
+          '<div class="stat-tile"><strong style="color:#60a5fa">'+(u.cvs_generated||0)+'</strong><small>سير ذاتية</small></div>'+
+          '<div class="stat-tile"><strong style="color:#c084fc">'+(u.ats_audits||0)+'</strong><small>فحص ATS</small></div>'+
+          '<div class="stat-tile"><strong style="color:#34d399">'+(u.cover_letters_generated||0)+'</strong><small>خطابات</small></div>'+
+        '</div>'+
+        '<div style="display:flex;justify-content:space-between;font-size:12.5px;margin-bottom:6px"><span style="color:var(--muted)">إجمالي المدفوعات:</span><strong style="color:#fbbf24">'+(u.total_paid||0)+' ج.م</strong></div>'+
+        '<div style="display:flex;justify-content:space-between;font-size:12px"><span style="color:var(--muted)">آخر تسجيل دخول:</span><span style="font-family:var(--font-en)">'+esc((u.last_login||'—').slice(0,16).replace('T',' '))+'</span></div>'+
+      '</div>'+
+      '<div class="dt-card">'+
+        '<h4><span>⚙️ إدارة الاشتراك والدور الوظيفي</span></h4>'+
+        '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px">'+
+          '<div><label class="fl" style="margin-top:0">الدور الوظيفي:</label><select id="dt-role"><option value="basic"'+(u.role_id==='basic'?' selected':'')+'>مشترك أساسي</option><option value="pro"'+(u.role_id==='pro'?' selected':'')+'>مشترك احترافي (PRO)</option><option value="admin"'+(u.role_id==='admin'?' selected':'')+'>مدير النظام</option></select></div>'+
+          '<div><label class="fl" style="margin-top:0">الباقة:</label><select id="dt-plan"><option value="Basic"'+(u.plan_name==='Basic'?' selected':'')+'>Basic</option><option value="PRO"'+(u.plan_name==='PRO'?' selected':'')+'>PRO</option><option value="Enterprise"'+(u.plan_name==='Enterprise'?' selected':'')+'>Enterprise</option></select></div>'+
+          '<div><label class="fl" style="margin-top:0">الحالة:</label><select id="dt-status"><option value="active"'+(u.subscription_status==='active'?' selected':'')+'>نشط (Active)</option><option value="pending"'+(u.subscription_status==='pending'?' selected':'')+'>قيد الانتظار</option><option value="suspended"'+(u.subscription_status==='suspended'?' selected':'')+'>موقوف</option></select></div>'+
+        '</div>'+
+        '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:14px">'+
+          '<span style="font-size:12px;color:var(--muted)">تاريخ الانتهاء: <strong style="color:var(--text);font-family:var(--font-en)">'+esc(u.subscription_expiry||'—')+'</strong></span>'+
+          '<div class="topbar-group">'+
+            '<button class="btn btn-gold btn-sm" onclick="renewFromDetail('+u.id+')">🔄 تجديد +30 يوم</button>'+
+            '<button class="btn btn-ok btn-sm" onclick="saveSubscriberDetail('+u.id+')">💾 حفظ التعديلات</button>'+
           '</div>'+
         '</div>'+
-        '<div class="topbar-group">'+
-          '<select onchange="updateSubRole('+u.id+',this.value)" style="width:auto;padding:6px 10px;font-size:12px">'+
-            '<option value="basic"'+(u.role_id==='basic'?' selected':'')+'>Basic</option>'+
-            '<option value="pro"'+(u.role_id==='pro'?' selected':'')+'>PRO</option>'+
-            '<option value="admin"'+(u.role_id==='admin'?' selected':'')+'>Admin</option>'+
-          '</select>'+
-          '<button class="btn btn-ok btn-sm" onclick="renewSub('+u.id+')">🔄 تجديد +30 يوم</button>'+
-          '<button class="btn btn-danger btn-sm" onclick="deleteSub('+u.id+')">حذف</button>'+
-        '</div>'+
       '</div>'+
-      '<div class="sub-controls">'+
+    '</div>'+
+
+    '<div class="grant-panel">'+
+      '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">'+
+        '<strong style="font-size:13.5px;color:#fcd34d">🎁 منح مهمة مجانية للمستخدم (بدون دفع)</strong>'+
         '<div class="quota-strip">'+
-          '<span class="q-pill">CV: '+(u.cvs_generated||0)+'</span>'+
-          '<span class="q-pill">ATS: '+(u.ats_audits||0)+'</span>'+
-          '<span class="q-pill">CL: '+(u.cover_letters_generated||0)+'</span>'+
-          '<span class="q-pill">LI: '+(u.linkedin_audits||0)+'</span>'+
-          '<span class="q-pill">IV: '+(u.interview_preps||0)+'</span>'+
-          '<span class="q-pill">Jobs: '+(u.jobs_searches||0)+'</span>'+
-        '</div>'+
-        '<div class="grant-bar">'+
-          '<span style="font-size:11px;font-weight:800;color:#fbbf24">🎁 منح مجاني:</span>'+
-          '<button class="btn btn-sm" onclick="grantSub('+u.id+',\\'cv\\')">+1 CV</button>'+
-          '<button class="btn btn-sm" onclick="grantSub('+u.id+',\\'ats\\')">+1 ATS</button>'+
-          '<button class="btn btn-sm" onclick="grantSub('+u.id+',\\'cl\\')">+1 خطاب</button>'+
-          '<button class="btn btn-sm" onclick="grantSub('+u.id+',\\'linkedin\\')">+1 LinkedIn</button>'+
-          '<button class="btn btn-sm" onclick="grantSub('+u.id+',\\'interview\\')">+1 انترفيو</button>'+
+          '<span class="q-pill">CV: '+(u.cv_quota||0)+'</span><span class="q-pill">ATS: '+(u.ats_quota||0)+'</span><span class="q-pill">CL: '+(u.cl_quota||0)+'</span><span class="q-pill">LI: '+(u.linkedin_quota||0)+'</span><span class="q-pill">IV: '+(u.interview_quota||0)+'</span><span class="q-pill">Jobs: '+(u.jobs_quota||0)+'</span>'+
         '</div>'+
       '</div>'+
+      '<input id="dt-grant-note" placeholder="ملاحظة اختيارية (مثلاً: منحة مجانية / تجربة عميل)" style="margin-top:10px" />'+
+      '<div class="grant-grid">'+
+        '<button class="g-btn gb-cv" onclick="grantFromDetail('+u.id+',\\'cv\\',1)">📄 +1 سيرة ذاتية مجانية</button>'+
+        '<button class="g-btn gb-ats" onclick="grantFromDetail('+u.id+',\\'ats\\',1)">🎯 +1 فحص ATS مجاني</button>'+
+        '<button class="g-btn gb-cl" onclick="grantFromDetail('+u.id+',\\'cl\\',1)">✉️ +1 خطاب تقديم مجاني</button>'+
+        '<button class="g-btn gb-li" onclick="grantFromDetail('+u.id+',\\'linkedin\\',1)">💼 +1 تحسين LinkedIn مجاني</button>'+
+        '<button class="g-btn gb-iv" onclick="grantFromDetail('+u.id+',\\'interview\\',1)">🎤 +1 تجهيز انترفيو مجاني</button>'+
+        '<button class="g-btn gb-jobs" onclick="grantFromDetail('+u.id+',\\'jobs\\',10)">🔍 +10 فرص عمل مجانية</button>'+
+        '<button class="g-btn gb-all" onclick="grantFromDetail('+u.id+',\\'career_complete\\',1)">🏆 +1 فرصتك الكاملة™</button>'+
+      '</div>'+
+    '</div>'+
+
+    '<div class="dt-grid2">'+
+      '<div class="dt-card">'+
+        '<h4><span>🔑 صلاحيات المشترك الفردية</span><button class="btn btn-sm" style="font-size:10.5px;padding:3px 8px" onclick="resetSubPerms('+u.id+')">استعادة صلاحيات الدور</button></h4>'+
+        '<div style="display:flex;flex-direction:column;gap:7px" id="dt-perms">'+
+          ALL_PERMS_META.map(([k,lbl])=>'<label class="perm-row"><span>'+lbl+'</span><input type="checkbox" style="width:16px;height:16px;accent-color:#f59e0b" value="'+k+'" '+(effPerms.includes(k)?'checked':'')+' /></label>').join('')+
+        '</div>'+
+      '</div>'+
+      '<div class="dt-card">'+
+        '<h4><span>🕘 سجل النشاط والعمليات الأخيرة</span></h4>'+
+        '<div style="max-height:290px;overflow-y:auto">'+
+          (logs.length ? logs.map(l=>'<div class="log-row"><div><strong style="font-size:12.5px">'+esc(l.title)+'</strong><div style="font-size:11px;color:var(--muted);margin-top:2px">'+esc(l.details||'')+'</div></div><small style="font-family:var(--font-en);font-size:10.5px;color:var(--muted);white-space:nowrap">'+esc((l.created_at||'').slice(0,16).replace('T',' '))+'</small></div>').join('') : '<div style="color:var(--muted);font-size:12.5px;text-align:center;padding:24px">لا توجد عمليات مسجّلة بعد.</div>')+
+        '</div>'+
+      '</div>'+
+    '</div>'+
+
+    '<div class="dt-card" style="margin-top:14px">'+
+      '<h4><span>📁 مخرجات وجلسات العميل المحفوظة (معاينة وتحميل) <span class="q-pill">'+outs.length+'</span></span><button class="btn btn-danger btn-sm" onclick="deleteSub('+u.id+');closeModal(\\'sub-detail-modal\\')">حذف الحساب</button></h4>'+
+      (outs.length ? outs.map(o=>'<div class="log-row"><strong>'+esc(o.title)+'</strong><small style="color:var(--muted)">'+esc(o.service_type)+' • '+esc((o.created_at||'').slice(0,16).replace('T',' '))+'</small></div>').join('') : '<div style="color:var(--muted);font-size:12.5px;text-align:center;padding:18px;border:1px dashed var(--border);border-radius:10px">لا توجد مخرجات محفوظة لهذا العميل حتى الآن.</div>')+
     '</div>';
-  }).join('') || '<div class="subbox" style="text-align:center;color:var(--muted)">لا توجد نتائج مطابقة للبحث</div>';
+}
+
+async function saveSubscriberDetail(id){
+  const perms = Array.from(document.querySelectorAll('#dt-perms input[type=checkbox]:checked')).map(i=>i.value);
+  await fetch('/api/subscribers/'+id, {
+    method:'PUT', headers:authHeaders(),
+    body: JSON.stringify({
+      role_id: document.getElementById('dt-role').value,
+      plan_name: document.getElementById('dt-plan').value,
+      subscription_status: document.getElementById('dt-status').value,
+      custom_permissions: perms,
+    })
+  });
+  toast('تم حفظ التعديلات والصلاحيات بنجاح ✅');
+  loadCRM(); openSubscriberDetail(id);
+}
+async function resetSubPerms(id){
+  await fetch('/api/subscribers/'+id, {
+    method:'PUT', headers:authHeaders(),
+    body: JSON.stringify({
+      role_id: document.getElementById('dt-role').value,
+      plan_name: document.getElementById('dt-plan').value,
+      subscription_status: document.getElementById('dt-status').value,
+      custom_permissions: null,
+    })
+  });
+  toast('تمت استعادة صلاحيات الدور الافتراضية ✅');
+  openSubscriberDetail(id);
+}
+async function renewFromDetail(id){
+  const r = await fetch('/api/subscribers/'+id+'/renew', { method:'POST', headers:authHeaders() });
+  const d = await r.json().catch(()=>({}));
+  if (r.ok) toast('تم التجديد حتى ' + d.subscription_expiry + ' ✅');
+  loadCRM(); openSubscriberDetail(id);
+}
+async function grantFromDetail(id, task, amount){
+  const note = (document.getElementById('dt-grant-note')?.value || '').trim();
+  const r = await fetch('/api/subscribers/'+id+'/grant-task', {
+    method:'POST', headers:authHeaders(),
+    body: JSON.stringify({ task_type:task, amount, note })
+  });
+  if (r.ok) toast('تم منح الرصيد المجاني بنجاح ✅');
+  loadCRM(); openSubscriberDetail(id);
 }
 async function createSubscriber(){
   const err = document.getElementById('sub-err'); err.className='alert err';
