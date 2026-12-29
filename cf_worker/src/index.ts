@@ -272,14 +272,25 @@ app.post("/api/auth/login", async (c) => {
     return c.json({ detail: "بيانات الدخول غير صحيحة." }, 401);
   }
 
+  // Transparently upgrade legacy 200k-iteration hash to native Web Crypto 100k hash on login
   const token = generateToken();
   const now = nowIso();
-  await c.env.DB.batch([
+  const batchStmts = [
     c.env.DB.prepare(
       "INSERT INTO sessions (token, user_id, created_at, expires_at) VALUES (?1, ?2, ?3, ?4)"
     ).bind(token, Number(row.id), now, addDaysIso(SESSION_DAYS)),
     c.env.DB.prepare("UPDATE users SET last_login = ?1 WHERE id = ?2").bind(now, Number(row.id)),
-  ]);
+  ];
+  if (String(row.password_hash).startsWith("pbkdf2$")) {
+    const upgraded = await hashPassword(password);
+    batchStmts.push(
+      c.env.DB.prepare("UPDATE users SET password_hash = ?1 WHERE id = ?2").bind(
+        upgraded,
+        Number(row.id)
+      )
+    );
+  }
+  await c.env.DB.batch(batchStmts);
 
   setCookie(c, SESSION_COOKIE, token, {
     httpOnly: true,
