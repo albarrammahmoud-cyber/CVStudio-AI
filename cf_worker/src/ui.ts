@@ -1330,12 +1330,6 @@ function markDone(key){
   doneMap[key] = true;
   localStorage.setItem('hp_cf_done', JSON.stringify(doneMap));
   renderReadiness();
-  updateSectionHero('cv');
-  try {
-    const h = await (await fetch('/api/health')).json();
-    const ok = h.database === 'd1-connected';
-    document.getElementById('db-dot').className = ok ? 'dot' : 'dot warn';
-  } catch { document.getElementById('db-dot').className = 'dot warn'; }
 }
 function renderReadiness(){
   const weights = { cv:25, ats:20, li:20, pf:20, iv:15 };
