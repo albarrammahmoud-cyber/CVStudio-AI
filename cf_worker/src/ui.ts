@@ -148,17 +148,17 @@ export const APP_HTML = `<!doctype html>
     html.light ::-webkit-scrollbar-thumb{background:#cbd5e1}
 
     /* Shell Layout */
-    .app-shell{display:grid;grid-template-columns:288px 1fr;min-height:100vh}
+    .app-shell{display:grid;grid-template-columns:258px 1fr;min-height:100vh}
     @media(max-width:1060px){
       .app-shell{grid-template-columns:1fr}
-      .sidebar{position:fixed;inset-block:0;inset-inline-start:0;width:288px;z-index:60;transform:translateX(105%);transition:transform .24s ease;box-shadow:var(--shadow)}
+      .sidebar{position:fixed;inset-block:0;inset-inline-start:0;width:270px;z-index:60;transform:translateX(105%);transition:transform .24s ease;box-shadow:var(--shadow)}
       html[dir="ltr"] .sidebar{transform:translateX(-105%)}
       .sidebar.open{transform:translateX(0)!important}
       .mobile-backdrop.show{display:block!important}
       .mobile-menu-btn{display:inline-flex!important}
     }
     .mobile-backdrop{display:none;position:fixed;inset:0;background:rgba(2,6,23,.68);z-index:55;backdrop-filter:blur(3px)}
-    .mobile-menu-btn{display:none}
+    .mobile-menu-btn{display:none!important}
 
     /* Sidebar Dock */
     .sidebar{
@@ -785,23 +785,23 @@ export const APP_HTML = `<!doctype html>
 
     <!-- Main Workspace -->
     <div class="main">
-      <header class="topbar" style="padding:11px 20px;flex-wrap:nowrap;overflow-x:auto;justify-content:space-between">
-        <div class="topbar-group" style="flex-wrap:nowrap;gap:8px">
+      <header class="topbar" style="padding:10px 12px;flex-wrap:nowrap;overflow-x:auto;justify-content:space-between;gap:6px">
+        <div class="topbar-group" style="flex-wrap:nowrap;gap:6px">
           <button class="btn btn-sm mobile-menu-btn" onclick="toggleSidebar(true)">☰</button>
-          <div class="theme-pills" id="theme-pills" style="height:36px;align-items:center;border-radius:999px;padding:3px 4px;background:rgba(2,6,23,.72);border-color:rgba(51,65,85,.7);flex-shrink:0;white-space:nowrap">
-            <button data-t="dark" class="active" style="padding:4px 11px;border-radius:999px;white-space:nowrap" onclick="setTheme('dark')">🌙 ليلي</button>
-            <button data-t="light" style="padding:4px 11px;border-radius:999px;white-space:nowrap" onclick="setTheme('light')">☀️ نهاري</button>
-            <button data-t="creative" style="padding:4px 11px;border-radius:999px;white-space:nowrap" onclick="setTheme('creative')">🎨 إبداعي</button>
+          <div class="theme-pills" id="theme-pills" style="height:34px;align-items:center;border-radius:999px;padding:2px 3px;background:rgba(2,6,23,.72);border-color:rgba(51,65,85,.7);flex-shrink:0;white-space:nowrap">
+            <button data-t="dark" class="active" style="padding:4px 9px;border-radius:999px;font-size:11px;white-space:nowrap" onclick="setTheme('dark')">🌙 ليلي</button>
+            <button data-t="light" style="padding:4px 9px;border-radius:999px;font-size:11px;white-space:nowrap" onclick="setTheme('light')">☀️ نهاري</button>
+            <button data-t="creative" style="padding:4px 9px;border-radius:999px;font-size:11px;white-space:nowrap" onclick="setTheme('creative')">🎨 إبداعي</button>
           </div>
-          <button class="btn btn-sm" id="btn-lang" style="height:36px;border-radius:999px;padding:0 14px;background:rgba(15,23,42,.85);border-color:rgba(51,65,85,.7)" onclick="toggleLang()">🌐 English</button>
-          <button class="btn btn-sm" id="btn-ai-settings" style="display:none;height:36px;border-radius:12px;padding:0 14px;background:rgba(15,23,42,.85);border-color:rgba(51,65,85,.7)" onclick="openModal('ai-modal')" data-ar="⚙️ إعدادات الذكاء الاصطناعي" data-en="⚙️ AI Settings">⚙️ إعدادات الذكاء الاصطناعي</button>
-          <button class="btn btn-gold btn-sm" style="height:36px;border-radius:12px;padding:0 15px" onclick="openPlansModal()" data-ar="💎 الباقات والتسعير" data-en="💎 Plans & Pricing">💎 الباقات والتسعير</button>
+          <button class="btn btn-sm" id="btn-lang" style="height:34px;border-radius:999px;padding:0 10px;font-size:11px;background:rgba(15,23,42,.85);border-color:rgba(51,65,85,.7)" onclick="toggleLang()">🌐 English</button>
+          <button class="btn btn-sm" id="btn-ai-settings" style="display:none;height:34px;border-radius:11px;padding:0 10px;font-size:11px;background:rgba(15,23,42,.85);border-color:rgba(51,65,85,.7)" onclick="openModal('ai-modal')" data-ar="⚙️ إعدادات الذكاء الاصطناعي" data-en="⚙️ AI Settings">⚙️ إعدادات الذكاء الاصطناعي</button>
+          <button class="btn btn-gold btn-sm" style="height:34px;border-radius:11px;padding:0 11px;font-size:11px" onclick="openPlansModal()" data-ar="💎 الباقات والتسعير" data-en="💎 Plans & Pricing">💎 الباقات والتسعير</button>
         </div>
-        <div class="topbar-group" style="flex-wrap:nowrap;gap:8px">
-          <button class="btn btn-role btn-sm" id="user-role-btn" style="display:none;height:38px;border-radius:12px;padding:3px 13px;line-height:1.15;text-align:start;background:linear-gradient(90deg,rgba(79,70,229,.34),rgba(37,99,235,.26));border-color:rgba(99,102,241,.55)" onclick="openModal('pw-modal')"></button>
-          <button class="btn btn-sm" id="btn-pw" style="display:none;height:36px;border-radius:12px;padding:0 13px;background:rgba(15,23,42,.85);border-color:rgba(51,65,85,.7)" onclick="openModal('pw-modal')" data-ar="🔑 كلمة المرور" data-en="🔑 Password">🔑 كلمة المرور</button>
-          <button class="btn btn-primary btn-sm" id="btn-auth" style="height:36px;border-radius:12px;padding:0 16px" onclick="openAuth()" data-ar="تسجيل الدخول" data-en="Sign In">تسجيل الدخول</button>
-          <button class="btn btn-sm" id="btn-logout" style="display:none;height:36px;border-radius:12px;padding:0 13px;background:rgba(15,23,42,.85);border-color:rgba(51,65,85,.7);color:#cbd5e1" onclick="logout()" data-ar="↪ تسجيل الخروج" data-en="↪ Logout">↪ تسجيل الخروج</button>
+        <div class="topbar-group" style="flex-wrap:nowrap;gap:6px">
+          <button class="btn btn-role btn-sm" id="user-role-btn" style="display:none;height:36px;border-radius:11px;padding:2px 10px;line-height:1.12;text-align:start;background:linear-gradient(90deg,rgba(79,70,229,.34),rgba(37,99,235,.26));border-color:rgba(99,102,241,.55)" onclick="openModal('pw-modal')"></button>
+          <button class="btn btn-sm" id="btn-pw" style="display:none;height:34px;border-radius:11px;padding:0 10px;font-size:11px;background:rgba(15,23,42,.85);border-color:rgba(51,65,85,.7)" onclick="openModal('pw-modal')" data-ar="🔑 كلمة المرور" data-en="🔑 Password">🔑 كلمة المرور</button>
+          <button class="btn btn-primary btn-sm" id="btn-auth" style="height:34px;border-radius:11px;padding:0 13px;font-size:11.5px" onclick="openAuth()" data-ar="تسجيل الدخول" data-en="Sign In">تسجيل الدخول</button>
+          <button class="btn btn-sm" id="btn-logout" style="display:none;height:34px;border-radius:11px;padding:0 10px;font-size:11px;background:rgba(15,23,42,.85);border-color:rgba(51,65,85,.7);color:#cbd5e1" onclick="logout()" data-ar="↪ تسجيل الخروج" data-en="↪ Logout">↪ تسجيل الخروج</button>
         </div>
       </header>
 
