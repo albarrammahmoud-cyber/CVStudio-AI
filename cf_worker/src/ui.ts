@@ -788,13 +788,13 @@ export const APP_HTML = `<!doctype html>
       <header class="topbar" style="padding:11px 20px;flex-wrap:nowrap;overflow-x:auto;justify-content:space-between">
         <div class="topbar-group" style="flex-wrap:nowrap;gap:8px">
           <button class="btn btn-sm mobile-menu-btn" onclick="toggleSidebar(true)">☰</button>
-          <div class="theme-pills" id="theme-pills" style="height:36px;align-items:center;border-radius:999px;padding:3px 4px;background:rgba(2,6,23,.72);border-color:rgba(51,65,85,.7)">
-            <button data-t="dark" class="active" style="padding:4px 11px;border-radius:999px" onclick="setTheme('dark')">🌙 ليلي</button>
-            <button data-t="light" style="padding:4px 11px;border-radius:999px" onclick="setTheme('light')">☀️ نهاري</button>
-            <button data-t="creative" style="padding:4px 11px;border-radius:999px" onclick="setTheme('creative')">🎨 إبداعي</button>
+          <div class="theme-pills" id="theme-pills" style="height:36px;align-items:center;border-radius:999px;padding:3px 4px;background:rgba(2,6,23,.72);border-color:rgba(51,65,85,.7);flex-shrink:0;white-space:nowrap">
+            <button data-t="dark" class="active" style="padding:4px 11px;border-radius:999px;white-space:nowrap" onclick="setTheme('dark')">🌙 ليلي</button>
+            <button data-t="light" style="padding:4px 11px;border-radius:999px;white-space:nowrap" onclick="setTheme('light')">☀️ نهاري</button>
+            <button data-t="creative" style="padding:4px 11px;border-radius:999px;white-space:nowrap" onclick="setTheme('creative')">🎨 إبداعي</button>
           </div>
           <button class="btn btn-sm" id="btn-lang" style="height:36px;border-radius:999px;padding:0 14px;background:rgba(15,23,42,.85);border-color:rgba(51,65,85,.7)" onclick="toggleLang()">🌐 English</button>
-          <button class="btn btn-sm" style="height:36px;border-radius:12px;padding:0 14px;background:rgba(15,23,42,.85);border-color:rgba(51,65,85,.7)" onclick="openModal('ai-modal')" data-ar="⚙️ إعدادات الذكاء الاصطناعي" data-en="⚙️ AI Settings">⚙️ إعدادات الذكاء الاصطناعي</button>
+          <button class="btn btn-sm" id="btn-ai-settings" style="display:none;height:36px;border-radius:12px;padding:0 14px;background:rgba(15,23,42,.85);border-color:rgba(51,65,85,.7)" onclick="openModal('ai-modal')" data-ar="⚙️ إعدادات الذكاء الاصطناعي" data-en="⚙️ AI Settings">⚙️ إعدادات الذكاء الاصطناعي</button>
           <button class="btn btn-gold btn-sm" style="height:36px;border-radius:12px;padding:0 15px" onclick="openPlansModal()" data-ar="💎 الباقات والتسعير" data-en="💎 Plans & Pricing">💎 الباقات والتسعير</button>
         </div>
         <div class="topbar-group" style="flex-wrap:nowrap;gap:8px">
@@ -942,6 +942,7 @@ export const APP_HTML = `<!doctype html>
               </div>
             </div>
 
+            <div id="ai-model-wrap" style="display:none">
             <label class="fl" for="ai-model"><span data-ar="نموذج الذكاء الاصطناعي" data-en="AI Model">نموذج الذكاء الاصطناعي</span></label>
             <select id="ai-model">
               <option value="gemini-3.5-flash">gemini-3.5-flash (Standard — Fast)</option>
@@ -949,6 +950,7 @@ export const APP_HTML = `<!doctype html>
               <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite (Cost-Effective)</option>
               <option value="gemini-2.5-pro">gemini-2.5-pro (Pro — High Accuracy)</option>
             </select>
+            </div>
 
             <button class="btn btn-primary" id="btn-run" style="width:100%;margin-top:16px;padding:12px;font-size:13.5px" onclick="runStudio()">
               ✨ هندسة السيرة الذاتية بالذكاء الاصطناعي
@@ -1651,6 +1653,8 @@ function setUser(u){
   const rb = document.getElementById('user-role-btn');
   const pw = document.getElementById('btn-pw');
   const adminNav = document.getElementById('admin-nav-section');
+  const aiBtn = document.getElementById('btn-ai-settings');
+  const aiModelWrap = document.getElementById('ai-model-wrap');
   if (u) {
     const isAdmin = u.role_id === 'admin';
     const permsCount = Array.isArray(u.permissions) ? u.permissions.length : (isAdmin ? 7 : 2);
@@ -1658,11 +1662,15 @@ function setUser(u){
     rb.innerHTML = '<span>🛡️</span><span style="display:flex;flex-direction:column;align-items:flex-start"><strong style="font-size:11.5px;color:#fff">' + esc(u.full_name || u.email) + '</strong><small style="font-size:9.5px;color:#c7d2fe;font-weight:600">' + (isAdmin ? 'مدير النظام (كامل الصلاحيات)' : esc(u.plan_name || u.role_id)) + '</small></span>';
     pw.style.display = '';
     if (adminNav) adminNav.style.display = isAdmin ? 'flex' : 'none';
+    if (aiBtn) aiBtn.style.display = isAdmin ? 'inline-flex' : 'none';
+    if (aiModelWrap) aiModelWrap.style.display = isAdmin ? 'block' : 'none';
     document.getElementById('role-chip').textContent = 'الدور: ' + (isAdmin ? 'مدير النظام (كامل الصلاحيات)' : (u.plan_name || u.role_id)) + ' • ' + permsCount + ' صلاحيات';
   } else {
     rb.style.display = 'none';
     pw.style.display = 'none';
     if (adminNav) adminNav.style.display = 'none';
+    if (aiBtn) aiBtn.style.display = 'none';
+    if (aiModelWrap) aiModelWrap.style.display = 'none';
     document.getElementById('role-chip').textContent = 'الوضع المجاني • Edge Runtime';
   }
   document.getElementById('btn-auth').style.display = u ? 'none' : '';
