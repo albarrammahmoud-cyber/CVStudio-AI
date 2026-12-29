@@ -610,13 +610,13 @@ export const APP_HTML = `<!doctype html>
   <div class="app-shell">
     <!-- Enterprise Sidebar Dock -->
     <aside class="sidebar" id="sidebar">
-      <div class="brand-row">
+      <a href="/" class="brand-row" style="text-decoration:none;color:inherit">
         <div class="brand-icon">✨</div>
         <div style="min-width:0">
           <div class="brand-title">HirePath AI™</div>
           <div class="brand-sub">© 2026 د. م. محمود محمد محمود البرام</div>
         </div>
-      </div>
+      </a>
 
       <div class="nav-section-lbl" data-ar="الاستوديو المهني الذكي" data-en="AI Career Studio">الاستوديو المهني الذكي</div>
       <nav class="nav-list">
@@ -728,24 +728,23 @@ export const APP_HTML = `<!doctype html>
 
     <!-- Main Workspace -->
     <div class="main">
-      <header class="topbar" style="padding:10px 18px;flex-wrap:nowrap;overflow-x:auto">
-        <div class="topbar-group" style="flex-wrap:nowrap">
+      <header class="topbar" style="padding:11px 20px;flex-wrap:nowrap;overflow-x:auto;justify-content:space-between">
+        <div class="topbar-group" style="flex-wrap:nowrap;gap:8px">
           <button class="btn btn-sm mobile-menu-btn" onclick="toggleSidebar(true)">☰</button>
-          <a href="/" class="btn btn-sm" data-ar="🏠 الرئيسية" data-en="🏠 Home">🏠 الرئيسية</a>
-          <div class="theme-pills" id="theme-pills">
-            <button data-t="dark" class="active" onclick="setTheme('dark')">🌙 ليلي</button>
-            <button data-t="light" onclick="setTheme('light')">☀️ نهاري</button>
-            <button data-t="creative" onclick="setTheme('creative')">✨ إبداعي</button>
+          <div class="theme-pills" id="theme-pills" style="height:36px;align-items:center;border-radius:999px;padding:3px 4px;background:rgba(2,6,23,.72);border-color:rgba(51,65,85,.7)">
+            <button data-t="dark" class="active" style="padding:4px 11px;border-radius:999px" onclick="setTheme('dark')">🌙 ليلي</button>
+            <button data-t="light" style="padding:4px 11px;border-radius:999px" onclick="setTheme('light')">☀️ نهاري</button>
+            <button data-t="creative" style="padding:4px 11px;border-radius:999px" onclick="setTheme('creative')">🎨 إبداعي</button>
           </div>
-          <button class="btn btn-sm" id="btn-lang" onclick="toggleLang()">🌐 English</button>
-          <button class="btn btn-sm" onclick="openModal('ai-modal')" data-ar="⚙️ إعدادات الذكاء الاصطناعي" data-en="⚙️ AI Settings">⚙️ إعدادات الذكاء الاصطناعي</button>
-          <button class="btn btn-gold btn-sm" onclick="openPlansModal()" data-ar="💎 الباقات والتسعير" data-en="💎 Plans & Pricing">💎 الباقات والتسعير</button>
+          <button class="btn btn-sm" id="btn-lang" style="height:36px;border-radius:999px;padding:0 14px;background:rgba(15,23,42,.85);border-color:rgba(51,65,85,.7)" onclick="toggleLang()">🌐 English</button>
+          <button class="btn btn-sm" style="height:36px;border-radius:12px;padding:0 14px;background:rgba(15,23,42,.85);border-color:rgba(51,65,85,.7)" onclick="openModal('ai-modal')" data-ar="⚙️ إعدادات الذكاء الاصطناعي" data-en="⚙️ AI Settings">⚙️ إعدادات الذكاء الاصطناعي</button>
+          <button class="btn btn-gold btn-sm" style="height:36px;border-radius:12px;padding:0 15px" onclick="openPlansModal()" data-ar="💎 الباقات والتسعير" data-en="💎 Plans & Pricing">💎 الباقات والتسعير</button>
         </div>
-        <div class="topbar-group" style="flex-wrap:nowrap">
-          <button class="btn btn-role btn-sm" id="user-role-btn" style="display:none" onclick="openModal('pw-modal')"></button>
-          <button class="btn btn-sm" id="btn-pw" style="display:none" onclick="openModal('pw-modal')" data-ar="🔑 كلمة المرور" data-en="🔑 Password">🔑 كلمة المرور</button>
-          <button class="btn btn-primary btn-sm" id="btn-auth" onclick="openAuth()" data-ar="تسجيل الدخول" data-en="Sign In">تسجيل الدخول</button>
-          <button class="btn btn-danger btn-sm" id="btn-logout" style="display:none" onclick="logout()" data-ar="↪ تسجيل الخروج" data-en="↪ Logout">↪ تسجيل الخروج</button>
+        <div class="topbar-group" style="flex-wrap:nowrap;gap:8px">
+          <button class="btn btn-role btn-sm" id="user-role-btn" style="display:none;height:38px;border-radius:12px;padding:3px 13px;line-height:1.15;text-align:start;background:linear-gradient(90deg,rgba(79,70,229,.34),rgba(37,99,235,.26));border-color:rgba(99,102,241,.55)" onclick="openModal('pw-modal')"></button>
+          <button class="btn btn-sm" id="btn-pw" style="display:none;height:36px;border-radius:12px;padding:0 13px;background:rgba(15,23,42,.85);border-color:rgba(51,65,85,.7)" onclick="openModal('pw-modal')" data-ar="🔑 كلمة المرور" data-en="🔑 Password">🔑 كلمة المرور</button>
+          <button class="btn btn-primary btn-sm" id="btn-auth" style="height:36px;border-radius:12px;padding:0 16px" onclick="openAuth()" data-ar="تسجيل الدخول" data-en="Sign In">تسجيل الدخول</button>
+          <button class="btn btn-sm" id="btn-logout" style="display:none;height:36px;border-radius:12px;padding:0 13px;background:rgba(15,23,42,.85);border-color:rgba(51,65,85,.7);color:#cbd5e1" onclick="logout()" data-ar="↪ تسجيل الخروج" data-en="↪ Logout">↪ تسجيل الخروج</button>
         </div>
       </header>
 
@@ -1563,8 +1562,8 @@ function setUser(u){
   if (u) {
     const isAdmin = u.role_id === 'admin';
     const permsCount = Array.isArray(u.permissions) ? u.permissions.length : (isAdmin ? 7 : 2);
-    rb.style.display = '';
-    rb.textContent = '🛡️ ' + (u.full_name || u.email) + ' • ' + (isAdmin ? 'مدير النظام' : (u.plan_name || u.role_id)) + ' (' + permsCount + ' صلاحيات)';
+    rb.style.display = 'inline-flex';
+    rb.innerHTML = '<span>🛡️</span><span style="display:flex;flex-direction:column;align-items:flex-start"><strong style="font-size:11.5px;color:#fff">' + esc(u.full_name || u.email) + '</strong><small style="font-size:9.5px;color:#c7d2fe;font-weight:600">' + (isAdmin ? 'مدير النظام (كامل الصلاحيات)' : esc(u.plan_name || u.role_id)) + '</small></span>';
     pw.style.display = '';
     if (adminNav) adminNav.style.display = isAdmin ? 'flex' : 'none';
     document.getElementById('role-chip').textContent = 'الدور: ' + (isAdmin ? 'مدير النظام (كامل الصلاحيات)' : (u.plan_name || u.role_id)) + ' • ' + permsCount + ' صلاحيات';
