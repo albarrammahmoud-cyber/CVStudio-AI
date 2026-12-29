@@ -998,8 +998,7 @@ export const APP_HTML = `<!doctype html>
         <button class="btn btn-sm" onclick="closeModal('plans-modal')" style="padding:4px 9px">✕</button>
       </div>
       <div id="plans-promo" style="display:none;background:linear-gradient(135deg,rgba(245,158,11,.22),rgba(239,68,68,.16));border:1px solid rgba(245,158,11,.5);border-radius:12px;padding:10px 14px;font-size:13px;font-weight:800;color:#fcd34d;margin-bottom:12px;text-align:center"></div>
-      <div id="plans-grid" class="plan-grid"></div>
-      <div id="bundles-wrap" style="margin-top:16px"></div>
+      <div id="bundles-wrap"></div>
       <div id="services-wrap" style="margin-top:16px"></div>
     </div>
   </div>
@@ -1206,30 +1205,17 @@ function saveAISettings(){
 }
 async function openPlansModal(){
   openModal('plans-modal');
-  const grid = document.getElementById('plans-grid');
   const promoEl = document.getElementById('plans-promo');
   const bw = document.getElementById('bundles-wrap');
   const sw = document.getElementById('services-wrap');
-  grid.innerHTML = '<small style="color:var(--muted)">جارٍ تحميل الباقات...</small>';
-  bw.innerHTML = ''; sw.innerHTML = '';
+  bw.innerHTML = '<small style="color:var(--muted)">جارٍ تحميل الباقات...</small>';
+  sw.innerHTML = '';
   try {
     const d = await (await fetch('/api/plans')).json();
     if (d.promo && d.promo.active) {
       promoEl.style.display = 'block';
       promoEl.textContent = d.promo.label_ar;
     }
-    grid.innerHTML = (d.plans||[]).map(p =>
-      '<div class="plan-card'+(p.popular?' popular':'')+'">'+
-        (p.popular?'<span class="tag" style="align-self:flex-start">الأكثر طلباً</span>':'')+
-        '<strong>'+esc(p.name_ar)+'</strong>'+
-        '<div style="display:flex;align-items:baseline;gap:8px;flex-wrap:wrap">'+
-          '<span class="plan-price">'+p.price_egp+' ج.م</span>'+
-          (p.regular_price_egp?'<span style="text-decoration:line-through;color:var(--muted);font-size:13px">'+p.regular_price_egp+' ج.م</span>':'')+
-        '</div>'+
-        '<small style="color:var(--muted)">'+esc(p.period_ar)+'</small>'+
-        '<ul style="margin:6px 0;padding-inline-start:18px;font-size:12px;line-height:1.7">'+(p.features_ar||[]).map(f=>'<li>'+esc(f)+'</li>').join('')+'</ul>'+
-      '</div>'
-    ).join('');
     if ((d.bundles||[]).length) {
       bw.innerHTML = '<h4 style="margin:0 0 8px;color:#fbbf24;font-size:14px">📦 الباقات المجمّعة (الأعلى توفيراً)</h4><div class="plan-grid">' +
         d.bundles.map(b =>
@@ -1247,7 +1233,7 @@ async function openPlansModal(){
           '<div class="h-row" style="padding:10px 14px"><span style="font-size:12.5px;font-weight:700">'+esc(s.name_ar)+'</span><span style="display:flex;align-items:center;gap:8px;white-space:nowrap"><span style="text-decoration:line-through;color:var(--muted);font-size:11.5px">'+s.regular_price_egp+' ج.م</span><strong style="color:#34d399;font-size:13.5px">'+s.price_egp+' ج.م</strong></span></div>'
         ).join('') + '</div>';
     }
-  } catch { grid.innerHTML = '<small>تعذر تحميل الباقات</small>'; }
+  } catch { bw.innerHTML = '<small>تعذر تحميل الباقات</small>'; }
 }
 async function submitChangePassword(){
   const msg = document.getElementById('pw-msg');
