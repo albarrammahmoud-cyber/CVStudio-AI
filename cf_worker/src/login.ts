@@ -224,6 +224,11 @@ export const LOGIN_HTML = `<!doctype html>
         <button type="button" id="switch-btn" onclick="toggleMode()">أنشئ حساباً جديداً الآن</button>
       </div>
     </form>
+    <div style="display:flex;gap:16px;flex-wrap:wrap;justify-content:center;margin-top:18px;font-size:11.5px;color:var(--muted);font-weight:700">
+      <span>🔒 تشفير PBKDF2-SHA256</span>
+      <span>🛡️ اتصال HTTPS آمن</span>
+      <span>⚡ Cloudflare Edge D1</span>
+    </div>
   </main>
 
   <footer class="copyright">© 2026 HirePath AI™ — جميع حقوق الملكية والتطوير محفوظة لـ د. م. محمود محمد محمود البرام</footer>

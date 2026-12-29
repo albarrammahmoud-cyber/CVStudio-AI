@@ -478,6 +478,29 @@ export const APP_HTML = `<!doctype html>
       border-radius:14px;padding:16px 18px;display:flex;flex-direction:column;gap:6px;
     }
 
+    /* Crisp scrollbar-free single-row topbar */
+    .topbar{scrollbar-width:none;-ms-overflow-style:none}
+    .topbar::-webkit-scrollbar{display:none}
+    .studio-empty{
+      text-align:center;padding:64px 24px;border-radius:16px;
+      background:var(--surface-2);border:1px dashed var(--border);color:var(--muted);
+    }
+    .studio-empty-ico{
+      width:58px;height:58px;margin:0 auto 14px;border-radius:17px;
+      background:linear-gradient(135deg,rgba(37,99,235,.18),rgba(6,182,212,.14));
+      border:1px solid rgba(56,189,248,.32);color:#38bdf8;font-size:26px;
+      display:flex;align-items:center;justify-content:center;
+    }
+    .studio-empty h4{margin:0 0 6px;color:var(--text);font-size:16px;font-weight:800}
+    .studio-empty p{margin:0 auto;max-width:420px;font-size:12.8px;line-height:1.65;color:var(--muted)}
+    .app-footer{
+      margin-top:8px;padding:14px 18px;border-top:1px solid var(--border);
+      display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
+      font-size:11.5px;color:var(--muted);
+    }
+    .app-footer a{color:var(--text-soft);text-decoration:none;font-weight:700}
+    .app-footer a:hover{color:#38bdf8}
+
     /* Toast */
     #toast{
       position:fixed;bottom:22px;left:50%;transform:translateX(-50%) translateY(90px);
@@ -834,17 +857,23 @@ export const APP_HTML = `<!doctype html>
 
             <!-- ATS Pane -->
             <div id="pane-ats" class="pane">
-              <div class="toolbar"><strong style="font-size:15px">🎯 تقرير التوافق مع الوصف الوظيفي (ATS Audit)</strong></div>
-              <div id="ats-result"><div class="subbox"><small style="color:var(--muted)">أدخل السيرة الذاتية والوصف الوظيفي ثم اضغط زر التحليل لعرض النسبة المئوية والفجوات وخطة التحسين.</small></div></div>
+              <div class="toolbar">
+                <strong style="font-size:15px">🎯 تقرير التوافق مع الوصف الوظيفي (ATS Audit)</strong>
+                <button class="btn btn-sm" onclick="window.print()">🖨️ طباعة التقرير</button>
+              </div>
+              <div id="ats-result"><div class="studio-empty"><div class="studio-empty-ico">🎯</div><h4>تقرير فحص التوافق جاهز للانطلاق</h4><p>أدخل نص السيرة الذاتية + الوصف الوظيفي في القائمة الجانبية ثم اضغط <strong>تحليل التوافق</strong> لعرض النسبة المئوية والفجوات وخطة التحسين الفورية.</p></div></div>
             </div>
 
             <!-- Cover Letter Pane -->
             <div id="pane-cl" class="pane">
               <div class="toolbar">
                 <strong style="font-size:15px">✉️ خطاب التقديم التنفيذي</strong>
-                <button class="btn btn-ok btn-sm" id="btn-copy-cl" disabled onclick="copyText('cl-copy-src')">📋 نسخ الخطاب</button>
+                <div class="topbar-group">
+                  <button class="btn btn-ok btn-sm" id="btn-copy-cl" disabled onclick="copyText('cl-copy-src')">📋 نسخ الخطاب</button>
+                  <button class="btn btn-sm" onclick="window.print()">🖨️ طباعة / PDF</button>
+                </div>
               </div>
-              <div id="cl-result"><div class="subbox"><small style="color:var(--muted)">أضف اسم الشركة والوظيفة المستهدفة ثم اضغط زر التوليد.</small></div></div>
+              <div id="cl-result"><div class="studio-empty"><div class="studio-empty-ico">✉️</div><h4>خطاب تقديم مخصّص باسم الشركة والوظيفة</h4><p>أضف اسم الشركة والمسمى الوظيفي ونبرة الخطاب ثم اضغط <strong>توليد خطاب التقديم</strong> لصياغة رسالة تنفيذية مقنعة وجاهزة للإرسال.</p></div></div>
               <textarea id="cl-copy-src" style="display:none"></textarea>
             </div>
 
@@ -854,26 +883,29 @@ export const APP_HTML = `<!doctype html>
                 <strong style="font-size:15px">💼 محسّن ملف LinkedIn (SEO)</strong>
                 <button class="btn btn-ok btn-sm" id="btn-copy-li" disabled onclick="copyText('li-copy-src')">📋 نسخ About</button>
               </div>
-              <div id="li-result"><div class="subbox"><small style="color:var(--muted)">اضغط زر التحسين للحصول على 3 عناوين احترافية وقسم نبذة عني والمهارات الأقوى.</small></div></div>
+              <div id="li-result"><div class="studio-empty"><div class="studio-empty-ico">💼</div><h4>تحسين LinkedIn لمحركات بحث التوظيف</h4><p>اضغط <strong>تحسين ملف LinkedIn</strong> للحصول على 3 عناوين احترافية، قسم About جاهز للنسخ، ومهارات استراتيجية ترفع ظهورك أمام مسؤولي التوظيف.</p></div></div>
               <textarea id="li-copy-src" style="display:none"></textarea>
             </div>
 
             <!-- Jobs Pane -->
             <div id="pane-jobs" class="pane">
               <div class="toolbar"><strong style="font-size:15px">💼 فرص العمل المتوافقة مع سيرتك الذاتية (AI Match)</strong></div>
-              <div id="jobs-result"><div class="subbox"><small style="color:var(--muted)">أدخل سيرتك الذاتية واختر الدولة ثم اضغط زر البحث الذكي لاقتراح أفضل 5 وظائف مناسبة لك مع روابط بحث مباشرة.</small></div></div>
+              <div id="jobs-result"><div class="studio-empty"><div class="studio-empty-ico">🔍</div><h4>محرك ترشيح الوظائف الذكي</h4><p>أدخل سيرتك الذاتية واختر الدولة ونمط العمل ثم اضغط <strong>اكتشف أفضل الوظائف</strong> لاقتراح أنسب المسميات مع روابط بحث مباشرة على LinkedIn وWuzzuf.</p></div></div>
             </div>
 
             <!-- Interview Pane -->
             <div id="pane-iv" class="pane">
-              <div class="toolbar"><strong style="font-size:15px">🎤 استوديو التجهيز للمقابلات الشخصية (HR &amp; Technical)</strong></div>
-              <div id="iv-result"><div class="subbox"><small style="color:var(--muted)">أدخل سيرتك الذاتية والوظيفة المستهدفة للحصول على أسئلة HR وفنية مع إجابات نموذجية بطريقة STAR.</small></div></div>
+              <div class="toolbar">
+                <strong style="font-size:15px">🎤 استوديو التجهيز للمقابلات الشخصية (HR &amp; Technical)</strong>
+                <button class="btn btn-sm" onclick="window.print()">🖨️ طباعة التحضير</button>
+              </div>
+              <div id="iv-result"><div class="studio-empty"><div class="studio-empty-ico">🎤</div><h4>محاكي المقابلات وإجابات STAR</h4><p>أدخل سيرتك الذاتية والوظيفة المستهدفة للحصول على عرض تعريفي 60 ثانية، أسئلة HR وفنية مستهدفة، وإجابات نموذجية مقنعة.</p></div></div>
             </div>
 
             <!-- Portfolio Pane -->
             <div id="pane-pf" class="pane">
               <div class="toolbar"><strong style="font-size:15px">🌐 استوديو البورتفوليو الشخصي (رابط حي على Cloudflare)</strong></div>
-              <div id="pf-result"><div class="subbox"><small style="color:var(--muted)">اضغط زر البناء لإنشاء موقع بورتفوليو شخصي كامل واستضافته مجاناً على رابط عام.</small></div></div>
+              <div id="pf-result"><div class="studio-empty"><div class="studio-empty-ico">🌐</div><h4>حوّل سيرتك إلى موقع شخصي حي</h4><p>اضغط <strong>بناء موقع البورتفوليو</strong> لإنشاء صفحة شخصية عصرية ومتجاوبة مع الجوال مستضافة مجاناً على رابط عام مباشر.</p></div></div>
             </div>
 
             <!-- History Pane -->
@@ -927,6 +959,16 @@ export const APP_HTML = `<!doctype html>
             </div>
           </div>
         </section>
+
+        <footer class="app-footer">
+          <span>© 2026 <strong>HirePath AI™</strong> — جميع حقوق الملكية والتطوير محفوظة لـ د. م. محمود محمد محمود البرام</span>
+          <div style="display:flex;gap:14px;flex-wrap:wrap">
+            <a href="/">الرئيسية</a>
+            <a href="javascript:void(0)" onclick="openPlansModal()">الباقات والتسعير</a>
+            <a href="javascript:void(0)" onclick="openModal('guide-modal')">دليل الاستخدام</a>
+            <a href="/login">بوابة الدخول</a>
+          </div>
+        </footer>
       </div>
     </div>
   </div>
@@ -1289,6 +1331,11 @@ function markDone(key){
   localStorage.setItem('hp_cf_done', JSON.stringify(doneMap));
   renderReadiness();
   updateSectionHero('cv');
+  try {
+    const h = await (await fetch('/api/health')).json();
+    const ok = h.database === 'd1-connected';
+    document.getElementById('db-dot').className = ok ? 'dot' : 'dot warn';
+  } catch { document.getElementById('db-dot').className = 'dot warn'; }
 }
 function renderReadiness(){
   const weights = { cv:25, ats:20, li:20, pf:20, iv:15 };
@@ -1383,6 +1430,11 @@ async function init(){
   }
   renderReadiness();
   updateSectionHero('cv');
+  try {
+    const h = await (await fetch('/api/health')).json();
+    const ok = h.database === 'd1-connected';
+    document.getElementById('db-dot').className = ok ? 'dot' : 'dot warn';
+  } catch { document.getElementById('db-dot').className = 'dot warn'; }
   try {
     const d = await (await fetch('/api/ai/status')).json();
     document.getElementById('ai-dot').className = d.configured ? 'dot' : 'dot warn';
