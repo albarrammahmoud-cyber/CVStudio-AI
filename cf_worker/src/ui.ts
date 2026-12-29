@@ -2059,6 +2059,15 @@ async function openSubscriberDetail(id){
     '</div>'+
 
     '<div class="dt-card" style="margin-top:14px">'+
+      '<h4><span>🔑 تعيين / إعادة تعيين كلمة مرور المشترك</span></h4>'+
+      '<div style="display:flex;gap:8px;flex-wrap:wrap">'+
+        '<input id="dt-new-pw" type="password" placeholder="أدخل كلمة مرور جديدة (6 أحرف فأكثر)..." style="flex:1;min-width:220px" />'+
+        '<button class="btn btn-primary btn-sm" onclick="adminResetPw('+u.id+')">حفظ كلمة المرور</button>'+
+      '</div>'+
+      '<small style="color:var(--muted);display:block;margin-top:6px">مطلوب مرة واحدة للحسابات المنقولة من المنصة القديمة لتشفيرها بصيغة Cloudflare Workers السريعة.</small>'+
+    '</div>'+
+
+    '<div class="dt-card" style="margin-top:14px">'+
       '<h4><span>📁 مخرجات وجلسات العميل المحفوظة (معاينة وتحميل) <span class="q-pill">'+outs.length+'</span></span><button class="btn btn-danger btn-sm" onclick="deleteSub('+u.id+');closeModal(\\'sub-detail-modal\\')">حذف الحساب</button></h4>'+
       (outs.length ? outs.map(o=>'<div class="log-row"><strong>'+esc(o.title)+'</strong><small style="color:var(--muted)">'+esc(o.service_type)+' • '+esc((o.created_at||'').slice(0,16).replace('T',' '))+'</small></div>').join('') : '<div style="color:var(--muted);font-size:12.5px;text-align:center;padding:18px;border:1px dashed var(--border);border-radius:10px">لا توجد مخرجات محفوظة لهذا العميل حتى الآن.</div>')+
     '</div>';
@@ -2096,6 +2105,22 @@ async function renewFromDetail(id){
   const d = await r.json().catch(()=>({}));
   if (r.ok) toast('تم التجديد حتى ' + d.subscription_expiry + ' ✅');
   loadCRM(); openSubscriberDetail(id);
+}
+async function adminResetPw(id){
+  const pw = (document.getElementById('dt-new-pw')?.value || '').trim();
+  if (pw.length < 6) { toast('كلمة المرور يجب أن تكون 6 أحرف على الأقل'); return; }
+  const r = await fetch('/api/subscribers/'+id+'/reset-password', {
+    method:'POST', headers:authHeaders(),
+    body: JSON.stringify({ new_password: pw })
+  });
+  const d = await r.json().catch(()=>({}));
+  if (r.ok) {
+    document.getElementById('dt-new-pw').value = '';
+    toast('تم تعيين كلمة المرور الجديدة بنجاح ✅ — يمكنه الدخول الآن');
+    openSubscriberDetail(id);
+  } else {
+    toast(d.detail || 'تعذر تعيين كلمة المرور');
+  }
 }
 async function grantFromDetail(id, task, amount){
   const note = (document.getElementById('dt-grant-note')?.value || '').trim();

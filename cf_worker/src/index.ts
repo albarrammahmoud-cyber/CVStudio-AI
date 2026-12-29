@@ -268,29 +268,30 @@ app.post("/api/auth/login", async (c) => {
     .bind(identifier)
     .first<Record<string, unknown>>();
 
-  if (!row || !(await verifyPassword(password, String(row.password_hash)))) {
+  if (!row) {
+    return c.json({ detail: "بيانات الدخول غير صحيحة." }, 401);
+  }
+  if (String(row.password_hash).startsWith("pbkdf2$")) {
+    return c.json(
+      {
+        detail:
+          "هذا الحساب منقول من المنصة القديمة ويحتاج إعادة تعيين كلمة المرور مرة واحدة من لوحة مدير المنصة (CRM → عرض الملف التفصيلي → تعيين كلمة مرور).",
+      },
+      403
+    );
+  }
+  if (!(await verifyPassword(password, String(row.password_hash)))) {
     return c.json({ detail: "بيانات الدخول غير صحيحة." }, 401);
   }
 
-  // Transparently upgrade legacy 200k-iteration hash to native Web Crypto 100k hash on login
   const token = generateToken();
   const now = nowIso();
-  const batchStmts = [
+  await c.env.DB.batch([
     c.env.DB.prepare(
       "INSERT INTO sessions (token, user_id, created_at, expires_at) VALUES (?1, ?2, ?3, ?4)"
     ).bind(token, Number(row.id), now, addDaysIso(SESSION_DAYS)),
     c.env.DB.prepare("UPDATE users SET last_login = ?1 WHERE id = ?2").bind(now, Number(row.id)),
-  ];
-  if (String(row.password_hash).startsWith("pbkdf2$")) {
-    const upgraded = await hashPassword(password);
-    batchStmts.push(
-      c.env.DB.prepare("UPDATE users SET password_hash = ?1 WHERE id = ?2").bind(
-        upgraded,
-        Number(row.id)
-      )
-    );
-  }
-  await c.env.DB.batch(batchStmts);
+  ]);
 
   setCookie(c, SESSION_COOKIE, token, {
     httpOnly: true,
@@ -675,6 +676,26 @@ app.post("/api/subscribers/:id/grant-task", async (c) => {
     .run();
 
   return c.json({ status: "granted", task_type: taskType, amount });
+});
+
+app.post("/api/subscribers/:id/reset-password", async (c) => {
+  if (!(await requireAdmin(c))) return c.json({ detail: "Admin access required." }, 403);
+  const id = Number(c.req.param("id"));
+  const body = (await c.req.json().catch(() => ({}))) as { new_password?: string };
+  const newPassword = (body.new_password || "").trim();
+  if (newPassword.length < 6) {
+    return c.json({ detail: "كلمة المرور الجديدة يجب أن تكون 6 أحرف على الأقل." }, 400);
+  }
+  const newHash = await hashPassword(newPassword);
+  await c.env.DB.prepare("UPDATE users SET password_hash = ?1 WHERE id = ?2")
+    .bind(newHash, id)
+    .run();
+  await c.env.DB.prepare(
+    "INSERT INTO activity_logs (user_id, action_type, title, details, created_at) VALUES (?1, 'password_reset', ?2, ?3, ?4)"
+  )
+    .bind(id, "تعيين كلمة مرور جديدة", "تم التحديث من لوحة مدير المنصة (Web Crypto)", nowIso())
+    .run();
+  return c.json({ status: "success" });
 });
 
 app.delete("/api/subscribers/:id", async (c) => {
