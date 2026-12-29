@@ -17,34 +17,35 @@ export const LOGIN_HTML = `<!doctype html>
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet" />
   <style>
     :root{
-      --bg:#060b18;
-      --g1:rgba(37,99,235,.24);
-      --g2:rgba(6,182,212,.20);
-      --card:rgba(15,23,42,.78);
-      --input:#091022;
-      --border:rgba(148,163,184,.22);
-      --text:#f1f5f9;
+      /* EXACT web/index.html Dark Enterprise Tokens */
+      --bg:#0B0F19;
+      --g1:rgba(37,99,235,.18);
+      --g2:rgba(6,182,212,.14);
+      --card:rgba(15,23,42,.82);
+      --input:#020617;
+      --border:rgba(51,65,85,.50);
+      --text:#f8fafc;
       --soft:#cbd5e1;
       --muted:#94a3b8;
     }
     html.light{
-      --bg:#f1f5f9;
-      --g1:rgba(37,99,235,.10);
-      --g2:rgba(14,165,233,.09);
+      --bg:#f8fafc;
+      --g1:rgba(37,99,235,.06);
+      --g2:rgba(14,165,233,.05);
       --card:rgba(255,255,255,.94);
-      --input:#f8fafc;
-      --border:rgba(15,23,42,.13);
+      --input:#ffffff;
+      --border:#e2e8f0;
       --text:#0f172a;
       --soft:#334155;
       --muted:#64748b;
     }
     html.creative{
-      --bg:#12062a;
-      --g1:rgba(192,38,211,.34);
-      --g2:rgba(6,182,212,.28);
-      --card:rgba(28,12,56,.78);
-      --input:#170a33;
-      --border:rgba(192,132,252,.28);
+      --bg:#0d061f;
+      --g1:rgba(192,38,211,.22);
+      --g2:rgba(6,182,212,.20);
+      --card:linear-gradient(160deg,rgba(31,16,62,.86),rgba(16,22,48,.86));
+      --input:#130829;
+      --border:rgba(192,132,252,.26);
     }
     *{box-sizing:border-box}
     html,body{margin:0;padding:0;min-height:100vh}

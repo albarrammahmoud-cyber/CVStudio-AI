@@ -18,37 +18,38 @@ export const LANDING_HTML = `<!doctype html>
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet" />
   <style>
     :root{
-      --bg:#060c1a;
-      --g1:rgba(37,99,235,.18);
-      --g2:rgba(6,182,212,.14);
-      --nav:rgba(6,12,26,.88);
-      --card:rgba(13,22,42,.88);
-      --card2:rgba(10,18,36,.92);
-      --border:rgba(148,163,184,.16);
+      /* EXACT web/index.html Dark Enterprise Tokens */
+      --bg:#0B0F19;
+      --g1:rgba(37,99,235,.16);
+      --g2:rgba(6,182,212,.12);
+      --nav:rgba(15,23,42,.92);
+      --card:rgba(15,23,42,.82);
+      --card2:#020617;
+      --border:rgba(51,65,85,.50);
       --text:#f8fafc;
       --soft:#cbd5e1;
       --muted:#94a3b8;
     }
     html.light{
-      --bg:#f1f5f9;
-      --g1:rgba(37,99,235,.08);
-      --g2:rgba(14,165,233,.07);
-      --nav:rgba(255,255,255,.94);
-      --card:#ffffff;
+      --bg:#f8fafc;
+      --g1:rgba(37,99,235,.06);
+      --g2:rgba(14,165,233,.05);
+      --nav:rgba(255,255,255,.95);
+      --card:rgba(255,255,255,.94);
       --card2:#f8fafc;
-      --border:rgba(15,23,42,.12);
+      --border:#e2e8f0;
       --text:#0f172a;
       --soft:#334155;
       --muted:#64748b;
     }
     html.creative{
-      --bg:#12062a;
-      --g1:rgba(192,38,211,.28);
-      --g2:rgba(6,182,212,.22);
-      --nav:rgba(19,8,41,.90);
-      --card:rgba(30,14,60,.86);
-      --card2:rgba(20,10,44,.9);
-      --border:rgba(192,132,252,.24);
+      --bg:#0d061f;
+      --g1:rgba(192,38,211,.22);
+      --g2:rgba(6,182,212,.20);
+      --nav:rgba(20,10,44,.90);
+      --card:linear-gradient(160deg,rgba(31,16,62,.86),rgba(16,22,48,.86));
+      --card2:#130829;
+      --border:rgba(192,132,252,.26);
     }
     *{box-sizing:border-box}
     html{scroll-behavior:smooth}

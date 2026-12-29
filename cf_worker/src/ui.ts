@@ -24,59 +24,70 @@ export const APP_HTML = `<!doctype html>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.8.0/mammoth.browser.min.js"></script>
   <style>
     :root{
-      --bg:#060b18;
-      --bg-glow-1:rgba(37,99,235,.18);
-      --bg-glow-2:rgba(6,182,212,.14);
-      --sidebar:#0a1224;
-      --surface:rgba(15,23,42,.86);
+      /* EXACT web/index.html Dark Enterprise Tokens */
+      --bg:#0B0F19;
+      --bg-glow-1:rgba(37,99,235,.16);
+      --bg-glow-2:rgba(6,182,212,.12);
+      --sidebar:#0f172a;
+      --surface:rgba(15,23,42,.82);
       --surface-solid:#0f172a;
-      --surface-2:#111c35;
-      --input:#070f21;
-      --border:rgba(148,163,184,.16);
-      --border-strong:rgba(56,189,248,.45);
-      --text:#f1f5f9;
+      --surface-2:rgba(15,23,42,.60);
+      --input:#020617;
+      --border:rgba(51,65,85,.55);
+      --border-strong:rgba(59,130,246,.65);
+      --text:#f8fafc;
       --text-soft:#cbd5e1;
       --muted:#94a3b8;
       --primary:#2563eb;
-      --primary-2:#06b6d4;
+      --primary-2:#4f46e5;
       --indigo:#4f46e5;
       --ok:#10b981;
       --warn:#f59e0b;
       --danger:#ef4444;
-      --shadow:0 24px 60px rgba(0,0,0,.42);
+      --shadow:0 0 50px -10px rgba(37,99,235,.22);
       --radius:18px;
       --font-ar:'Cairo','Inter',system-ui,sans-serif;
       --font-en:'Inter','Cairo',system-ui,sans-serif;
     }
     html.light{
-      --bg:#f1f5f9;
-      --bg-glow-1:rgba(37,99,235,.09);
-      --bg-glow-2:rgba(14,165,233,.08);
-      --sidebar:#ffffff;
+      /* EXACT web/index.html Enterprise Light Mode Tokens */
+      --bg:#f8fafc;
+      --bg-glow-1:rgba(37,99,235,.06);
+      --bg-glow-2:rgba(14,165,233,.05);
+      --sidebar:rgba(255,255,255,.95);
       --surface:rgba(255,255,255,.94);
       --surface-solid:#ffffff;
       --surface-2:#f8fafc;
-      --input:#f8fafc;
-      --border:rgba(15,23,42,.11);
-      --border-strong:rgba(37,99,235,.45);
+      --input:#ffffff;
+      --border:#e2e8f0;
+      --border-strong:rgba(37,99,235,.48);
       --text:#0f172a;
       --text-soft:#334155;
       --muted:#64748b;
-      --shadow:0 16px 40px rgba(15,23,42,.09);
+      --shadow:0 10px 30px -12px rgba(15,23,42,.08);
     }
     html.creative{
+      /* EXACT web/index.html Creative Mode Tokens */
       --bg:#0d061f;
-      --bg-glow-1:rgba(192,38,211,.24);
-      --bg-glow-2:rgba(6,182,212,.22);
+      --bg-glow-1:rgba(192,38,211,.22);
+      --bg-glow-2:rgba(6,182,212,.20);
       --sidebar:#130829;
-      --surface:linear-gradient(160deg,rgba(31,16,62,.9),rgba(16,22,48,.9));
-      --surface-solid:#180c36;
-      --surface-2:rgba(28,14,58,.86);
-      --input:#0f0726;
-      --border:rgba(192,132,252,.22);
+      --surface:linear-gradient(160deg,rgba(31,16,62,.86),rgba(16,22,48,.86));
+      --surface-solid:#130829;
+      --surface-2:rgba(20,10,44,.90);
+      --input:#130829;
+      --border:rgba(192,132,252,.26);
       --border-strong:rgba(34,211,238,.55);
       --primary:#c026d3;
       --primary-2:#0891b2;
+      --shadow:0 0 55px -12px rgba(192,38,211,.28);
+    }
+    html.creative body{
+      background:
+        radial-gradient(circle at 15% 15%,rgba(192,38,211,.22),transparent 40%),
+        radial-gradient(circle at 85% 20%,rgba(6,182,212,.20),transparent 42%),
+        radial-gradient(circle at 50% 90%,rgba(245,158,11,.12),transparent 45%),
+        linear-gradient(145deg,#0d061f 0%,#190a35 52%,#0a192f 100%) !important;
     }
     html.creative .hero h1{background:linear-gradient(135deg,#f472b6 0%,#c084fc 48%,#22d3ee 100%);-webkit-background-clip:text;background-clip:text}
     html.creative .btn-primary{background:linear-gradient(135deg,#c026d3,#7c3aed,#0891b2)}
@@ -89,17 +100,19 @@ export const APP_HTML = `<!doctype html>
     .btn-role{background:linear-gradient(135deg,rgba(79,70,229,.28),rgba(37,99,235,.22));border-color:rgba(99,102,241,.5);color:#c7d2fe}
     html.light .btn-role{color:#3730a3}
     .copyright-chip{font-size:10px;color:var(--muted);line-height:1.35;max-width:240px;font-weight:600;text-align:start}
+    /* Two Big Entry Mode Cards (exact Railway order & slate-900/blue-600 styling) */
     .entry-cards{display:grid;grid-template-columns:1fr 1fr;gap:14px}
     @media(max-width:760px){.entry-cards{grid-template-columns:1fr}}
     .entry-card{
-      border:1px solid var(--border);border-radius:16px;padding:18px 20px;cursor:pointer;
-      background:var(--surface-2);color:var(--text);text-align:start;font-family:inherit;
+      border:1px solid rgba(51,65,85,.55);border-radius:16px;padding:18px 20px;cursor:pointer;
+      background:rgba(15,23,42,.80);color:var(--text);text-align:start;font-family:inherit;
       display:flex;align-items:center;gap:14px;transition:all .18s ease;
     }
-    .entry-card:hover{border-color:var(--border-strong);transform:translateY(-1px)}
+    html.light .entry-card{background:#fff;border-color:#e2e8f0}
+    .entry-card:hover{border-color:rgba(59,130,246,.55);transform:translateY(-1px)}
     .entry-card.active{
-      background:linear-gradient(135deg,#1d4ed8 0%,#2563eb 55%,#0284c7 100%);
-      border-color:rgba(125,211,252,.55);color:#fff;box-shadow:0 14px 30px rgba(37,99,235,.32);
+      background:linear-gradient(90deg,#2563eb 0%,#4f46e5 100%);
+      border-color:rgba(96,165,250,.55);color:#fff;box-shadow:0 12px 28px rgba(37,99,235,.32);
     }
     .entry-card strong{display:block;font-size:15px;font-weight:800}
     .entry-card small{display:block;font-size:11.5px;opacity:.86;margin-top:3px}
@@ -224,11 +237,12 @@ export const APP_HTML = `<!doctype html>
     .main{display:flex;flex-direction:column;min-width:0}
     .topbar{
       position:sticky;top:0;z-index:30;
-      background:rgba(6,11,24,.78);backdrop-filter:blur(14px);
-      border-bottom:1px solid var(--border);
-      padding:12px 22px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
+      background:rgba(15,23,42,.92);backdrop-filter:blur(14px);
+      border-bottom:1px solid #1e293b;
+      padding:10px 18px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
     }
-    html.light .topbar{background:rgba(255,255,255,.88)}
+    html.light .topbar{background:rgba(255,255,255,.95);border-bottom-color:#e2e8f0}
+    html.creative .topbar{background:rgba(20,10,44,.90);border-bottom-color:rgba(192,132,252,.22)}
     .topbar-group{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 
     .btn{
@@ -241,9 +255,9 @@ export const APP_HTML = `<!doctype html>
     .btn:active{transform:translateY(0)}
     .btn:disabled{opacity:.5;cursor:not-allowed;transform:none}
     .btn-primary{
-      background:linear-gradient(135deg,#2563eb 0%,#4f46e5 55%,#0ea5e9 100%);
+      background:linear-gradient(90deg,#2563eb 0%,#4f46e5 100%);
       border-color:transparent;color:#fff;
-      box-shadow:0 10px 26px rgba(37,99,235,.32);
+      box-shadow:0 10px 26px rgba(37,99,235,.28);
     }
     .btn-primary:hover{filter:brightness(1.08)}
     .btn-ok{background:linear-gradient(135deg,#059669,#10b981);border-color:transparent;color:#fff}
