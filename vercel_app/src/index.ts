@@ -6,14 +6,14 @@
 import { Hono } from "hono";
 import { cors } from "hono/cors";
 import { getCookie, setCookie, deleteCookie } from "hono/cookie";
-import { getDb, type DbClient } from "./lib/db";
-import { generateToken, hashPassword, verifyPassword } from "./lib/crypto";
-import { generateWithGemini, getGeminiApiKeys, type GeminiEnv } from "./lib/gemini";
+import { getDb, type DbClient } from "./lib/db.js";
+import { generateToken, hashPassword, verifyPassword } from "./lib/crypto.js";
+import { generateWithGemini, getGeminiApiKeys, type GeminiEnv } from "./lib/gemini.js";
 import {
   buildCVPrompt,
   CV_SYSTEM_INSTRUCTION,
   extractJsonObject,
-} from "./lib/cv_prompt";
+} from "./lib/cv_prompt.js";
 import {
   ATS_SYSTEM_INSTRUCTION,
   cleanHtmlResponse,
@@ -24,10 +24,10 @@ import {
   langInstruction,
   LINKEDIN_SYSTEM_INSTRUCTION,
   PORTFOLIO_SYSTEM_INSTRUCTION,
-} from "./lib/studios";
-import { APP_HTML } from "./ui";
-import { LANDING_HTML } from "./landing";
-import { LOGIN_HTML } from "./login";
+} from "./lib/studios.js";
+import { APP_HTML } from "./ui.js";
+import { LANDING_HTML } from "./landing.js";
+import { LOGIN_HTML } from "./login.js";
 
 interface Env extends GeminiEnv {
   DB: DbClient;
