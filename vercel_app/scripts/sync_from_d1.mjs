@@ -8,7 +8,7 @@
  * - Uses ON CONFLICT DO NOTHING in Neon Postgres (safe to re-run anytime).
  * - Automatically resets SERIAL sequences after importing rows with explicit IDs.
  */
-import { execFileSync } from "node:child_process";
+import { execSync } from "node:child_process";
 import { resolve, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { neon } from "@neondatabase/serverless";
@@ -28,16 +28,12 @@ const sql = neon(pgUrl);
 function queryD1(tableSql) {
   const isWin = process.platform === "win32";
   const bin = isWin ? "npx.cmd" : "npx";
-  const out = execFileSync(
-    bin,
-    ["cf", "d1", "query", D1_DB_ID, "--sql", tableSql],
-    {
-      cwd: CF_DIR,
-      encoding: "utf8",
-      shell: isWin,
-      maxBuffer: 25 * 1024 * 1024,
-    }
-  );
+  const cmd = `${bin} cf d1 query ${D1_DB_ID} --sql "${tableSql.replace(/"/g, '\\"')}"`;
+  const out = execSync(cmd, {
+    cwd: CF_DIR,
+    encoding: "utf8",
+    maxBuffer: 25 * 1024 * 1024,
+  });
   // Strip any leading CLI banner/warnings and parse JSON result
   const jsonStart = out.search(/[\[{]/);
   if (jsonStart === -1) return [];
