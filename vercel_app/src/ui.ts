@@ -1445,12 +1445,19 @@ async function openPlansModal(){
   };
   try {
     const d = await (await fetch('/api/plans')).json();
-    if (d.promo && d.promo.active) {
+    const hasPromo = Boolean(d.promo && d.promo.active && d.promo.discount_percent > 0);
+    if (hasPromo) {
       promoEl.style.display = 'inline-flex';
-      promoTxt.textContent = '🎉 عرض رأس السنة 2027 على جميع خدمات المنصة — من 20 ديسمبر إلى 31 ديسمبر 2026';
+      promoTxt.textContent = d.promo.label_ar || '';
+    } else {
+      promoEl.style.display = 'none';
+      promoTxt.textContent = '';
     }
     sw.innerHTML = (d.services||[]).map(s => {
       const m = META[s.code] || { ico:'⚡', bg:'rgba(56,189,248,.15)', col:'#38bdf8', unit:'طلب', desc:'خدمة مهنية فورية بالذكاء الاصطناعي' };
+      const promoHtml = (hasPromo && s.regular_price_egp > s.price_egp)
+        ? '<span class="pay-old">'+s.regular_price_egp+' ج.م</span><span class="pay-off">-'+d.promo.discount_percent+'%</span>'
+        : '';
       return '<div class="pay-card">'+
         '<div class="pay-ico" style="background:'+m.bg+';color:'+m.col+'">'+m.ico+'</div>'+
         '<h4>'+esc(s.name_ar)+'</h4>'+
@@ -1458,28 +1465,29 @@ async function openPlansModal(){
         '<div class="pay-price-row">'+
           '<span class="pay-num" style="color:'+m.col+'">'+s.price_egp+'</span>'+
           '<span style="font-size:12px;color:var(--muted)">ج.م / '+m.unit+'</span>'+
-          '<span class="pay-old">'+s.regular_price_egp+' ج.م</span>'+
-          '<span class="pay-off">-50%</span>'+
+          promoHtml+
         '</div>'+
         '<button class="pay-btn'+(m.amber?' amber':'')+'" onclick="toast(\\'لطلب الخدمة تواصل عبر جروب الواتساب أو لوحة الإدارة ✅\\')">طلب الخدمة</button>'+
       '</div>';
     }).join('');
     if ((d.bundles||[]).length) {
       bw.innerHTML = '<div style="text-align:center;margin-bottom:14px"><span class="pricing-pill">📦 الباقات المجمّعة (الأعلى توفيراً)</span></div><div class="pay-grid">' +
-        d.bundles.map(b =>
-          '<div class="pay-card" style="'+(b.popular?'border-color:rgba(245,158,11,.55)':'')+'">'+
+        d.bundles.map(b => {
+          const bPromo = (hasPromo && b.regular_price_egp > b.price_egp)
+            ? '<span class="pay-old">'+b.regular_price_egp+' ج.م</span><span class="pay-off">-'+d.promo.discount_percent+'%</span>'
+            : '';
+          return '<div class="pay-card" style="'+(b.popular?'border-color:rgba(245,158,11,.55)':'')+'">'+
             '<div style="display:flex;align-items:center;justify-content:space-between"><div class="pay-ico" style="background:rgba(245,158,11,.16);color:#fbbf24">👑</div>'+(b.popular?'<span class="pay-off">الأفضل قيمة</span>':'')+'</div>'+
             '<h4>'+esc(b.name_ar)+'</h4>'+
             '<p>'+esc(b.desc_ar)+'</p>'+
             '<div class="pay-price-row">'+
               '<span class="pay-num" style="color:#fbbf24">'+b.price_egp+'</span>'+
               '<span style="font-size:12px;color:var(--muted)">ج.م</span>'+
-              '<span class="pay-old">'+b.regular_price_egp+' ج.م</span>'+
-              '<span class="pay-off">-50%</span>'+
+              bPromo+
             '</div>'+
             '<button class="pay-btn amber" onclick="toast(\\'لطلب الباقة تواصل عبر جروب الواتساب أو لوحة الإدارة ✅\\')">طلب الباقة</button>'+
-          '</div>'
-        ).join('') + '</div>';
+          '</div>';
+        }).join('') + '</div>';
     }
   } catch { sw.innerHTML = '<small>تعذر تحميل الخدمات</small>'; }
 }
