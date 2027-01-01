@@ -18,8 +18,8 @@ PRICING_CATALOG: Dict[str, Dict[str, Any]] = {
     "tailor": {
         "title_ar": "إنشاء سيرة ذاتية احترافية بالذكاء الاصطناعي",
         "title_en": "AI Professional ATS Resume Creation",
-        "regular_amount_egp": 85.0,
-        "amount_egp": 85.0,
+        "regular_amount_egp": 100.0,
+        "amount_egp": 100.0,
         "type": "micro",
         "quotas": {"cv_quota": 1, "ats_quota": 0, "cl_quota": 0},
     },

@@ -414,7 +414,7 @@ app.get("/api/plans", (c) =>
       },
     ],
     services: [
-      { code: "tailor", name_ar: "إنشاء سيرة ذاتية احترافية بالذكاء الاصطناعي", regular_price_egp: 85, price_egp: 85 },
+      { code: "tailor", name_ar: "إنشاء سيرة ذاتية احترافية بالذكاء الاصطناعي", regular_price_egp: 100, price_egp: 100 },
       { code: "ats", name_ar: "فحص ATS عميق + تقرير شامل", regular_price_egp: 45, price_egp: 45 },
       { code: "cover_letter", name_ar: "خطاب تقديم تنفيذي مخصص", regular_price_egp: 35, price_egp: 35 },
       { code: "linkedin", name_ar: "تحسين ملف LinkedIn الشامل (SEO + About)", regular_price_egp: 100, price_egp: 100 },
