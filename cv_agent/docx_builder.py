@@ -287,7 +287,7 @@ class DocxResumeBuilder:
             p_summary.paragraph_format.space_before = Pt(1 if compact else 2)
             p_summary.paragraph_format.space_after = Pt(3 if compact else 6)
             p_summary.paragraph_format.line_spacing = ls_sum
-            p_summary.alignment = WD_ALIGN_PARAGRAPH.JUSTIFY
+            p_summary.alignment = WD_ALIGN_PARAGRAPH.RIGHT if is_ar else WD_ALIGN_PARAGRAPH.JUSTIFY
             if is_ar:
                 set_rtl_paragraph(p_summary)
 
@@ -714,7 +714,7 @@ class DocxResumeBuilder:
         p.paragraph_format.left_indent = Inches(0.18) if not is_ar else Inches(0)
         p.paragraph_format.right_indent = Inches(0.18) if is_ar else Inches(0)
         p.paragraph_format.first_line_indent = Inches(-0.14)
-        p.alignment = WD_ALIGN_PARAGRAPH.JUSTIFY
+        p.alignment = WD_ALIGN_PARAGRAPH.RIGHT if is_ar else WD_ALIGN_PARAGRAPH.JUSTIFY
         if is_ar:
             set_rtl_paragraph(p)
 
