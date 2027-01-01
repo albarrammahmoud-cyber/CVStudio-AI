@@ -176,7 +176,60 @@ class CVAgentPipeline:
         os.makedirs(output_dir, exist_ok=True)
         results = {}
 
+        import re
+        from datetime import datetime
+
+        def _parse_sort_key(date_str: str, is_current: bool = False) -> tuple:
+            txt = (date_str or "").strip().lower()
+            if is_current or any(k in txt for k in ("present", "current", "now", "حتى الآن", "حتي الان", "الآن", "الان", "مستمر")):
+                return (9999, 12)
+            years = [int(y) for y in re.findall(r"(19\d{2}|20\d{2})", txt)]
+            yr = max(years) if years else 0
+            months = {
+                "jan": 1, "feb": 2, "mar": 3, "apr": 4, "may": 5, "jun": 6,
+                "jul": 7, "aug": 8, "sep": 9, "oct": 10, "nov": 11, "dec": 12,
+                "يناير": 1, "فبراير": 2, "مارس": 3, "أبريل": 4, "ابريل": 4,
+                "مايو": 5, "يونيو": 6, "يوليو": 7, "أغسطس": 8, "اغسطس": 8,
+                "سبتمبر": 9, "أكتوبر": 10, "اكتوبر": 10, "نوفمبر": 11, "ديسمبر": 12,
+            }
+            mo = 0
+            for name, num in months.items():
+                if name in txt:
+                    mo = num
+                    break
+            return (yr, mo)
+
+        def _normalize_ats_cv_data(cv: CVData) -> CVData:
+            # 1. Strip incomplete/bare LinkedIn URLs (e.g. "linkedin.com/in" without a username slug)
+            li = (cv.personal_info.linkedin_url or "").strip()
+            if li:
+                li_clean = re.sub(r"^https?://(www\.)?", "", li, flags=re.I).rstrip("/")
+                if li_clean.lower() in ("linkedin.com", "linkedin.com/in", "linkedin.com/pub") or (
+                    "linkedin.com/in/" in li_clean.lower() and len(li_clean.split("/in/", 1)[1].strip("/ ")) < 2
+                ):
+                    cv.personal_info.linkedin_url = None
+
+            # 2. Force strict reverse-chronological sort on work_experience (Newest -> Oldest)
+            if cv.work_experience and len(cv.work_experience) > 1:
+                cv.work_experience.sort(
+                    key=lambda e: (
+                        _parse_sort_key(e.end_date, bool(e.is_current)),
+                        _parse_sort_key(e.start_date, False),
+                    ),
+                    reverse=True,
+                )
+
+            # 3. Force strict reverse-chronological sort on education (Newest -> Oldest)
+            if cv.education and len(cv.education) > 1:
+                cv.education.sort(
+                    key=lambda ed: _parse_sort_key(ed.graduation_date, False),
+                    reverse=True,
+                )
+
+            return cv
+
         for lang_code, cv_data in [("en", cv_data_en), ("ar", cv_data_ar)]:
+            cv_data = _normalize_ats_cv_data(cv_data)
             # 1. JSON
             json_path = os.path.join(output_dir, f"{base_name}_{lang_code}.json")
             with open(json_path, "w", encoding="utf-8") as f:
@@ -251,6 +304,49 @@ class CVAgentPipeline:
         generate_previews: bool,
     ) -> Dict[str, Any]:
         """Generate JSON, HTML, 2-page PDF, 1-page PDF, and DOCX outputs for one language."""
+        import re
+
+        def _parse_sort_key(date_str: str, is_current: bool = False) -> tuple:
+            txt = (date_str or "").strip().lower()
+            if is_current or any(k in txt for k in ("present", "current", "now", "حتى الآن", "حتي الان", "الآن", "الان", "مستمر")):
+                return (9999, 12)
+            years = [int(y) for y in re.findall(r"(19\d{2}|20\d{2})", txt)]
+            yr = max(years) if years else 0
+            months = {
+                "jan": 1, "feb": 2, "mar": 3, "apr": 4, "may": 5, "jun": 6,
+                "jul": 7, "aug": 8, "sep": 9, "oct": 10, "nov": 11, "dec": 12,
+                "يناير": 1, "فبراير": 2, "مارس": 3, "أبريل": 4, "ابريل": 4,
+                "مايو": 5, "يونيو": 6, "يوليو": 7, "أغسطس": 8, "اغسطس": 8,
+                "سبتمبر": 9, "أكتوبر": 10, "اكتوبر": 10, "نوفمبر": 11, "ديسمبر": 12,
+            }
+            mo = 0
+            for name, num in months.items():
+                if name in txt:
+                    mo = num
+                    break
+            return (yr, mo)
+
+        li = (cv_data.personal_info.linkedin_url or "").strip()
+        if li:
+            li_clean = re.sub(r"^https?://(www\.)?", "", li, flags=re.I).rstrip("/")
+            if li_clean.lower() in ("linkedin.com", "linkedin.com/in", "linkedin.com/pub") or (
+                "linkedin.com/in/" in li_clean.lower() and len(li_clean.split("/in/", 1)[1].strip("/ ")) < 2
+            ):
+                cv_data.personal_info.linkedin_url = None
+        if cv_data.work_experience and len(cv_data.work_experience) > 1:
+            cv_data.work_experience.sort(
+                key=lambda e: (
+                    _parse_sort_key(e.end_date, bool(e.is_current)),
+                    _parse_sort_key(e.start_date, False),
+                ),
+                reverse=True,
+            )
+        if cv_data.education and len(cv_data.education) > 1:
+            cv_data.education.sort(
+                key=lambda ed: _parse_sort_key(ed.graduation_date, False),
+                reverse=True,
+            )
+
         json_path = os.path.join(output_dir, f"{base_name}_{lang_code}.json")
         with open(json_path, "w", encoding="utf-8") as f:
             f.write(cv_data.model_dump_json(indent=2))

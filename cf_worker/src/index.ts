@@ -12,6 +12,7 @@ import {
   buildCVPrompt,
   CV_SYSTEM_INSTRUCTION,
   extractJsonObject,
+  sanitizeGeneratedCV,
 } from "./lib/cv_prompt";
 import {
   ATS_SYSTEM_INSTRUCTION,
@@ -866,7 +867,7 @@ app.post("/api/cv/generate", async (c) => {
       jsonMode: true,
     });
 
-    const cv = extractJsonObject(result.text);
+    const cv = sanitizeGeneratedCV(extractJsonObject(result.text));
     const user = await resolveSessionUser(c);
     let savedOutputId: number | null = null;
 
