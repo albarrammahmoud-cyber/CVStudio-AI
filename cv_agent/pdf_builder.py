@@ -11,17 +11,42 @@ import pymupdf
 
 class PDFBuilder:
     @staticmethod
+    def _last_page_fill_ratio(pdf_path: str) -> float:
+        """
+        Estimate how vertically filled the last page of a PDF is (0.0 to 1.0).
+        Uses the lowest y-coordinate of any text block or drawing on the last page.
+        """
+        try:
+            with pymupdf.open(pdf_path) as doc:
+                if len(doc) == 0:
+                    return 0.0
+                last_page = doc[-1]
+                page_h = float(last_page.rect.height or 1.0)
+                max_y = 0.0
+                for b in last_page.get_text("blocks"):
+                    if len(b) >= 5 and str(b[4]).strip():
+                        if float(b[3]) > max_y:
+                            max_y = float(b[3])
+                return max(0.0, min(1.0, max_y / page_h))
+        except Exception:
+            return 1.0
+
+    @staticmethod
     def html_to_pdf(
         html_path: str,
         output_pdf_path: str,
         generate_previews: bool = True,
         strict_single_page: bool = False,
+        auto_fit_orphan_threshold: float = 0.30,
     ) -> Dict[str, Any]:
         """
         Convert HTML to PDF using Playwright Chromium with exact print settings.
         Also audits page count and generates PNG previews.
-        When strict_single_page is True (or filename ends with '_1page.pdf'),
-        automatically tightens print spacing and scales down until page_count == 1.
+        - When strict_single_page is True (or filename ends with '_1page.pdf'),
+          tightens print spacing and binary-searches the largest scale that fits 1 page.
+        - For normal CVs (strict_single_page=False), automatically detects slight 1-page
+          overflow (e.g., page 2 has <= 30% vertical fill, like a trailing Languages or
+          Education block) and smartly compacts it onto 1 crisp A4 page!
         """
         html_abs = os.path.abspath(html_path).replace("\\", "/")
         output_abs = os.path.abspath(output_pdf_path)
@@ -44,23 +69,49 @@ class PDFBuilder:
                 prefer_css_page_size=True,
             )
 
-            if enforce_one_page:
+            with pymupdf.open(output_abs) as chk:
+                pages = len(chk)
+
+            # Detect slight overflow on normal 2-page PDFs (orphan tail <= 30% of page 2)
+            should_compact = enforce_one_page and pages > 1
+            min_scale = 0.50
+            if not should_compact and pages == 2:
+                fill_ratio = PDFBuilder._last_page_fill_ratio(output_abs)
+                if fill_ratio <= auto_fit_orphan_threshold:
+                    should_compact = True
+                    min_scale = 0.78  # Keep normal CV crisp & highly readable
+                    print(
+                        f"[PDFBuilder] Smart Auto-Fit: page 2 only {fill_ratio*100:.1f}% full "
+                        f"for {os.path.basename(output_abs)} -> fitting onto 1 crisp page."
+                    )
+
+            if should_compact:
+                # Step 1: Slightly tighten vertical margins/gaps while keeping clean A4 side margins
+                page.add_style_tag(content="""
+                    @page { margin: 8.5mm 12mm !important; }
+                    html, body { width: 100% !important; max-width: 100% !important; overflow-wrap: break-word !important; }
+                    body { line-height: 1.24 !important; }
+                    h1, h2, h3, .section, section, ul, li, p {
+                        margin-top: 2px !important;
+                        margin-bottom: 2px !important;
+                    }
+                    .section-title { margin-top: 6px !important; margin-bottom: 3px !important; }
+                """)
+                # First try scale=1.0 with tightened CSS before scaling down at all
+                page.pdf(
+                    path=output_abs,
+                    format="A4",
+                    print_background=True,
+                    prefer_css_page_size=True,
+                    scale=1.0,
+                )
                 with pymupdf.open(output_abs) as chk:
                     pages = len(chk)
+
                 if pages > 1:
-                    # Step 1: Slightly tighten vertical margins/gaps while keeping clean A4 side margins
-                    page.add_style_tag(content="""
-                        @page { margin: 9mm 12mm !important; }
-                        html, body { width: 100% !important; max-width: 100% !important; overflow-wrap: break-word !important; }
-                        body { line-height: 1.28 !important; }
-                        h1, h2, h3, .section, section, ul, li, p {
-                            margin-top: 2px !important;
-                            margin-bottom: 2px !important;
-                        }
-                    """)
-                    # Step 2: Binary-search the largest scale (between 0.50 and 1.00) that fits 1 page
-                    low, high = 0.50, 1.00
-                    best_scale = 0.50
+                    # Step 2: Binary-search the largest scale that fits 1 page
+                    low, high = min_scale, 1.00
+                    best_scale = min_scale
                     for _ in range(7):
                         mid = round((low + high) / 2.0, 3)
                         page.pdf(
@@ -77,7 +128,6 @@ class PDFBuilder:
                             low = mid
                         else:
                             high = mid
-                    # Ensure final saved PDF uses the largest valid 1-page scale
                     page.pdf(
                         path=output_abs,
                         format="A4",
