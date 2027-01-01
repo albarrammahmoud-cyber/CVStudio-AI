@@ -376,29 +376,33 @@ export const APP_HTML = `<!doctype html>
     /* Printable A4 Executive Sheet */
     #cv-sheet{
       background:#ffffff;color:#0f172a;border-radius:12px;padding:34px 38px;min-height:620px;
-      box-shadow:0 20px 60px rgba(0,0,0,.35);line-height:1.55;font-size:12.8px;
+      box-shadow:0 20px 60px rgba(0,0,0,.35);line-height:1.52;font-size:12.4px;
       border:1px solid rgba(15,23,42,.08);
     }
     #cv-sheet .empty-state{text-align:center;padding:120px 24px;color:#64748b}
     #cv-sheet .empty-badge{width:62px;height:62px;margin:0 auto 14px;border-radius:18px;background:#eff6ff;color:#2563eb;display:flex;align-items:center;justify-content:center}
-    #cv-sheet h1{margin:0;font-size:23px;font-weight:900;color:#0f172a}
-    #cv-sheet .headline{font-weight:700;font-size:13.8px;color:#1d4ed8;margin:3px 0 8px}
-    #cv-sheet .contact{font-size:11.3px;color:#475569;border-bottom:2.5px solid #0f172a;padding-bottom:10px;margin-bottom:15px;display:flex;flex-wrap:wrap;gap:10px}
-    #cv-sheet .sec{margin-bottom:14px}
-    #cv-sheet .sec-title{font-size:12.2px;font-weight:800;color:#1e3a8a;border-bottom:1.2px solid #cbd5e1;padding-bottom:3px;margin:0 0 8px;letter-spacing:.2px}
-    #cv-sheet .skills{display:flex;flex-wrap:wrap;gap:6px}
-    #cv-sheet .skill{background:#eff6ff;color:#1e3a8a;border:1px solid #bfdbfe;border-radius:6px;padding:2px 9px;font-size:11.2px;font-weight:700}
-    #cv-sheet .exp{margin-bottom:11px}
-    #cv-sheet .exp-head{display:flex;justify-content:space-between;gap:10px;font-weight:800;color:#0f172a;font-size:12.8px}
-    #cv-sheet .exp-sub{color:#475569;font-size:11.2px;margin-bottom:2px}
-    #cv-sheet ul{margin:4px 0 0;padding-inline-start:18px}
-    #cv-sheet li{margin:2px 0}
+    #cv-sheet .cv-hero{text-align:center;border-bottom:2.5px solid #0f2942;padding-bottom:10px;margin-bottom:14px}
+    #cv-sheet h1{margin:0;font-size:23px;font-weight:900;color:#0f172a;letter-spacing:-.2px}
+    #cv-sheet .headline{font-weight:800;font-size:12.8px;color:#1e40af;margin:3px 0 6px}
+    #cv-sheet .contact{font-size:10.8px;color:#475569;border:none;padding:0;margin:0;display:block;text-align:center}
+    #cv-sheet .sec{margin-bottom:12px;page-break-inside:avoid;break-inside:avoid}
+    #cv-sheet .sec-title{font-size:12px;font-weight:900;color:#0f2942;border-bottom:1.2px solid #cbd5e1;padding-bottom:3px;margin:0 0 7px;letter-spacing:.2px}
+    #cv-sheet .skills{display:grid;grid-template-columns:1fr 1fr;gap:4px 18px}
+    #cv-sheet .skill{background:none;color:#334155;border:none;border-radius:0;padding:1px 0;font-size:11.1px;font-weight:600;display:flex;align-items:flex-start;gap:6px}
+    #cv-sheet .skill::before{content:'▪';color:#2563eb;font-size:10px;line-height:1.45;flex-shrink:0}
+    #cv-sheet .exp{margin-bottom:9px}
+    #cv-sheet .exp-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-weight:800;color:#0f172a;font-size:12px}
+    #cv-sheet .exp-date{color:#1e40af;font-size:10.8px;font-weight:700;white-space:nowrap}
+    #cv-sheet .exp-sub{color:#475569;font-size:11px;font-weight:600;margin:1px 0 3px;display:flex;justify-content:space-between;gap:10px}
+    #cv-sheet ul{margin:3px 0 0;padding-inline-start:0;list-style:none}
+    #cv-sheet li{margin:2px 0;color:#334155;font-size:11.2px;position:relative;padding-inline-start:12px;text-align:justify}
+    #cv-sheet li::before{content:'▪';color:#2563eb;position:absolute;inset-inline-start:0;top:0;font-size:9.5px}
     /* Modern Executive Theme Variant */
-    #cv-sheet.theme-modern .cv-hero{background:#0f172a;color:#fff;margin:-34px -38px 18px;padding:26px 38px 20px;border-radius:12px 12px 0 0}
+    #cv-sheet.theme-modern .cv-hero{background:#0f2942;color:#fff;margin:-34px -38px 16px;padding:24px 38px 18px;border-radius:12px 12px 0 0;border-bottom:none}
     #cv-sheet.theme-modern .cv-hero h1{color:#fff}
     #cv-sheet.theme-modern .cv-hero .headline{color:#7dd3fc}
-    #cv-sheet.theme-modern .cv-hero .contact{color:#cbd5e1;border-bottom:none;padding-bottom:0;margin-bottom:0}
-    #cv-sheet.theme-modern .sec-title{color:#0f172a;border-bottom:2px solid #0ea5e9}
+    #cv-sheet.theme-modern .cv-hero .contact{color:#cbd5e1}
+    #cv-sheet.theme-modern .sec-title{color:#0f2942;border-bottom:2px solid #0ea5e9}
 
     /* Studio Sub-boxes */
     .subbox{background:var(--surface-2);border:1px solid var(--border);border-radius:14px;padding:15px;margin-bottom:12px}
@@ -649,15 +653,16 @@ export const APP_HTML = `<!doctype html>
     #toast.show{transform:translateX(-50%) translateY(0)}
 
     /* Print Vector A4 */
-    @page{size:A4;margin:11mm}
+    @page{size:A4;margin:9mm 12mm}
     @media print{
-      body{background:#fff!important;color:#000!important}
-      .sidebar,.topbar,.readiness-card,.hero,.left-col,.toolbar,#tips-box,.modal-bg,#toast,.mobile-backdrop{display:none!important}
-      .app-shell,.workspace{display:block!important}
+      body{background:#fff!important;color:#000!important;margin:0!important;padding:0!important}
+      .sidebar,.topbar,.readiness-card,.hero,.left-col,.toolbar,#tips-box,.modal-bg,#toast,.mobile-backdrop,
+      .mode-cards,.entry-grid,.cv-entry-grid,.lp-nav,.app-footer,.brand-footer,header,nav,.studio-intro{display:none!important}
+      .app-shell,.workspace{display:block!important;margin:0!important;padding:0!important}
       .content{padding:0!important;margin:0!important;max-width:none!important}
       .card{border:none!important;background:#fff!important;padding:0!important;box-shadow:none!important}
       #cv-sheet{box-shadow:none!important;border:none!important;border-radius:0!important;padding:0!important;min-height:0!important}
-      #cv-sheet.theme-modern .cv-hero{margin:0 0 16px!important;border-radius:6px!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+      #cv-sheet.theme-modern .cv-hero{margin:0 0 14px!important;border-radius:6px!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
     }
   </style>
 </head>
@@ -980,7 +985,7 @@ export const APP_HTML = `<!doctype html>
                     <option value="classic">Classic Navy</option>
                     <option value="modern">Modern Executive</option>
                   </select>
-                  <button class="btn btn-ok btn-sm" id="btn-pdf" disabled onclick="window.print()">🖨️ تحميل PDF</button>
+                  <button class="btn btn-ok btn-sm" id="btn-pdf" disabled onclick="printCvSheet()">🖨️ تحميل PDF</button>
                   <button class="btn btn-sm" id="btn-word" disabled onclick="exportWord()">📝 Word (.doc)</button>
                 </div>
               </div>
@@ -1798,22 +1803,69 @@ async function runStudio(){
   } finally { btn.disabled = false; }
 }
 
+function printCvSheet(){
+  const sheet = document.getElementById('cv-sheet');
+  if(!sheet) return;
+  const dir = sheet.dir || 'rtl';
+  const isModern = sheet.classList.contains('theme-modern');
+  const titleText = (currentCV && currentCV.full_name) ? ('CV - ' + currentCV.full_name) : 'HirePath AI CV';
+  const iframe = document.createElement('iframe');
+  iframe.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden';
+  document.body.appendChild(iframe);
+  const doc = iframe.contentWindow.document;
+  doc.open();
+  doc.write('<!DOCTYPE html><html lang="'+(dir==='rtl'?'ar':'en')+'" dir="'+dir+'"><head><meta charset="utf-8"><title>'+esc(titleText)+'</title>'+
+    '<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>'+
+    '<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">'+
+    '<style>'+
+      '@page{size:A4;margin:9mm 12mm}'+
+      '*{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}'+
+      'body{margin:0;padding:0;background:#fff;color:#0f172a;font-family:"Cairo","Inter",sans-serif;font-size:11.6px;line-height:1.42}'+
+      '.cv-sheet{width:100%}'+
+      '.cv-hero{text-align:center;border-bottom:2.2px solid #0f2942;padding-bottom:8px;margin-bottom:10px}'+
+      'h1{margin:0;font-size:21px;font-weight:900;color:#0f172a}'+
+      '.headline{font-weight:800;font-size:11.6px;color:#1e40af;margin:2px 0 4px}'+
+      '.contact{font-size:9.9px;color:#475569;margin:0;display:block;text-align:center}'+
+      '.sec{margin-bottom:9px;page-break-inside:avoid;break-inside:avoid}'+
+      '.sec-title{font-size:11px;font-weight:900;color:#0f2942;border-bottom:1.2px solid #cbd5e1;padding-bottom:2px;margin:0 0 5px}'+
+      '.sec p{margin:0;font-size:10.4px;color:#334155;text-align:justify}'+
+      '.skills{display:grid;grid-template-columns:1fr 1fr;gap:3px 16px}'+
+      '.skill{font-size:10.2px;color:#334155;font-weight:600;display:flex;align-items:flex-start;gap:5px}'+
+      '.skill::before{content:"▪";color:#2563eb;font-size:9px;line-height:1.45;flex-shrink:0}'+
+      '.exp{margin-bottom:6px}'+
+      '.exp-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-weight:800;color:#0f172a;font-size:10.8px}'+
+      '.exp-date{color:#1e40af;font-size:9.8px;font-weight:700;white-space:nowrap}'+
+      '.exp-sub{color:#475569;font-size:10px;font-weight:600;margin:1px 0 2px;display:flex;justify-content:space-between}'+
+      'ul{margin:2px 0 0;padding:0;list-style:none}'+
+      'li{margin:1.5px 0;color:#334155;font-size:10.2px;position:relative;padding-inline-start:11px;text-align:justify}'+
+      'li::before{content:"▪";color:#2563eb;position:absolute;inset-inline-start:0;top:0;font-size:8.5px}'+
+      (isModern?'.cv-hero{background:#0f2942;color:#fff;padding:18px 22px;border-radius:6px;border-bottom:none}.cv-hero h1{color:#fff}.cv-hero .headline{color:#7dd3fc}.cv-hero .contact{color:#cbd5e1}.sec-title{border-bottom:2px solid #0ea5e9}':'')+
+    '</style></head><body><div class="cv-sheet">'+sheet.innerHTML+'</div></body></html>');
+  doc.close();
+  const win = iframe.contentWindow;
+  setTimeout(()=>{
+    try { win.focus(); win.print(); } finally {
+      setTimeout(()=>{ try { document.body.removeChild(iframe); } catch {} }, 1500);
+    }
+  }, 600);
+}
+
 function renderCV(cv, lang){
   currentCV = cv;
   const isAr = lang==='ar' || (lang!=='en' && /[\\u0600-\\u06FF]/.test((cv.full_name||'')+' '+(cv.summary||'')));
   const sheet = document.getElementById('cv-sheet'); sheet.dir = isAr?'rtl':'ltr';
-  const L = isAr ? {s:'الملخص التنفيذي',k:'المهارات الأساسية',e:'الخبرات المهنية',d:'المؤهلات العلمية',c:'الشهادات والاعتمادات',l:'اللغات',t:'💡 توصيات رفع نقاط ATS:'}
-                 : {s:'Executive Summary',k:'Core Competencies',e:'Professional Experience',d:'Education',c:'Certifications',l:'Languages',t:'💡 ATS Optimization Tips:'};
-  const contacts = [cv.email,cv.phone,cv.location,cv.linkedin].filter(Boolean).map(esc);
+  const L = isAr ? {s:'الملخص المهني والتنفيذي',k:'الكفاءات الأساسية والخبرات التقنية',e:'الخبرات المهنية',d:'المؤهلات الأكاديمية',c:'الشهادات المهنية والدورات المعتمدة',l:'اللغات',t:'💡 توصيات رفع نقاط ATS:'}
+                 : {s:'Executive Summary',k:'Core Competencies & Technical Proficiency',e:'Professional Experience',d:'Education & Academic Qualifications',c:'Professional Certifications',l:'Languages',t:'💡 ATS Optimization Tips:'};
+  const contacts = [cv.location,cv.phone,cv.email,cv.linkedin].filter(Boolean).map(esc);
   sheet.innerHTML =
     '<div class="cv-hero"><h1>'+esc(cv.full_name||'Candidate')+'</h1><div class="headline">'+esc(cv.headline||'')+'</div>'+
-    (contacts.length?'<div class="contact">'+contacts.join(' · ')+'</div>':'')+'</div>'+
-    (cv.summary?'<div class="sec"><h4 class="sec-title">'+L.s+'</h4><p style="margin:0">'+esc(cv.summary)+'</p></div>':'')+
+    (contacts.length?'<div class="contact">'+contacts.join('  •  ')+'</div>':'')+'</div>'+
+    (cv.summary?'<div class="sec"><h4 class="sec-title">'+L.s+'</h4><p style="margin:0;text-align:justify;color:#334155">'+esc(cv.summary)+'</p></div>':'')+
     ((cv.core_skills||[]).length?'<div class="sec"><h4 class="sec-title">'+L.k+'</h4><div class="skills">'+cv.core_skills.map(x=>'<span class="skill">'+esc(x)+'</span>').join('')+'</div></div>':'')+
-    ((cv.experience||[]).length?'<div class="sec"><h4 class="sec-title">'+L.e+'</h4>'+cv.experience.map(ex=>'<div class="exp"><div class="exp-head"><span>'+esc(ex.role)+' — '+esc(ex.company)+'</span><span>'+esc(ex.period)+'</span></div>'+(ex.location?'<div class="exp-sub">'+esc(ex.location)+'</div>':'')+'<ul>'+(ex.achievements||[]).map(a=>'<li>'+esc(a)+'</li>').join('')+'</ul></div>').join('')+'</div>':'')+
-    ((cv.education||[]).length?'<div class="sec"><h4 class="sec-title">'+L.d+'</h4>'+cv.education.map(ed=>'<div class="exp"><div class="exp-head"><span>'+esc(ed.degree)+' — '+esc(ed.institution)+'</span><span>'+esc(ed.year)+'</span></div></div>').join('')+'</div>':'')+
+    ((cv.experience||[]).length?'<div class="sec"><h4 class="sec-title">'+L.e+'</h4>'+cv.experience.map(ex=>'<div class="exp"><div class="exp-head"><span>'+esc(ex.role)+'</span><span class="exp-date">'+esc(ex.period||'')+'</span></div><div class="exp-sub"><span>'+esc(ex.company||'')+'</span><span>'+esc(ex.location||'')+'</span></div><ul>'+(ex.achievements||[]).map(a=>'<li>'+esc(a)+'</li>').join('')+'</ul></div>').join('')+'</div>':'')+
+    ((cv.education||[]).length?'<div class="sec"><h4 class="sec-title">'+L.d+'</h4>'+cv.education.map(ed=>'<div class="exp"><div class="exp-head"><span>'+esc(ed.degree)+'</span><span class="exp-date">'+esc(ed.year||'')+'</span></div><div class="exp-sub"><span>'+esc(ed.institution||'')+'</span><span></span></div></div>').join('')+'</div>':'')+
     ((cv.certifications||[]).length?'<div class="sec"><h4 class="sec-title">'+L.c+'</h4><ul>'+cv.certifications.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul></div>':'')+
-    ((cv.languages||[]).length?'<div class="sec"><h4 class="sec-title">'+L.l+'</h4><p style="margin:0">'+cv.languages.map(esc).join(' • ')+'</p></div>':'');
+    ((cv.languages||[]).length?'<div class="sec"><h4 class="sec-title">'+L.l+'</h4><p style="margin:0;color:#334155;font-weight:600">'+cv.languages.map(esc).join('   •   ')+'</p></div>':'');
   applyCVTheme();
   const sp = document.getElementById('score-pill'); sp.style.display=''; sp.textContent='ATS Score: '+(cv.ats_score||85)+'%';
   const tb = document.getElementById('tips-box');
