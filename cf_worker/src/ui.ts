@@ -1737,12 +1737,58 @@ async function handleFile(file){
       text = res.value || '';
     } else if(name.endsWith('.pdf')) {
       const pdf = await pdfjsLib.getDocument({ data: await file.arrayBuffer() }).promise;
-      const pages = [];
+      const MIN_NATIVE_CHARS = 40;
+      const pageMap = {};
+      const scannedNums = [];
       for(let i=1;i<=pdf.numPages;i++){
-        const c = await (await pdf.getPage(i)).getTextContent();
-        pages.push(c.items.map(it=>it.str).join(' '));
+        const page = await pdf.getPage(i);
+        const c = await page.getTextContent();
+        const pt = c.items.map(it=>it.str).join(' ').trim();
+        if(pt.length >= MIN_NATIVE_CHARS){
+          pageMap[i] = pt;
+        } else {
+          pageMap[i] = pt;
+          scannedNums.push(i);
+        }
       }
-      text = pages.join('\\n\\n');
+      if(scannedNums.length > 0){
+        const maxOcr = Math.min(scannedNums.length, 10);
+        for(let k=0;k<maxOcr;k++){
+          const pNum = scannedNums[k];
+          setStatus('تم اكتشاف صفحة مصوّرة ('+pNum+'/'+pdf.numPages+') — جارٍ القراءة عبر Gemini Vision OCR ('+(k+1)+'/'+maxOcr+')...');
+          try{
+            const page = await pdf.getPage(pNum);
+            const vp = page.getViewport({ scale: 1.9 });
+            const canvas = document.createElement('canvas');
+            canvas.width = Math.round(vp.width);
+            canvas.height = Math.round(vp.height);
+            const ctx = canvas.getContext('2d');
+            await page.render({ canvasContext: ctx, viewport: vp }).promise;
+            const dataUrl = canvas.toDataURL('image/jpeg', 0.82);
+            const r = await fetch('/api/ocr-pdf-pages', {
+              method: 'POST',
+              headers: authHeaders(),
+              body: JSON.stringify({ pages: [{ pageNumber: pNum, imageBase64: dataUrl, mimeType: 'image/jpeg' }] }),
+            });
+            if(r.ok){
+              const data = await r.json();
+              const ocrText = (data.results && data.results[0] && data.results[0].text) ? data.results[0].text.trim() : '';
+              if(ocrText.length > (pageMap[pNum] || '').length){
+                pageMap[pNum] = '[OCR]\\n' + ocrText;
+              }
+            }
+          } catch(ocrErr){
+            console.warn('OCR failed for page', pNum, ocrErr);
+          }
+        }
+      }
+      const ordered = [];
+      for(let i=1;i<=pdf.numPages;i++){
+        if(pageMap[i] && pageMap[i].trim()){
+          ordered.push('--- [Page '+i+'] ---\\n' + pageMap[i].trim());
+        }
+      }
+      text = ordered.join('\\n\\n');
     } else throw new Error('صيغة غير مدعومة — استخدم PDF أو DOCX أو TXT.');
     text = text.trim();
     if(!text) throw new Error('لم يُعثر على نص (قد يكون الملف صورة ممسوحة ضوئياً).');

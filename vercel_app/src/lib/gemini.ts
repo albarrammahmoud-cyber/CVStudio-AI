@@ -112,3 +112,72 @@ export async function generateWithGemini(
 
   throw new Error(lastError);
 }
+
+export interface GeminiVisionOptions {
+  prompt: string;
+  imageBase64: string;
+  mimeType?: string;
+}
+
+const VISION_MODELS = [
+  "gemini-3.1-flash-lite",
+  "gemini-3.5-flash-lite",
+  "gemini-3.5-flash",
+  "gemini-2.5-pro",
+];
+
+export async function generateWithGeminiVision(
+  env: GeminiEnv,
+  opts: GeminiVisionOptions
+): Promise<{ text: string; modelUsed: string }> {
+  const keys = getGeminiApiKeys(env);
+  if (keys.length === 0) {
+    throw new Error("No Gemini API key configured. Set GEMINI_API_KEY in environment secrets.");
+  }
+
+  const mimeType = opts.mimeType || "image/jpeg";
+  const body = {
+    contents: [
+      {
+        role: "user",
+        parts: [
+          { text: opts.prompt },
+          { inlineData: { mimeType, data: opts.imageBase64 } },
+        ],
+      },
+    ],
+  };
+
+  let lastError = "Gemini Vision OCR request failed";
+  for (const key of keys) {
+    for (const model of VISION_MODELS) {
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
+        model
+      )}:generateContent?key=${encodeURIComponent(key)}`;
+
+      const res = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
+
+      if (res.ok) {
+        const data = (await res.json()) as {
+          candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
+        };
+        const text =
+          data.candidates?.[0]?.content?.parts
+            ?.map((p) => p.text ?? "")
+            .join("") ?? "";
+        return { text, modelUsed: model };
+      }
+
+      const errText = await res.text();
+      lastError = `${model} returned HTTP ${res.status}: ${errText.slice(0, 200)}`;
+      if ([404, 429, 503, 504].includes(res.status)) continue;
+      break;
+    }
+  }
+
+  throw new Error(lastError);
+}

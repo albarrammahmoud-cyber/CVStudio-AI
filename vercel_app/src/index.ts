@@ -8,7 +8,7 @@ import { cors } from "hono/cors";
 import { getCookie, setCookie, deleteCookie } from "hono/cookie";
 import { getDb, type DbClient } from "./lib/db.js";
 import { generateToken, hashPassword, verifyPassword } from "./lib/crypto.js";
-import { generateWithGemini, getGeminiApiKeys, type GeminiEnv } from "./lib/gemini.js";
+import { generateWithGemini, generateWithGeminiVision, getGeminiApiKeys, type GeminiEnv } from "./lib/gemini.js";
 import {
   buildCVPrompt,
   CV_SYSTEM_INSTRUCTION,
@@ -1307,6 +1307,53 @@ app.post("/api/contact", async (c) => {
     .bind(name, email, subject, message, nowIso())
     .run();
   return c.json({ status: "success" });
+});
+
+// ---------- Per-Page Scanned PDF OCR (Gemini Vision) ----------
+
+app.post("/api/ocr-pdf-pages", async (c) => {
+  const body = (await c.req.json().catch(() => ({}))) as {
+    pages?: Array<{ pageNumber?: number; imageBase64?: string; mimeType?: string }>;
+  };
+  const pages = Array.isArray(body.pages) ? body.pages.slice(0, 10) : [];
+  if (pages.length === 0) {
+    return c.json({ detail: "لا توجد صفحات مصوّرة للمعالجة." }, 400);
+  }
+
+  const results: Array<{ pageNumber: number; text: string; modelUsed?: string }> = [];
+  for (const p of pages) {
+    const pageNumber = Number(p.pageNumber || 1);
+    const rawB64 = String(p.imageBase64 || "").replace(/^data:[^;]+;base64,/, "").trim();
+    if (!rawB64) continue;
+    const prompt =
+      `Extract ALL readable text from this CV/certificate page image (Page ${pageNumber}) verbatim.\n` +
+      "Pay special attention to: full names, degree titles, exact majors/specializations, " +
+      "graduation/approval dates (YYYY/MM/DD or month/year), universities/faculties, " +
+      "grades/GPAs/percentages/fractions (e.g., 622/800, 77.75%), language test names & scores " +
+      "(e.g., TOEFL / IELTS / score), certificate numbers, contact info, job titles, and dates.\n" +
+      "Preserve both Arabic and English text accurately. " +
+      "Return ONLY the extracted text without commentary or markdown fences.";
+    try {
+      const { text, modelUsed } = await generateWithGeminiVision(c.env, {
+        prompt,
+        imageBase64: rawB64,
+        mimeType: p.mimeType || "image/jpeg",
+      });
+      if (text.trim()) {
+        results.push({ pageNumber, text: text.trim(), modelUsed });
+      }
+    } catch (err) {
+      console.error(`OCR page ${pageNumber} failed:`, err);
+      return c.json(
+        {
+          detail: `تعذر قراءة الصفحة المصوّرة ${pageNumber} عبر Gemini Vision OCR.`,
+          error: err instanceof Error ? err.message : String(err),
+        },
+        502
+      );
+    }
+  }
+  return c.json({ results });
 });
 
 // ---------- Landing Page (/) & Studio Dashboard (/app) ----------
