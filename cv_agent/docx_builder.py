@@ -30,9 +30,30 @@ def _set_cell_margins(cell, top=30, bottom=30, left=80, right=80):
     tcPr.append(tcMar)
 
 
-def _set_table_borderless(table, is_ar: bool = False):
-    """Remove all table borders and apply RTL table direction when Arabic."""
+def _set_table_borderless(table, is_ar: bool = False, col_widths_inches: List[float] | None = None):
+    """Remove all table borders, force full fixed width via OOXML tblW/tblGrid, and set RTL direction."""
     tblPr = table._tbl.tblPr
+    for tag in ("w:tblW", "w:tblBorders", "w:tblLayout", "w:bidiVisual"):
+        old = tblPr.find(qn(tag))
+        if old is not None:
+            tblPr.remove(old)
+
+    if col_widths_inches:
+        total_dxa = sum(int(round(w * 1440)) for w in col_widths_inches)
+        tblPr.append(parse_xml(
+            f'<w:tblW xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" '
+            f'w:w="{total_dxa}" w:type="dxa"/>'
+        ))
+    else:
+        tblPr.append(parse_xml(
+            '<w:tblW xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" '
+            'w:w="5000" w:type="pct"/>'
+        ))
+
+    tblPr.append(parse_xml(
+        '<w:tblLayout xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" w:type="fixed"/>'
+    ))
+
     borders = parse_xml(
         '<w:tblBorders xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">'
         '<w:top w:val="none" w:sz="0" w:space="0" w:color="auto"/>'
@@ -48,6 +69,28 @@ def _set_table_borderless(table, is_ar: bool = False):
         bidi = OxmlElement("w:bidiVisual")
         tblPr.append(bidi)
 
+    if col_widths_inches:
+        old_grid = table._tbl.find(qn("w:tblGrid"))
+        if old_grid is not None:
+            table._tbl.remove(old_grid)
+        tblGrid = OxmlElement("w:tblGrid")
+        for w in col_widths_inches:
+            gc = OxmlElement("w:gridCol")
+            gc.set(qn("w:w"), str(int(round(w * 1440))))
+            tblGrid.append(gc)
+        table._tbl.insert(1, tblGrid)
+        for row in table.rows:
+            for i, w in enumerate(col_widths_inches):
+                if i < len(row.cells):
+                    tcPr = row.cells[i]._tc.get_or_add_tcPr()
+                    old_tcW = tcPr.find(qn("w:tcW"))
+                    if old_tcW is not None:
+                        tcPr.remove(old_tcW)
+                    tcW = OxmlElement("w:tcW")
+                    tcW.set(qn("w:w"), str(int(round(w * 1440))))
+                    tcW.set(qn("w:type"), "dxa")
+                    tcPr.insert(0, tcW)
+
 
 def _set_cell_shading(cell, hex_color: str):
     """Apply subtle background shading to a table cell."""
@@ -59,12 +102,28 @@ def _set_cell_shading(cell, hex_color: str):
     tcPr.append(shd)
 
 
-def _set_rtl_paragraph(paragraph):
-    """Force right-to-left layout for Arabic paragraphs in Word."""
+def _set_rtl_paragraph(paragraph, visual_align: str = "start"):
+    """
+    Force true right-to-left layout for Arabic paragraphs in Word 2013-365 / Google Docs / LibreOffice.
+    In OOXML with <w:bidi w:val="1"/>:
+      - w:jc="start"  -> Visual RIGHT (Arabic start edge)
+      - w:jc="end"    -> Visual LEFT  (Arabic end edge)
+      - w:jc="center" -> Visual CENTER
+    """
     pPr = paragraph._p.get_or_add_pPr()
+    old_bidi = pPr.find(qn("w:bidi"))
+    if old_bidi is not None:
+        pPr.remove(old_bidi)
     bidi = OxmlElement("w:bidi")
     bidi.set(qn("w:val"), "1")
     pPr.append(bidi)
+
+    old_jc = pPr.find(qn("w:jc"))
+    if old_jc is not None:
+        pPr.remove(old_jc)
+    jc = OxmlElement("w:jc")
+    jc.set(qn("w:val"), visual_align)
+    pPr.append(jc)
 
 
 set_rtl_paragraph = _set_rtl_paragraph
@@ -191,6 +250,21 @@ class DocxResumeBuilder:
 
         doc = Document()
 
+        # Upgrade OOXML compatibility mode to 15 (Word 2013+) so [Compatibility Mode] & RTL flipping disappear
+        settings = doc.settings.element
+        compat = settings.find(qn("w:compat"))
+        if compat is None:
+            compat = OxmlElement("w:compat")
+            settings.append(compat)
+        for old_cs in list(compat.findall(qn("w:compatSetting"))):
+            if old_cs.get(qn("w:name")) == "compatibilityMode":
+                compat.remove(old_cs)
+        compat_setting = OxmlElement("w:compatSetting")
+        compat_setting.set(qn("w:name"), "compatibilityMode")
+        compat_setting.set(qn("w:uri"), "http://schemas.microsoft.com/office/word")
+        compat_setting.set(qn("w:val"), "15")
+        compat.append(compat_setting)
+
         # A4 page setup
         for section in doc.sections:
             section.top_margin = m_v
@@ -210,7 +284,7 @@ class DocxResumeBuilder:
         p_name.paragraph_format.space_after = Pt(1 if compact else 2)
         p_name.alignment = WD_ALIGN_PARAGRAPH.CENTER
         if is_ar:
-            set_rtl_paragraph(p_name)
+            set_rtl_paragraph(p_name, "center")
 
         display_name = cv_data.personal_info.full_name if is_ar else cv_data.personal_info.full_name.upper()
         run_name = p_name.add_run(display_name)
@@ -224,7 +298,7 @@ class DocxResumeBuilder:
         p_title.paragraph_format.space_after = Pt(2 if compact else 4)
         p_title.alignment = WD_ALIGN_PARAGRAPH.CENTER
         if is_ar:
-            set_rtl_paragraph(p_title)
+            set_rtl_paragraph(p_title, "center")
 
         run_title = p_title.add_run(cv_data.personal_info.target_title)
         _apply_run_font(run_title, font_name, is_ar)
@@ -232,30 +306,30 @@ class DocxResumeBuilder:
         run_title.font.bold = True
         run_title.font.color.rgb = cls.BLUE
 
-        # Contact bar centered with bottom navy border
+        # Contact bar centered with bottom navy border (clean text separators — zero emoji □ boxes in Word!)
         contact_parts: List[str] = []
         if cv_data.personal_info.location:
-            contact_parts.append(f"📍 {cv_data.personal_info.location}")
+            contact_parts.append(cv_data.personal_info.location)
         if cv_data.personal_info.phone_numbers:
-            contact_parts.append("📞 " + " / ".join(cv_data.personal_info.phone_numbers))
+            contact_parts.append(" / ".join(cv_data.personal_info.phone_numbers))
         if cv_data.personal_info.email:
-            contact_parts.append(f"✉️ {cv_data.personal_info.email}")
+            contact_parts.append(cv_data.personal_info.email)
         if cv_data.personal_info.linkedin_url:
             clean_li = cv_data.personal_info.linkedin_url.replace("https://www.", "").replace("https://", "")
-            contact_parts.append(f"🔗 {clean_li}")
+            contact_parts.append(clean_li)
         if cv_data.personal_info.github_url:
             clean_gh = cv_data.personal_info.github_url.replace("https://www.", "").replace("https://", "")
             contact_parts.append(clean_gh)
         if cv_data.personal_info.portfolio_url:
             clean_pt = cv_data.personal_info.portfolio_url.replace("https://www.", "").replace("https://", "")
-            contact_parts.append(f"🌐 {clean_pt}")
+            contact_parts.append(clean_pt)
 
         p_contact = doc.add_paragraph()
         p_contact.paragraph_format.space_before = Pt(0)
         p_contact.paragraph_format.space_after = Pt(4 if compact else 8)
         p_contact.alignment = WD_ALIGN_PARAGRAPH.CENTER
         if is_ar:
-            set_rtl_paragraph(p_contact)
+            set_rtl_paragraph(p_contact, "center")
 
         run_contact = p_contact.add_run("   •   ".join(contact_parts))
         _apply_run_font(run_contact, font_name, is_ar)
@@ -314,7 +388,7 @@ class DocxResumeBuilder:
             tbl = doc.add_table(rows=rows_needed, cols=2)
             tbl.alignment = WD_TABLE_ALIGNMENT.CENTER
             tbl.autofit = False
-            _set_table_borderless(tbl, is_ar=is_ar)
+            _set_table_borderless(tbl, is_ar=is_ar, col_widths_inches=[col_total / 2.0, col_total / 2.0])
 
             for r_idx in range(rows_needed):
                 row = tbl.rows[r_idx]
@@ -503,7 +577,7 @@ class DocxResumeBuilder:
             box = doc.add_table(rows=1, cols=1)
             box.alignment = WD_TABLE_ALIGNMENT.CENTER
             box.autofit = False
-            _set_table_borderless(box, is_ar=is_ar)
+            _set_table_borderless(box, is_ar=is_ar, col_widths_inches=[col_total])
             cell = box.rows[0].cells[0]
             cell.width = Inches(col_total)
             _set_cell_margins(cell, top=32 if compact else 60, bottom=32 if compact else 60, left=90, right=90)
@@ -625,7 +699,7 @@ class DocxResumeBuilder:
         tbl = doc.add_table(rows=2 if has_bottom else 1, cols=2)
         tbl.alignment = WD_TABLE_ALIGNMENT.CENTER
         tbl.autofit = False
-        _set_table_borderless(tbl, is_ar=is_ar)
+        _set_table_borderless(tbl, is_ar=is_ar, col_widths_inches=[total_width - 2.00, 2.00])
 
         # Top row: Primary Title + Dates/Role
         c0 = tbl.rows[0].cells[0]
@@ -654,7 +728,7 @@ class DocxResumeBuilder:
         p1.paragraph_format.keep_with_next = True
         p1.alignment = WD_ALIGN_PARAGRAPH.LEFT if is_ar else WD_ALIGN_PARAGRAPH.RIGHT
         if is_ar:
-            set_rtl_paragraph(p1)
+            set_rtl_paragraph(p1, "end")
         r1 = p1.add_run(right_top)
         _apply_run_font(r1, font_name, is_ar)
         r1.font.bold = True
@@ -688,7 +762,7 @@ class DocxResumeBuilder:
             pb1.paragraph_format.keep_with_next = True
             pb1.alignment = WD_ALIGN_PARAGRAPH.LEFT if is_ar else WD_ALIGN_PARAGRAPH.RIGHT
             if is_ar:
-                set_rtl_paragraph(pb1)
+                set_rtl_paragraph(pb1, "end")
             rb1 = pb1.add_run(right_bottom)
             _apply_run_font(rb1, font_name, is_ar)
             rb1.font.size = body_size
