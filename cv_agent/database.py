@@ -105,9 +105,22 @@ def hash_password(password: str) -> str:
 
 
 def verify_password(password: str, stored_hash: str) -> bool:
-    """Verify PBKDF2 or legacy SHA-256 password hash in constant time."""
+    """Verify pbkdf2$, pbkdf2_sha256$ (Cloudflare/Vercel WebCrypto), or legacy SHA-256 hash in constant time."""
     if not stored_hash:
         return False
+    # Cloudflare Workers & Vercel format: pbkdf2_sha256$<iterations>$<salt_hex>$<hash_hex>
+    if stored_hash.startswith("pbkdf2_sha256$"):
+        parts = stored_hash.split("$", 3)
+        if len(parts) != 4:
+            return False
+        _, iter_str, salt_hex, expected_hex = parts
+        try:
+            iterations = int(iter_str)
+            salt_bytes = bytes.fromhex(salt_hex)
+        except ValueError:
+            return False
+        dk = hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), salt_bytes, iterations)
+        return hmac.compare_digest(dk.hex(), expected_hex)
     if stored_hash.startswith("pbkdf2$"):
         parts = stored_hash.split("$", 2)
         if len(parts) != 3:
@@ -477,8 +490,8 @@ def authenticate_user(identifier: str, password: str) -> Optional[Dict[str, Any]
         raise PermissionError("تم إيقاف هذا الحساب مؤقتاً من قبل الإدارة. يرجى التواصل مع الدعم الفني.")
 
     now_str = datetime.utcnow().strftime("%Y-%m-%d %H:%M")
-    # Transparently upgrade legacy SHA-256 hashes to PBKDF2 on login
-    if not str(row["password_hash"] or "").startswith("pbkdf2$"):
+    # Transparently upgrade legacy SHA-256 hashes only; preserve pbkdf2$ and pbkdf2_sha256$ (CF/Vercel compatible)
+    if not str(row["password_hash"] or "").startswith(("pbkdf2$", "pbkdf2_sha256$")):
         cur.execute(_q("UPDATE users SET password_hash = ?, last_login = ? WHERE id = ?"), (hash_password(password), now_str, row["id"]))
     else:
         cur.execute(_q("UPDATE users SET last_login = ? WHERE id = ?"), (now_str, row["id"]))
